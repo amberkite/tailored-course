@@ -1,0 +1,131 @@
+{
+  "notion": 1,
+  "title": "Même dénominateur : on additionne les morceaux",
+  "lang": "fr",
+  "total_seconds": 89.8,
+  "scenes": [
+    {
+      "kind": "hook",
+      "label": "Analogie : le foin des chevaux",
+      "narration": "Une botte de foin coupée en 4 parts égales. Tonnerre mange 1 part, Étoile 2 parts : ensemble, 3 parts sur les mêmes 4. Le 4 dit la taille d'une part; il ne s'additionne pas.",
+      "figures": [],
+      "formulas": [],
+      "duration": 15.5,
+      "hold": 0.0,
+      "id": 1,
+      "sentences": [
+        "Une botte de foin coupée en 4 parts égales.",
+        "Tonnerre mange 1 part, Étoile 2 parts :",
+        "ensemble, 3 parts sur les mêmes 4.",
+        "Le 4 dit la taille d'une part; il ne s'additionne pas."
+      ],
+      "animation": "Fade in the title label, hold on a calm background while the analogy is told.",
+      "on_screen": "Analogie : le foin des chevaux"
+    },
+    {
+      "kind": "figure",
+      "label": "Figure",
+      "narration": "Du concret vers l'abstrait : 1 part et 2 parts de la même botte font 3 parts de cette botte. On l'écrit avec des fractions. À toi d'expliquer : pourquoi, à l'étape 3, le 8 reste-t-il le même?",
+      "figures": [
+        {
+          "src": "figures/foin.svg",
+          "caption": "Une botte coupée en 4 parts : 1 part pour Tonnerre, 2 pour Étoile, 1 qui reste"
+        }
+      ],
+      "formulas": [
+        "\\frac{1}{4} + \\frac{2}{4} = \\frac{1+2}{4} = \\frac{3}{4}"
+      ],
+      "duration": 16.7,
+      "hold": 0.0,
+      "id": 2,
+      "sentences": [
+        "Du concret vers l'abstrait :",
+        "1 part et 2 parts de la même botte font 3 parts de cette botte.",
+        "On l'écrit avec des fractions.",
+        "À toi d'expliquer :",
+        "pourquoi, à l'étape 3, le 8 reste-t-il le même?"
+      ],
+      "animation": "Build the figure progressively, parts appearing in the order they are told.",
+      "on_screen": "Figure"
+    },
+    {
+      "kind": "example",
+      "label": "Exemple résolu",
+      "narration": "Un gâteau coupé en 8 parts égales. Tu en manges 2 le samedi, 3 le dimanche. Les parts ont la même taille (huitièmes) : on peut les compter ensemble. 2/8 + 3/8 = (2+3)/8. (2+3)/8 = 5/8 du gâteau.",
+      "figures": [],
+      "formulas": [
+        "\\dfrac{2}{8} + \\dfrac{3}{8} = \\dfrac{2+3}{8}",
+        "\\dfrac{2+3}{8} = \\dfrac{5}{8}"
+      ],
+      "duration": 17.1,
+      "hold": 0.0,
+      "id": 3,
+      "sentences": [
+        "Un gâteau coupé en 8 parts égales.",
+        "Tu en manges 2 le samedi, 3 le dimanche.",
+        "Les parts ont la même taille (huitièmes) :",
+        "on peut les compter ensemble.",
+        "2/8 + 3/8 = (2+3)/8.",
+        "(2+3)/8 = 5/8 du gâteau."
+      ],
+      "animation": "Reveal each formula one after the other, at the moment it is spoken.",
+      "on_screen": "Exemple résolu"
+    },
+    {
+      "kind": "why",
+      "label": "Pourquoi",
+      "narration": "Le dénominateur dit « en combien de parts égales on a coupé le tout ». Quand on ajoute des parts de la même botte, on ne recoupe rien : la taille d'une part ne change pas, seul le nombre de parts augmente.",
+      "figures": [],
+      "formulas": [],
+      "duration": 18.3,
+      "hold": 0.0,
+      "id": 4,
+      "sentences": [
+        "Le dénominateur dit « en combien de parts égales on a coupé le tout ».",
+        "Quand on ajoute des parts de la même botte, on ne recoupe rien :",
+        "la taille d'une part ne change pas, seul le nombre de parts augmente."
+      ],
+      "animation": "Keep the last formula on screen, highlight the part that is explained.",
+      "on_screen": "Pourquoi"
+    },
+    {
+      "kind": "pitfall",
+      "label": "Piège à éviter",
+      "narration": "Écrire 1/4 + 2/4 = 3/8 : on a additionné aussi les dénominateurs. Contre-exemple : 3/8 est plus petit que 1/2, alors que Tonnerre et Étoile ont déjà mangé plus d'une demi-botte.",
+      "figures": [],
+      "formulas": [
+        "\\dfrac{1}{4} + \\dfrac{2}{4} = \\dfrac{3}{8}",
+        "\\dfrac{3}{8}",
+        "\\dfrac{1}{2}"
+      ],
+      "duration": 14.3,
+      "hold": 0.0,
+      "id": 5,
+      "sentences": [
+        "Écrire 1/4 + 2/4 = 3/8 :",
+        "on a additionné aussi les dénominateurs.",
+        "Contre-exemple :",
+        "3/8 est plus petit que 1/2, alors que Tonnerre et Étoile ont déjà mangé plus d'une demi-botte."
+      ],
+      "animation": "Show the wrong formula, then mark it crossed out or in red.",
+      "on_screen": "Piège à éviter"
+    },
+    {
+      "kind": "recap",
+      "label": "À retenir",
+      "narration": "Même taille de part (même dénominateur) : on additionne les numérateurs, le dénominateur ne change pas.",
+      "figures": [],
+      "formulas": [],
+      "duration": 7.9,
+      "hold": 0.0,
+      "id": 6,
+      "sentences": [
+        "Même taille de part (même dénominateur) :",
+        "on additionne les numérateurs, le dénominateur ne change pas."
+      ],
+      "animation": "Show the key formula or figure alone, large, for the closing sentence.",
+      "on_screen": "À retenir"
+    }
+  ],
+  "warnings": []
+}

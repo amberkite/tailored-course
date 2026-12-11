@@ -1,0 +1,22 @@
+{
+  "title": "Additionner des fractions - simulation",
+  "lang": "fr",
+  "simulations": [
+    {
+      "id": "fractions-somme",
+      "notion": "Additionner des fractions de dénominateurs différents",
+      "widget": "fraction-bars",
+      "params": {
+        "a": { "n": 1, "d": 2 },
+        "b": { "n": 1, "d": 3 },
+        "max_den": 12
+      },
+      "mission": {
+        "predict": "Tu vas additionner $\\dfrac{1}{2}$ et $\\dfrac{1}{3}$. Avant de toucher à quoi que ce soit : le résultat sera-t-il plus petit ou plus grand que 1 ? Peux-tu additionner directement les deux fractions telles qu'elles sont ? Écris ce que tu crois.",
+        "manipulate": "Clique sur **Redécouper au dénominateur commun** et regarde les barres A et B changer de découpage. Lis le dénominateur commun et la somme. Puis change le numérateur de B (curseur « Numérateur de B ») pour obtenir $\\dfrac{1}{2}+\\dfrac{2}{3}$ : que devient la somme, et est-elle encore inférieure à 1 ?",
+        "explain": "Explique avec tes mots pourquoi il faut d'abord redécouper les deux fractions avant de les additionner, et pourquoi le dénominateur du résultat ne s'additionne pas.",
+        "expected": "On ne peut additionner que des parts **de même taille** : des moitiés et des tiers ne se comptent pas ensemble. On redécoupe donc le tout en sixièmes : $\\dfrac{1}{2}=\\dfrac{3}{6}$ et $\\dfrac{1}{3}=\\dfrac{2}{6}$. Les parts ont alors la même taille, on additionne les numérateurs ($3+2=5$) et le dénominateur ne change pas, car la taille d'une part reste un sixième : $\\dfrac{5}{6}$. Avec $\\dfrac{1}{2}+\\dfrac{2}{3}$ on obtient $\\dfrac{3}{6}+\\dfrac{4}{6}=\\dfrac{7}{6}$, plus grand que 1."
+      }
+    }
+  ]
+}

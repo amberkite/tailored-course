@@ -1,0 +1,46 @@
+{
+  "deck": "Strategic DDD - Tailored course",
+  "course_id": "ddd-strategic-2026-learner",
+  "lang": "en",
+  "cards": [
+    {"id": "p1-domain", "front": "In DDD, what is the <b>domain</b> of a piece of software?", "back": "The subject area the users apply the software to.", "tags": ["prereq", "prereq_domain_model", "definition"], "extra": "Evans, DDD Reference (2015), Definitions, p. vi. CC BY 4.0."},
+    {"id": "p1-model", "front": "In DDD, what is a <b>model</b>?", "back": "A system of abstractions describing selected aspects of a domain.", "tags": ["prereq", "prereq_domain_model", "definition"], "extra": "Used to solve problems of that domain. Reference, Definitions, p. vi."},
+    {"id": "p1-model-leaves-out", "front": "Why does a model of a bus company leave out the colour of the buses?", "back": "It keeps only what helps solve the domain's problems.", "tags": ["prereq", "prereq_domain_model", "why"]},
+    {"id": "p2-context", "front": "In DDD, what is a <b>context</b>?", "back": "The setting that decides what a word or statement means.", "tags": ["prereq", "prereq_context", "definition"], "extra": "Reference, Definitions, p. vi."},
+    {"id": "p2-load", "front": "\"Load\" in a warehouse, and \"load\" on a computer: what tells you which meaning applies?", "back": "The setting in which the word is used: its context.", "tags": ["prereq", "prereq_context", "example"]},
+    {"id": "p2-question", "front": "A word seems to change meaning in a meeting. Which question do you ask first?", "back": "\"In which context?\"", "tags": ["prereq", "prereq_context", "procedure"]},
+
+    {"id": "n1-core-def", "front": "What makes a subdomain the <b>core domain</b>?", "back": "It carries the company's edge: the real business asset.", "tags": ["notion1", "definition"], "extra": "Reference, Core Domain, p. 40.", "figure": "figures/subdomains.svg"},
+    {"id": "n1-vision", "front": "Which short document names the core domain and the value it brings?", "back": "The domain vision statement (about one page).", "tags": ["notion1", "definition"], "extra": "Reference, Domain Vision Statement, p. 42."},
+    {"id": "n1-generic-first", "front": "Generic subdomain: what should the team consider first, before building it?", "back": "An off-the-shelf solution or a published model.", "tags": ["notion1", "procedure"], "extra": "Reference, Generic Subdomains, p. 41."},
+    {"id": "n1-generic-people", "front": "Why not assign core developers to a generic subdomain?", "back": "They would gain little domain knowledge from it.", "tags": ["notion1", "why"], "extra": "Reference, Generic Subdomains, p. 41."},
+    {"id": "n1-error-complex", "front": "Find the error: \"Invoicing is our most complex module, so it is core.\"", "back": "Complexity does not decide the core; the edge does.", "tags": ["notion1", "find_the_error"]},
+    {"id": "n1-running", "front": "Runner's analogy: the training plan versus the shoes. Which one is the core?", "back": "The training plan: it is what makes the runner faster.", "tags": ["notion1", "analogy"]},
+    {"id": "n1-supporting", "front": "Is \"supporting subdomain\" a pattern of the DDD Reference?", "back": "No: a later label; the Reference names core and generic.", "tags": ["notion1", "discrimination"], "extra": "The Reference speaks of \"supporting model and code\" (p. 40)."},
+    {"id": "n1-classify", "front": "Fictional freight company, edge = consolidating small orders. Dock slot booking is...?", "back": "Supporting: needed and specific, but not the edge.", "tags": ["notion1", "which_category"]},
+
+    {"id": "n2-def", "front": "What is a <b>ubiquitous language</b>?", "back": "One language built on the model, used by the whole team.", "tags": ["notion2", "definition"], "extra": "Inside one bounded context. Reference, Definitions, p. vi.", "figure": "figures/language.svg"},
+    {"id": "n2-where", "front": "Where must the ubiquitous language appear, besides speech?", "back": "In writing, diagrams and the code.", "tags": ["notion2", "procedure"], "extra": "Reference, Ubiquitous Language, p. 4."},
+    {"id": "n2-change", "front": "Complete: \"A change in the language is a change to ____.\"", "back": "the model", "tags": ["notion2", "cloze"], "extra": "Reference, Ubiquitous Language, p. 4 (verbatim)."},
+    {"id": "n2-error-glossary", "front": "Find the error: \"We wrote a glossary, so the code can keep its old names.\"", "back": "The code must use the same words: rename it.", "tags": ["notion2", "find_the_error"]},
+    {"id": "n2-why-translation", "front": "Why is translation between meeting words and code words a problem?", "back": "Each translation loses meaning and hides ambiguity.", "tags": ["notion2", "why"]},
+    {"id": "n2-kitchen", "front": "Kitchen analogy: why are \"plated\" and \"86\" a shared language?", "back": "Everyone says and writes them with one meaning.", "tags": ["notion2", "analogy"]},
+    {"id": "n2-rename", "front": "Experts say \"dock appointment\". The code says <code>reserveSlot()</code>. What do you do?", "back": "Rename it, for example <code>bookDockAppointment()</code>.", "tags": ["notion2", "procedure"]},
+
+    {"id": "n3-def", "front": "What is a <b>bounded context</b>?", "back": "The boundary within which one model is defined and applies.", "tags": ["notion3", "definition"], "extra": "Reference, Definitions, p. vi; Bounded Context, p. 2.", "figure": "figures/contexts.svg"},
+    {"id": "n3-boundaries", "front": "In what terms does the Reference ask you to set a context's boundaries? Name one.", "back": "Team organization, for example.", "tags": ["notion3", "procedure"], "extra": "Also: parts of the application, code bases, database schemas. Reference, Bounded Context, p. 2."},
+    {"id": "n3-department", "front": "Find the error: \"A bounded context is a department.\"", "back": "It is the boundary of one model, not of an org unit.", "tags": ["notion3", "find_the_error"]},
+    {"id": "n3-two-meanings", "front": "Sales and Warehouse both say \"shipment\" with different meanings. What do you draw?", "back": "Two bounded contexts, one meaning in each.", "tags": ["notion3", "procedure"]},
+    {"id": "n3-same-word", "front": "Can two bounded contexts use the same word with different meanings?", "back": "Yes; translate where they meet.", "tags": ["notion3", "discrimination"]},
+    {"id": "n3-games", "front": "Board-game analogy: what plays the role of the bounded context?", "back": "The game box, with its own rulebook.", "tags": ["notion3", "analogy"]},
+    {"id": "n3-ci", "front": "In DDD, what keeps one context's model whole as several people work in it?", "back": "Continuous integration.", "tags": ["notion3", "definition"], "extra": "Frequent merges, automated tests, the language exercised. Reference, Continuous Integration, p. 5."},
+
+    {"id": "n4-def", "front": "What does a <b>context map</b> show?", "back": "Every bounded context in play and their points of contact.", "tags": ["notion4", "definition"], "extra": "Reference, Context Map, p. 29.", "figure": "figures/contextmap.svg"},
+    {"id": "n4-upstream", "front": "Upstream or downstream: whose actions affect the other's success?", "back": "The upstream group's.", "tags": ["notion4", "definition"], "extra": "Reference, IV, p. 28."},
+    {"id": "n4-acl", "front": "Downstream, facing a messy upstream system that will not change: which pattern?", "back": "An anticorruption layer.", "tags": ["notion4", "which_pattern"], "extra": "Reference, Anticorruption Layer, p. 34."},
+    {"id": "n4-acl-does", "front": "What does an anticorruption layer do?", "back": "Translates the upstream system into your own model.", "tags": ["notion4", "definition"]},
+    {"id": "n4-mud", "front": "What do you do with a part where models are mixed and boundaries inconsistent?", "back": "Draw a boundary around it and call it a big ball of mud.", "tags": ["notion4", "procedure"], "extra": "Reference, Big Ball of Mud, p. 38."},
+    {"id": "n4-separate", "front": "Separate ways or anticorruption layer: which one means no connection at all?", "back": "Separate ways.", "tags": ["notion4", "discrimination"], "extra": "Reference, Separate Ways, p. 37."},
+    {"id": "n4-error-order", "front": "Find the error: \"Design the target first, map the old systems later.\"", "back": "Map the existing terrain first; transform later.", "tags": ["notion4", "find_the_error"], "extra": "Reference, Context Map, p. 29."}
+  ]
+}

@@ -1,0 +1,81 @@
+# Presentation - 15 checkable layout rules and the 5 common errors
+
+Read at steps 3, 5 and 8. Research compiled on 2026-12-11. Ratings as in `principles.md` §1.
+
+**General caveat.** Nearly all of Mayer's studies use adult students and screen media
+(animation, narration), not printed A4 for struggling 10-18 year olds. The rules below are
+transpositions. The renderer's neutral `clean` theme already applies rules 1, 2, 4, 12, 13.
+
+## 1. The evidence behind the rules
+
+| Principle | Statement | Evidence | Layout rule |
+|---|---|---|---|
+| Multimedia | words and pictures beat words alone | Mayer (2021), *Multimedia Learning*, 3rd ed.; strong for explanatory pictures (d = 1.35 on 13 comparisons: secondary, to verify; book doi:10.1017/9781316941355, dated 2020 by Cambridge) | each key notion has a picture that explains it |
+| Coherence | delete extraneous material | 18 of 19 tests, median d = 0.86 (Mayer, via the "Research-based principles" chapter, UNH repository) | no clipart, textured backgrounds, off-topic anecdotes |
+| Signalling | highlight essential material | 26 of 28, d = 0.70 in one source; 24 of 28, d = 0.41 in another: cite "0.4 to 0.7" | headings, key words in bold, arrows and numbers in figures, contents page |
+| Spatial contiguity | printed words near the part of the graphic they name | 9 of 9, d = 0.82 | labels inside or against the figure, never "see figure 3 below" |
+| Segmenting | learner-paced parts | 7 of 7, d = 0.67 | one idea per block, short pages, an exercise between blocks |
+| Pre-training | key concepts before the lesson | 10 of 10, d = 0.78 | "words to know" box before the notions |
+| Personalisation | conversational style | 13 of 15, d = 1.00 | direct address, short sentences, without talking down to a teenager |
+| Image principle | no static image of the speaker | 4 of 7, d = 0.19 | no mascot repeated on every page |
+| Split attention | integrate text and diagram | Chandler and Sweller (1992), *Br. J. Educ. Psych.* 62, 233-246; Ginns (2006), *Learning and Instruction* 16(6), 511-525, doi:10.1016/j.learninstruc.2006.10.001: 50 independent studies (abstract); mean d = 0.85 in one citing paper, 0.89 in another: to verify, cite "large" only | captions and step numbers on the diagram itself |
+| Seductive details | interesting but irrelevant material hurts | Harp and Mayer (1998), *J. Educ. Psych.*; Rey (2012), *Educ. Research Review* 7(3) (abstract only) | an image has a declared role (explain, organise, remember) |
+| Useful illustrations | non-decorative pictures help | Carney and Levin (2002), *Educ. Psych. Review* 14(1), 5-26 | decorative = margin, small, at most one per double page, never between an instruction and its exercise |
+| Perceptual precision | position on a common scale beats length, angle, area, colour | Cleveland and McGill (1984), *JASA* 79, 531-554 | aligned bars and number lines rather than pies or areas |
+| Dyslexia fonts | special fonts do not help | Wery and Diliberto (2017), *Annals of Dyslexia*; Kuster et al. (2018), *Annals of Dyslexia* 68(1); Marinus et al. (2016), *Dyslexia* 22(3): the gain came from spacing | a common sans-serif, well spaced; never impose OpenDyslexic |
+| Italics | italics hurt reading | Rello and Baeza-Yates (2013), ASSETS '13 | no italics in body text |
+| Letter spacing | extra spacing helps dyslexic children | Zorzi et al. (2012), *PNAS* 109(28) | slight extra letter and word spacing |
+| Line length | short lines help | Schneps et al. (2013), *PLoS ONE* | 45 to 75 characters per line (Bringhurst: authority, no study) |
+| Contrast and colour | WCAG 2.2, 1.4.3, 1.4.11, 1.4.1 | normative authority | 4.5:1 text, 3:1 large text and non-text; never colour alone |
+| Plain language | ISO 24495-1:2023 | standard, not an efficacy study | relevant, findable; short sentences, defined terms |
+| Tagged PDF | PDF/UA-1 (ISO 14289-1); Playwright `tagged=True`, `outline=True` (from 1.42) | authority | tagged, bookmarks, language, title; Chromium does not reach full PDF/UA |
+
+## 2. The 15 checkable rules
+
+| # | Rule | How to check |
+|---|---|---|
+| 1 | One common sans-serif font; no imposed dyslexia font; no italics or all-caps runs in body text | `pdffonts`; visual check |
+| 2 | Body text 12 pt at least (14 pt aimed for struggling learners); line height 1.4 to 1.5; left-aligned, not justified | stylesheet; measure on the PDF |
+| 3 | Lines of 45 to 75 characters; no narrow table column that breaks words | count on 5 lines |
+| 4 | Text contrast at least 4.5:1 (3:1 for 18 pt, 14 pt bold, borders and icons) | WCAG computation on the stylesheet colours |
+| 5 | No meaning carried by colour alone: each box type has a written label and an icon; readable in greyscale | greyscale render |
+| 6 | One idea per block; headings without skipped levels; numbered sections; contents page with internal links | list of headings and bookmarks |
+| 7 | Every figure explains (declared role); at most one decorative image per double page, in the margin | review figures against their roles |
+| 8 | Text and figure on the same page; labels in or against the figure; no reference to another page to understand a diagram | visual check |
+| 9 | Every figure has a caption saying what to observe, and a non-empty alt text if it carries meaning | `alt` present in the source |
+| 10 | A "words to know" box before the notions; the full thesaurus at the end | presence check |
+| 11 | Each exercise self-contained on its page (statement, help, room to answer); answer space at least 1.5 times the expected answer | visual check |
+| 12 | Orienting footer (section, page i/Y) at 9 pt at least; cheat sheet on one A4 page per version | `pdftotext` per page |
+| 13 | Metadata: document language, title, bookmarks, tagged PDF | `pdfinfo` (Tagged, Title) |
+| 14 | Selectable text; reading order = source order; no page of text as an image | `pdftotext` returns the content in order |
+| 15 | Print margins at least 15 mm; no text at the edge; light, ink-saving background | measure on the render |
+
+## 3. The 5 most common presentation errors
+
+Synthesis from the principles above; their relative frequency is not measured by any source read.
+1. Decorative or "seductive" illustrations next to a notion (clipart, mascot) that pull
+   attention away (Harp and Mayer 1998; Rey 2012).
+2. Figure separated from its explanation: caption or reference far from the diagram (split
+   attention; Ginns 2006).
+3. Wall of justified text, tight line spacing, long lines, italics or capitals for emphasis.
+4. Meaning carried by colour alone, and pale colours on white (WCAG 1.4.1, 1.4.3).
+5. No wayfinding: no contents, inconsistent headings, no announced goals, no key words
+   before use.
+
+## 4. Not found or not verified (do not claim)
+
+- Full text of the British Dyslexia Association style guide; its exact sizes and spacing.
+- Prevalence of colour blindness; the Okabe-Ito palette.
+- Specific evidence for bar models and number lines with struggling learners.
+- Evidence for a precise cheat-sheet or sketchnote format for 10-18 year olds.
+- Exact PDF/UA requirements on language, reading order and `DisplayDocTitle`.
+- Figures of Rey (2012), Larwin et al. (2013), Schroeder and Cenkci (2018).
+
+## 5. Sources
+
+- Mayer, "Research-Based Principles for Designing Multimedia Instruction" (tables based on
+  Mayer 2021), University of New Hampshire teaching resource hub (PDF).
+- WCAG 2.2 Understanding 1.4.3 and 1.4.1: w3.org/WAI/WCAG22/Understanding/.
+- Wery and Diliberto: PMC5629233. Kuster et al.: PMC5934461. Zorzi et al.: PubMed 22665803.
+- ISO 24495-1:2023, iso.org/standard/78907.html.
+- Chromium tagged PDF test against veraPDF: dev.classmethod.jp, "accessible-pdf-generation".

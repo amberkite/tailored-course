@@ -1,0 +1,26 @@
+{
+  "render": {
+    "contents": "Sommaire",
+    "section": "Section",
+    "page": "page",
+    "back_to_contents": "Retour au sommaire",
+    "ratings": {
+      "again": "À revoir",
+      "hard": "Difficile",
+      "good": "Correct",
+      "easy": "Facile"
+    },
+    "callouts": {
+      "tip": "Conseil",
+      "question": "Question",
+      "info": "Pour aller plus loin",
+      "warning": "Attention",
+      "danger": "Piège",
+      "abstract": "À retenir",
+      "example": "Exemple",
+      "quote": "Citation",
+      "feynman": "Explique-le avec tes mots",
+      "companion": "Pour la personne qui accompagne"
+    }
+  }
+}

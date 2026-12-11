@@ -1,0 +1,168 @@
+{
+ "title": "Strategic domain-driven design - practice (after E. Evans, DDD Reference, 2015, CC BY 4.0)",
+ "lang": "en",
+ "notions": [
+  {
+   "id": "n1",
+   "label": "Core, supporting and generic subdomains",
+   "anchor_hint": "Course, notion 1: the worked example and the pitfall"
+  },
+  {
+   "id": "n2",
+   "label": "The ubiquitous language",
+   "anchor_hint": "Course, notion 2: the figure and the worked example"
+  },
+  {
+   "id": "n3",
+   "label": "The bounded context",
+   "anchor_hint": "Course, notion 3: the figure \"shipment in three contexts\""
+  },
+  {
+   "id": "n4",
+   "label": "The context map",
+   "anchor_hint": "Course, notion 4: the worked example, steps 4 to 6"
+  }
+ ],
+ "items": [
+  {
+   "id": "i1",
+   "notion": "n1",
+   "type": "choice",
+   "prompt": "A car-sharing service (fictional) wins because it places cars where demand will be tomorrow morning. Which capability is **core**?",
+   "choices": [
+    "Forecasting where demand will be tomorrow morning",
+    "Taking card payments",
+    "Sending reminder emails",
+    "Letting members log in"
+   ],
+   "answer": "Forecasting where demand will be tomorrow morning",
+   "hint": "Read the edge in the sentence: what makes members choose this service?",
+   "solution": "The edge is placing cars where demand will be. Forecasting demand carries it: **core**. Payments, emails and login exist in every company: **generic**."
+  },
+  {
+   "id": "i2",
+   "notion": "n1",
+   "type": "choice",
+   "prompt": "In the same car-sharing service, what should the team do **first** about card payments?",
+   "choices": [
+    "Look for an off-the-shelf payment service",
+    "Assign its best domain developers",
+    "Write its own payment engine",
+    "Make it the core domain"
+   ],
+   "answer": "Look for an off-the-shelf payment service",
+   "hint": "Payments are generic. What does the Reference suggest for generic subdomains (p. 41)?",
+   "solution": "Payments are generic. The Reference suggests to consider off-the-shelf solutions or published models, and to keep the core developers on the core (Generic Subdomains, p. 41)."
+  },
+  {
+   "id": "i3",
+   "notion": "n1",
+   "type": "text",
+   "prompt": "Which short document, about one page, names the core domain and the value it brings? (three words)",
+   "answer": [
+    "domain vision statement",
+    "vision statement"
+   ],
+   "hint": "Notion 1, the paragraph under the figure.",
+   "solution": "The **domain vision statement** (Reference, Domain Vision Statement, p. 42)."
+  },
+  {
+   "id": "i4",
+   "notion": "n2",
+   "type": "choice",
+   "prompt": "Doctors in a clinic (fictional) say \"admit a patient\". The code says `createRecord()`. What does a ubiquitous language ask?",
+   "choices": [
+    "Rename the code to use \"admit\", for example `admitPatient()`",
+    "Keep the code and add a line to the glossary",
+    "Ask the doctors to say \"create a record\"",
+    "Nothing: code names do not matter"
+   ],
+   "answer": "Rename the code to use \"admit\", for example `admitPatient()`",
+   "hint": "Where must the language appear: in speech only, or also in the code?",
+   "solution": "The same words in speech, diagrams and code. The code is renamed to the domain's word. A glossary alone keeps the translation alive."
+  },
+  {
+   "id": "i5",
+   "notion": "n2",
+   "type": "text",
+   "prompt": "Complete the Reference's sentence: \"Recognize that a change in the language is a change to the ____.\" (one word)",
+   "answer": [
+    "model"
+   ],
+   "hint": "Notion 2, the quote box.",
+   "solution": "**Model** (Reference, Ubiquitous Language, p. 4)."
+  },
+  {
+   "id": "i6",
+   "notion": "n3",
+   "type": "choice",
+   "prompt": "Find the error. \"1. Two teams use the word *ticket*. 2. For support it is a customer problem; for events it is an entry pass. 3. So we choose one company-wide meaning and both teams use it.\" Which step is wrong?",
+   "choices": [
+    "Step 1",
+    "Step 2",
+    "Step 3",
+    "No step is wrong"
+   ],
+   "answer": "Step 3",
+   "hint": "Two meanings, two jobs. What does a bounded context allow?",
+   "solution": "Step 3 is wrong. Two meanings serve two jobs: draw two bounded contexts, keep one strict meaning in each, translate where they meet."
+  },
+  {
+   "id": "i7",
+   "notion": "n3",
+   "type": "choice",
+   "prompt": "Which sentence describes a **bounded context**?",
+   "choices": [
+    "The boundary within which one model is defined and applies",
+    "A department of the company",
+    "A list of every word used in the company",
+    "A server that runs one program"
+   ],
+   "answer": "The boundary within which one model is defined and applies",
+   "hint": "Prerequisite 2 and notion 3: a word holds one meaning inside...",
+   "solution": "A bounded context is the boundary within which a particular model is defined and applicable (Reference, Definitions, p. vi). It is not a department by definition."
+  },
+  {
+   "id": "i8",
+   "notion": "n4",
+   "type": "choice",
+   "prompt": "The Payment context reads exchange rates from a bank feed. The bank never adapts to you. On the context map, the bank feed is...",
+   "choices": [
+    "Upstream",
+    "Downstream",
+    "Separate ways",
+    "A big ball of mud by definition"
+   ],
+   "answer": "Upstream",
+   "hint": "Whose actions affect the other's success?",
+   "solution": "The bank's changes affect your Payment context, not the reverse: the bank feed is **upstream**, your context is downstream (Reference, IV, p. 28)."
+  },
+  {
+   "id": "i9",
+   "notion": "n4",
+   "type": "choice",
+   "prompt": "Your context must use an old system whose models are mixed. Its team will not change it. What do you build?",
+   "choices": [
+    "An anticorruption layer",
+    "Nothing: copy its model",
+    "Separate ways",
+    "A shared glossary for both systems"
+   ],
+   "answer": "An anticorruption layer",
+   "hint": "Notion 4, step 5 of the worked example.",
+   "solution": "An **anticorruption layer**: it talks to the old system through its existing interface and translates into your own model (Reference, p. 34)."
+  },
+  {
+   "id": "i10",
+   "notion": "n4",
+   "type": "text",
+   "prompt": "Mixed models, inconsistent boundaries, no clear structure: what does the Reference call such a part of a system? (four words)",
+   "answer": [
+    "big ball of mud",
+    "a big ball of mud"
+   ],
+   "hint": "Notion 4, step 4 of the worked example.",
+   "solution": "A **big ball of mud**. Draw a boundary around it, and do not try sophisticated modelling inside it (Reference, Big Ball of Mud, p. 38)."
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+# flow-tailored-course
+
+Une skill Claude qui fabrique un cours pour **un** apprenant : un enfant ou un adolescent en
+difficulté, ou un adulte en formation professionnelle. Elle part d'un document de cours, ou du
+seul nom du cours (elle cherche alors le programme officiel ou le référentiel), pose quelques
+questions d'accueil, et produit un cours qui part de ce que cet apprenant ne sait pas encore
+et parle de ce qu'il aime.
+
+*Read in English: [README.md](README.md).*
+
+## Ce que vous obtenez
+
+| Sortie | Usage |
+|---|---|
+| `<AAMMJJ>_<Sujet>_Course.pdf` | apprendre et se mesurer ; chaque section paginée à part, liens internes, signets, PDF balisé |
+| `<AAMMJJ>_<Sujet>_Deck.apkg` | retenir dans la durée avec Anki ; identifiants stables, une mise à jour garde la progression |
+| `<AAMMJJ>_<Sujet>_MockExam.pdf` et `_MockExam_Answers.pdf` | se mettre en conditions d'examen ; le corrigé à part |
+| `notebooklm/` (option) | une source par section à écouter (notions, correctif, thésaurus par défaut), sans aucun profil de l'apprenant |
+| `<AAMMJJ>_<Sujet>_Practice.html` (option) | une page d'entraînement en un seul fichier, correction immédiate |
+| `<AAMMJJ>_<Sujet>_Explore.html` (option) | un fichier qui réunit les simulations guidées (prédire, manipuler, expliquer) des notions dont les paramètres varient |
+| `video/` (option) | par notion, un scénario (JSON, Markdown) et un diaporama HTML jouable, sous-titré |
+| `Components/` et son zip | tout ce qu'il faut pour refaire ou corriger le cours |
+
+Le minimum recommandé : cours, deck et interro blanche.
+
+Le cours a neuf sections : comment fonctionne ce cours (la science, un principe par ligne, et
+Anki avec ses options gratuites), autoévaluation d'entrée sur les quatre notes d'Anki, les
+notions (analogie tirée des centres d'intérêt, figure explicative, exemple résolu, pourquoi,
+piège, test de Feynman, à retenir), l'entraînement à guidage dégressif, l'autoévaluation de
+sortie et le journal des erreurs, le correctif pas à pas, le mode d'emploi d'Anki, un
+thésaurus, et une cheat sheet guidée avec sa version corrigée ; puis les annexes : une page de rattrapage par
+prérequis (testé d'abord en section 1) et un calendrier de révision espacée et mêlée.
+
+La structure s'inspire de Richard Feynman (ses propres textes, pas la « technique »
+vulgarisée) et de *The Art of Learning* de Josh Waitzkin, et s'appuie sur des pratiques des
+sciences de l'apprentissage cotées selon la force de leurs preuves (`references/principles.md`).
+
+## Installation
+
+```bash
+cp -R flow-tailored-course ~/.claude/skills/
+cd ~/.claude/skills/flow-tailored-course
+pip install -r requirements.txt
+playwright install chromium
+```
+Le rendu PDF utilise Chrome par Playwright s'il est présent, Chromium sinon. Le rendu se fait sur votre
+machine : le cours et l'en-tête de l'apprenant sont lus dans des fichiers locaux et ne sont jamais envoyés.
+KaTeX et le lecteur Markdown se chargent depuis le CDN jsDelivr, chacun avec une empreinte d'intégrité
+(`integrity="sha384-..."`) : le navigateur refuse un script dont le contenu diffère. Pour se passer du CDN,
+téléchargez les deux bibliothèques une fois (étapes dans `scripts/cdn_assets.py`) et passez
+`--offline-assets <dossier>` aux scripts, ou posez la variable `FLOW_TAILORED_COURSE_ASSETS` : elles sont
+alors vérifiées contre les mêmes empreintes et intégrées à la sortie.
+
+Vérifier l'installation :
+```bash
+python3 scripts/render_pdf.py --autotest
+python3 scripts/build_deck.py --autotest
+```
+
+## Exemple de demande
+
+> Ma fille a 13 ans. Elle additionne les numérateurs et les
+> dénominateurs. Elle adore les chevaux et la pâtisserie, et veut devenir vétérinaire. Voici
+> le chapitre de son professeur. Tu peux lui faire un cours ?
+
+La skill pose alors quelques questions groupées (pour qui, quoi, pourquoi et pour quand, point
+de départ, qui est l'apprenant, comment), affiche un récapitulatif d'une page, et ne produit
+rien avant votre « oui ».
+
+Exemple professionnel :
+
+> Je prépare une certification en gestion de projet. Fais-moi un cours sur le contenu du
+> projet et la maîtrise des modifications, avec une interro blanche au format de l'examen.
+
+## Exemple complet
+
+`examples/fractions-fr/` est une livraison complète et fictive (un cours en français sur l'addition des fractions
+pour « Léa, 13 ans ») : trois notions, des figures dessinées avec `scripts/svg_kit.py`, des prérequis sourcés
+sur un programme inventé, toutes les sorties, `Components/` et son zip. Son README donne les commandes pour le
+refaire.
+
+## Confidentialité
+
+Les informations sur l'apprenant (prénom, âge, centres d'intérêt, difficultés) restent sur
+votre machine, dans `Components/`. Les exports vers des services tiers (NotebookLM, outils
+vidéo) ne portent que le contenu du cours. Le zip de `Components` contient le profil : à
+partager avec prudence.
+
+## Droit d'auteur
+
+Un guide ou un manuel protégé se reformule et se cite par section et édition, jamais recopié.
+Un texte juridique public peut se citer avec son article.
+
+## Licence
+
+MIT. Voir [LICENSE](LICENSE).

@@ -1,0 +1,114 @@
+{
+ "title": "Strategic domain-driven design - explore the subdomains (after E. Evans, DDD Reference, 2015, CC BY 4.0)",
+ "lang": "en",
+ "simulations": [
+  {
+   "id": "subdomains",
+   "notion": "Core, supporting and generic subdomains (course, notion 1)",
+   "widget": "domain-partition",
+   "params": {
+    "items": [
+     {
+      "id": "consolidation",
+      "label": "Load consolidation planning",
+      "detail": "Puts small pallet orders from several customers into one truck"
+     },
+     {
+      "id": "promise",
+      "label": "Delivery-day promise",
+      "detail": "Gives the customer a delivery day at booking"
+     },
+     {
+      "id": "dock",
+      "label": "Dock slot booking",
+      "detail": "Books a time at a warehouse dock for each truck"
+     },
+     {
+      "id": "documents",
+      "label": "Driver document checks",
+      "detail": "Checks licences and permits before a trip"
+     },
+     {
+      "id": "labels",
+      "label": "Pallet label printing",
+      "detail": "Prints the company's pallet labels"
+     },
+     {
+      "id": "invoicing",
+      "label": "Invoicing",
+      "detail": "Bills customers, with tax"
+     },
+     {
+      "id": "payroll",
+      "label": "Payroll",
+      "detail": "Pays drivers and staff"
+     },
+     {
+      "id": "login",
+      "label": "User login",
+      "detail": "Lets staff and customers sign in"
+     },
+     {
+      "id": "maps",
+      "label": "Road distances and maps",
+      "detail": "Distances and travel times between addresses"
+     },
+     {
+      "id": "notifications",
+      "label": "Email and text notifications",
+      "detail": "Sends messages to customers"
+     }
+    ],
+    "suggested_names": [
+     "core",
+     "supporting",
+     "generic"
+    ],
+    "reference": {
+     "zones": [
+      {
+       "name": "core",
+       "items": [
+        "consolidation",
+        "promise"
+       ],
+       "why": "The vision statement names these two as the company's edge."
+      },
+      {
+       "name": "supporting",
+       "items": [
+        "dock",
+        "documents",
+        "labels"
+       ],
+       "why": "Specific to this company and needed, but not what makes it win."
+      },
+      {
+       "name": "generic",
+       "items": [
+        "invoicing",
+        "payroll",
+        "login",
+        "maps",
+        "notifications"
+       ],
+       "why": "Every company has them: buy or reuse first."
+      }
+     ],
+     "alternatives": "Other partitions hold if you can argue them from the vision statement. Example: if the company's edge were fast, paperless driver onboarding, driver document checks would move to the core. \"Supporting\" is a later label; the DDD Reference itself names only the core domain and generic subdomains.",
+     "notes": {
+      "promise": "The second half of the edge in the vision statement.",
+      "maps": "Needed for planning, but bought from a map provider: generic, even though consolidation uses it.",
+      "labels": "Specific format, little business value: often supporting; some teams call it generic."
+     }
+    }
+   },
+   "mission": {
+    "predict": "The fictional company's vision statement says: \"We fill half-empty trucks by consolidating small pallet orders, and we promise a delivery day at booking.\" Before you touch anything, write how many of the ten capabilities you expect in the core, and which ones. Note the simplification: this model sorts by one vision statement only; a real company argues its partition with its domain experts.",
+    "manipulate": "Create three zones with the suggested names. Sort the ten capabilities, one at a time. Then compare with the reference. Move **road distances and maps** into the core and compare again: watch the agreement drop.",
+    "explain": "In one sentence: why are road distances not core, even though consolidation cannot work without them? Then rate yourself with the four ratings.",
+    "expected": "The core is what makes the company win, not what it depends on. Consolidation needs distances, but any company can buy them: they are **generic**. Simplification of this model: the reference sorts by one vision statement; a real company argues its partition with its domain experts, and it changes as the business changes."
+   }
+  }
+ ]
+}

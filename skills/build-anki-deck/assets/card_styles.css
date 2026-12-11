@@ -1,0 +1,80 @@
+/*
+ * card_styles.css - Shared style of the Anki cards produced by build-anki-deck
+ *
+ * Principles:
+ * - Readable on mobile and desktop (19px font size)
+ * - Light background by default, automatic dark mode via prefers-color-scheme
+ * - Code and formulas in monospace
+ * - Source in small, discreet grey
+ */
+
+.card {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 19px;
+    line-height: 1.5;
+    color: #1a1a1a;
+    background-color: #fafafa;
+    text-align: left;
+    padding: 16px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+hr#answer {
+    border: none;
+    border-top: 1px solid #d0d0d0;
+    margin: 14px 0;
+}
+
+code, .formula, kbd {
+    font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+    background-color: #eee;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.95em;
+}
+
+.cloze {
+    color: #0066cc;
+    font-weight: 600;
+}
+
+small {
+    color: #888;
+    font-size: 0.85em;
+}
+
+i {
+    color: #555;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+b, strong {
+    color: #000;
+}
+
+@media (prefers-color-scheme: dark) {
+    .card {
+        color: #e8e8e8;
+        background-color: #1e1e1e;
+    }
+    hr#answer { border-top-color: #444; }
+    code, .formula, kbd {
+        background-color: #2a2a2a;
+        color: #f0f0f0;
+    }
+    .cloze { color: #6ab0ff; }
+    small { color: #999; }
+    i { color: #bbb; }
+    b, strong { color: #fff; }
+}
+
+/* Phrase L2 (listening + production) */
+.consigne { font-size: 0.8em; color: #888; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+.l2 { font-size: 1.15em; font-weight: 600; margin-bottom: 6px; }
+.nightMode .consigne { color: #999; }

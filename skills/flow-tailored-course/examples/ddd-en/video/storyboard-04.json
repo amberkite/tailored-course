@@ -1,0 +1,138 @@
+{
+  "notion": 4,
+  "title": "Map the terrain before you change it",
+  "lang": "en",
+  "total_seconds": 107.6,
+  "scenes": [
+    {
+      "kind": "hook",
+      "label": "Analogy: base game and expansions",
+      "narration": "An expansion box needs its base game. When the base game publishes new rules, the expansion must follow. The base game never cares about the expansion. That one-way link is what DDD calls upstream and downstream.",
+      "figures": [],
+      "formulas": [],
+      "duration": 12.8,
+      "hold": 0.0,
+      "id": 1,
+      "sentences": [
+        "An expansion box needs its base game.",
+        "When the base game publishes new rules, the expansion must follow.",
+        "The base game never cares about the expansion.",
+        "That one-way link is what DDD calls upstream and downstream."
+      ],
+      "animation": "Fade in the title label, hold on a calm background while the analogy is told.",
+      "on_screen": "Analogy: base game and expansions"
+    },
+    {
+      "kind": "figure",
+      "label": "Figure",
+      "narration": "One bounded context is not enough: other teams, other systems and old software surround it. A context map names every bounded context in play, then shows how they touch. It shows who depends on whom, where translation happens, and what is isolated. From concrete to abstract: base game to expansion is upstream to downstream. In the Reference, the upstream group's actions affect the downstream group's success, not the reverse (p. 28). Your turn to explain: why does step 4 draw a boundary around the mess instead of modelling it?",
+      "figures": [
+        {
+          "src": "figures/contextmap.svg",
+          "caption": "Six contexts; arrows go from upstream to downstream; the anticorruption layer stands between the old system and Planning; Payroll has no link"
+        }
+      ],
+      "formulas": [],
+      "duration": 30.5,
+      "hold": 0.0,
+      "id": 2,
+      "sentences": [
+        "One bounded context is not enough:",
+        "other teams, other systems and old software surround it.",
+        "A context map names every bounded context in play, then shows how they touch.",
+        "It shows who depends on whom, where translation happens, and what is isolated.",
+        "From concrete to abstract:",
+        "base game to expansion is upstream to downstream.",
+        "In the Reference, the upstream group's actions affect the downstream group's success, not the reverse (p.",
+        "28).",
+        "Your turn to explain:",
+        "why does step 4 draw a boundary around the mess instead of modelling it?"
+      ],
+      "animation": "Build the figure progressively, parts appearing in the order they are told.",
+      "on_screen": "Figure"
+    },
+    {
+      "kind": "example",
+      "label": "Worked example",
+      "narration": "Map the fictional rebuild, before any redesign. List the models in play: Sales, Planning, Warehouse, Billing, the legacy transport system, Payroll. Name each one; the names join the shared language. Draw who depends on whom: Sales is upstream of Planning; Planning is upstream of Warehouse. The legacy system mixes its models: draw a boundary around it and call it a big ball of mud. Planning needs the legacy data. Put an anticorruption layer between them: it translates the old terms into Planning's model. Payroll has no real link: mark it separate ways.",
+      "figures": [],
+      "formulas": [],
+      "duration": 31.5,
+      "hold": 0.0,
+      "id": 3,
+      "sentences": [
+        "Map the fictional rebuild, before any redesign.",
+        "List the models in play:",
+        "Sales, Planning, Warehouse, Billing, the legacy transport system, Payroll.",
+        "Name each one; the names join the shared language.",
+        "Draw who depends on whom:",
+        "Sales is upstream of Planning; Planning is upstream of Warehouse.",
+        "The legacy system mixes its models:",
+        "draw a boundary around it and call it a big ball of mud.",
+        "Planning needs the legacy data.",
+        "Put an anticorruption layer between them:",
+        "it translates the old terms into Planning's model.",
+        "Payroll has no real link:",
+        "mark it separate ways."
+      ],
+      "animation": "Reveal each formula one after the other, at the moment it is spoken.",
+      "on_screen": "Worked example"
+    },
+    {
+      "kind": "why",
+      "label": "Why",
+      "narration": "Without a map, people on other teams blur the edges without knowing it. Constraints between teams then hit the design by surprise. A map of what exists today makes the strategy realistic. Change comes after.",
+      "figures": [],
+      "formulas": [],
+      "duration": 12.5,
+      "hold": 0.0,
+      "id": 4,
+      "sentences": [
+        "Without a map, people on other teams blur the edges without knowing it.",
+        "Constraints between teams then hit the design by surprise.",
+        "A map of what exists today makes the strategy realistic.",
+        "Change comes after."
+      ],
+      "animation": "Keep the last formula on screen, highlight the part that is explained.",
+      "on_screen": "Why"
+    },
+    {
+      "kind": "pitfall",
+      "label": "Warning",
+      "narration": "The Reference names more relationship patterns (partnership, shared kernel, customer/supplier, conformist, open-host service, published language, pp. 30-36). This course teaches only those you need at the kickoff. Do not guess the others from their names: read them first.",
+      "figures": [],
+      "formulas": [],
+      "duration": 13.5,
+      "hold": 0.0,
+      "id": 5,
+      "sentences": [
+        "The Reference names more relationship patterns (partnership, shared kernel, customer/supplier, conformist, open-host service, published language, pp.",
+        "30-36).",
+        "This course teaches only those you need at the kickoff.",
+        "Do not guess the others from their names:",
+        "read them first."
+      ],
+      "animation": "Show the wrong formula, then mark it crossed out or in red.",
+      "on_screen": "Warning"
+    },
+    {
+      "kind": "recap",
+      "label": "Remember",
+      "narration": "Name every context, draw upstream to downstream, isolate the mess, translate at the border. Map first, transform later.",
+      "figures": [],
+      "formulas": [],
+      "duration": 6.8,
+      "hold": 0.0,
+      "id": 6,
+      "sentences": [
+        "Name every context, draw upstream to downstream, isolate the mess, translate at the border.",
+        "Map first, transform later."
+      ],
+      "animation": "Show the key formula or figure alone, large, for the closing sentence.",
+      "on_screen": "Remember"
+    }
+  ],
+  "warnings": [
+    "Narration is long (107.6 s): split this notion or trim the course text."
+  ]
+}

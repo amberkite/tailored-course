@@ -1,0 +1,5 @@
+playwright>=1.42
+PyMuPDF>=1.23
+genanki>=0.13,<0.14
+# Used by the verification scripts the writers produce for maths courses (step 4).
+sympy>=1.12

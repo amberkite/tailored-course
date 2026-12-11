@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Même dénominateur : on additionne les morceaux</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<style>
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#111;color:#f5f5f7}
+#stage{max-width:960px;margin:0 auto;aspect-ratio:16/9;position:relative;background:#1c1c1e;overflow:hidden}
+.scene{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 40px 90px;box-sizing:border-box}
+.scene.on{display:flex}
+.label{font-size:34px;font-weight:600;letter-spacing:-.01em}
+.fig svg{max-width:100%;max-height:300px;height:auto;background:#fff;border-radius:12px}
+.formula{font-size:34px;opacity:0;transition:opacity .6s;background:#fff;color:#111;padding:6px 18px;border-radius:10px}
+.formula.show{opacity:1}
+#sub{position:absolute;left:0;right:0;bottom:0;padding:14px 30px;background:rgba(0,0,0,.65);font-size:20px;min-height:52px;text-align:center}
+#sub.off{visibility:hidden}
+#bar{height:4px;background:#0a84ff;width:0}
+#ctl{max-width:960px;margin:10px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 8px}
+button{font-size:16px;padding:8px 16px;border-radius:8px;border:0;background:#0a84ff;color:#fff;cursor:pointer}
+label{font-size:14px}
+</style></head><body>
+<div id="stage"><section class="scene" aria-label="hook"><div class="label">Analogie : le foin des chevaux</div></section><section class="scene" aria-label="figure"><div class="label">Figure</div><div class="fig" role="img" aria-label="Une botte coupée en 4 parts : 1 part pour Tonnerre, 2 pour Étoile, 1 qui reste"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 185" width="680" height="185"><rect x="100" y="50" width="120" height="46" fill="#ffbb78" stroke="#555" stroke-width="2"/><rect x="220" y="50" width="120" height="46" fill="#aec7e8" stroke="#555" stroke-width="2"/><rect x="340" y="50" width="120" height="46" fill="#aec7e8" stroke="#555" stroke-width="2"/><rect x="460" y="50" width="120" height="46" fill="#fff" stroke="#555" stroke-width="2"/><text x="90" y="80" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="end" font-weight="bold">1 botte</text><text x="160.0" y="40" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#ff7f0e" text-anchor="middle" font-weight="bold">Tonnerre : 1/4</text><text x="340" y="40" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1f77b4" text-anchor="middle" font-weight="bold">Étoile : 2/4</text><text x="520.0" y="40" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#7f7f7f" text-anchor="middle">reste : 1/4</text><text x="340" y="135" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#7f7f7f" text-anchor="middle">1/4 + 2/4 = 3/4 : les parts ont la même taille, on compte les parts</text><text x="340" y="165" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#2ca02c" text-anchor="middle" font-weight="bold">Le 4 dit en combien de parts on a coupé : il ne s'additionne pas</text></svg></div><div class="formula" data-tex="\frac{1}{4} + \frac{2}{4} = \frac{1+2}{4} = \frac{3}{4}"></div></section><section class="scene" aria-label="example"><div class="label">Exemple résolu</div><div class="formula" data-tex="\dfrac{2}{8} + \dfrac{3}{8} = \dfrac{2+3}{8}"></div><div class="formula" data-tex="\dfrac{2+3}{8} = \dfrac{5}{8}"></div></section><section class="scene" aria-label="why"><div class="label">Pourquoi</div></section><section class="scene" aria-label="pitfall"><div class="label">Piège à éviter</div><div class="formula" data-tex="\dfrac{1}{4} + \dfrac{2}{4} = \dfrac{3}{8}"></div><div class="formula" data-tex="\dfrac{3}{8}"></div><div class="formula" data-tex="\dfrac{1}{2}"></div></section><section class="scene" aria-label="recap"><div class="label">À retenir</div></section><div id="sub"></div></div>
+<div id="bar"></div>
+<div id="ctl"><button id="prev">Précédent</button><button id="play">Lecture</button><button id="next">Suivant</button>
+<label><input type="checkbox" id="voice"> Lire à voix haute</label>
+<label><input type="checkbox" id="subs" checked> Sous-titres</label><span id="clock"></span></div>
+<script>
+const SB={"notion": 1, "title": "Même dénominateur : on additionne les morceaux", "lang": "fr", "total_seconds": 89.8, "scenes": [{"kind": "hook", "label": "Analogie : le foin des chevaux", "narration": "Une botte de foin coupée en 4 parts égales. Tonnerre mange 1 part, Étoile 2 parts : ensemble, 3 parts sur les mêmes 4. Le 4 dit la taille d'une part; il ne s'additionne pas.", "figures": [], "formulas": [], "duration": 15.5, "hold": 0.0, "id": 1, "sentences": ["Une botte de foin coupée en 4 parts égales.", "Tonnerre mange 1 part, Étoile 2 parts :", "ensemble, 3 parts sur les mêmes 4.", "Le 4 dit la taille d'une part; il ne s'additionne pas."], "animation": "Fade in the title label, hold on a calm background while the analogy is told.", "on_screen": "Analogie : le foin des chevaux"}, {"kind": "figure", "label": "Figure", "narration": "Du concret vers l'abstrait : 1 part et 2 parts de la même botte font 3 parts de cette botte. On l'écrit avec des fractions. À toi d'expliquer : pourquoi, à l'étape 3, le 8 reste-t-il le même?", "figures": [{"src": "figures/foin.svg", "caption": "Une botte coupée en 4 parts : 1 part pour Tonnerre, 2 pour Étoile, 1 qui reste"}], "formulas": ["\\frac{1}{4} + \\frac{2}{4} = \\frac{1+2}{4} = \\frac{3}{4}"], "duration": 16.7, "hold": 0.0, "id": 2, "sentences": ["Du concret vers l'abstrait :", "1 part et 2 parts de la même botte font 3 parts de cette botte.", "On l'écrit avec des fractions.", "À toi d'expliquer :", "pourquoi, à l'étape 3, le 8 reste-t-il le même?"], "animation": "Build the figure progressively, parts appearing in the order they are told.", "on_screen": "Figure"}, {"kind": "example", "label": "Exemple résolu", "narration": "Un gâteau coupé en 8 parts égales. Tu en manges 2 le samedi, 3 le dimanche. Les parts ont la même taille (huitièmes) : on peut les compter ensemble. 2/8 + 3/8 = (2+3)/8. (2+3)/8 = 5/8 du gâteau.", "figures": [], "formulas": ["\\dfrac{2}{8} + \\dfrac{3}{8} = \\dfrac{2+3}{8}", "\\dfrac{2+3}{8} = \\dfrac{5}{8}"], "duration": 17.1, "hold": 0.0, "id": 3, "sentences": ["Un gâteau coupé en 8 parts égales.", "Tu en manges 2 le samedi, 3 le dimanche.", "Les parts ont la même taille (huitièmes) :", "on peut les compter ensemble.", "2/8 + 3/8 = (2+3)/8.", "(2+3)/8 = 5/8 du gâteau."], "animation": "Reveal each formula one after the other, at the moment it is spoken.", "on_screen": "Exemple résolu"}, {"kind": "why", "label": "Pourquoi", "narration": "Le dénominateur dit « en combien de parts égales on a coupé le tout ». Quand on ajoute des parts de la même botte, on ne recoupe rien : la taille d'une part ne change pas, seul le nombre de parts augmente.", "figures": [], "formulas": [], "duration": 18.3, "hold": 0.0, "id": 4, "sentences": ["Le dénominateur dit « en combien de parts égales on a coupé le tout ».", "Quand on ajoute des parts de la même botte, on ne recoupe rien :", "la taille d'une part ne change pas, seul le nombre de parts augmente."], "animation": "Keep the last formula on screen, highlight the part that is explained.", "on_screen": "Pourquoi"}, {"kind": "pitfall", "label": "Piège à éviter", "narration": "Écrire 1/4 + 2/4 = 3/8 : on a additionné aussi les dénominateurs. Contre-exemple : 3/8 est plus petit que 1/2, alors que Tonnerre et Étoile ont déjà mangé plus d'une demi-botte.", "figures": [], "formulas": ["\\dfrac{1}{4} + \\dfrac{2}{4} = \\dfrac{3}{8}", "\\dfrac{3}{8}", "\\dfrac{1}{2}"], "duration": 14.3, "hold": 0.0, "id": 5, "sentences": ["Écrire 1/4 + 2/4 = 3/8 :", "on a additionné aussi les dénominateurs.", "Contre-exemple :", "3/8 est plus petit que 1/2, alors que Tonnerre et Étoile ont déjà mangé plus d'une demi-botte."], "animation": "Show the wrong formula, then mark it crossed out or in red.", "on_screen": "Piège à éviter"}, {"kind": "recap", "label": "À retenir", "narration": "Même taille de part (même dénominateur) : on additionne les numérateurs, le dénominateur ne change pas.", "figures": [], "formulas": [], "duration": 7.9, "hold": 0.0, "id": 6, "sentences": ["Même taille de part (même dénominateur) :", "on additionne les numérateurs, le dénominateur ne change pas."], "animation": "Show the key formula or figure alone, large, for the closing sentence.", "on_screen": "À retenir"}], "warnings": []};
+const L={"play": "Lecture", "pause": "Pause", "speech": "fr-FR"};
+const scenes=[...document.querySelectorAll('.scene')];
+let idx=0,t=0,playing=false,spoken=true,timer=null;
+const sub=document.getElementById('sub'),bar=document.getElementById('bar');
+function renderMath(){
+  document.querySelectorAll('.formula').forEach(e=>{
+    if(e.dataset.done)return;
+    if(window.katex){try{window.katex.render(e.dataset.tex,e,{throwOnError:false});e.dataset.done=1}catch(x){e.textContent=e.dataset.tex}}
+    else if(!e.textContent){e.textContent=e.dataset.tex}
+  });
+}
+window.addEventListener('load',()=>setTimeout(renderMath,300));
+function speak(s){
+  if(!document.getElementById('voice').checked||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();spoken=false;
+  const u=new SpeechSynthesisUtterance(s.narration);u.lang=L.speech;
+  u.onend=u.onerror=()=>{spoken=true};speechSynthesis.speak(u);
+}
+function show(i){
+  idx=Math.max(0,Math.min(scenes.length-1,i));t=0;spoken=true;
+  scenes.forEach((s,k)=>s.classList.toggle('on',k===idx));
+  scenes[idx].querySelectorAll('.formula').forEach(f=>f.classList.remove('show'));
+  sub.textContent=SB.scenes[idx].narration;renderMath();
+  if(playing)speak(SB.scenes[idx]);
+}
+function tick(){
+  if(!playing)return;
+  t+=0.1;const d=SB.scenes[idx].duration;
+  const fs=scenes[idx].querySelectorAll('.formula');
+  fs.forEach((f,k)=>{if(t>=(k+1)*d/(fs.length+1))f.classList.add('show')});
+  bar.style.width=(100*(t/d))+'%';
+  if(t>=d&&spoken){
+    if(idx<scenes.length-1)show(idx+1);else{setPlay(false)}
+  }
+}
+function setPlay(p){
+  playing=p;document.getElementById('play').textContent=p?L.pause:L.play;
+  if('speechSynthesis' in window){if(p){if(speechSynthesis.paused)speechSynthesis.resume();else speak(SB.scenes[idx])}else speechSynthesis.pause()}
+}
+document.getElementById('play').onclick=()=>setPlay(!playing);
+document.getElementById('next').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();show(idx+1)};
+document.getElementById('prev').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();show(idx-1)};
+document.getElementById('subs').onchange=e=>sub.classList.toggle('off',!e.target.checked);
+timer=setInterval(tick,100);show(0);
+</script></body></html>

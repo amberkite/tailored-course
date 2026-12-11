@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://build-anki-deck/cards.schema.json",
+  "title": "build-anki-deck - Cards JSON",
+  "description": "Schema of the cards.json files consumed by build_deck.py. Validates each card according to its type (basic, cloze, reversed, vocab_l2, phrase_l2, image_occlusion). Field names such as matiere_niveau, chapitre, trad_fr or phrase_fr are the stable identifiers of the format: matiere_niveau = subject + level, chapitre = chapter, *_fr = the learner's native language (L1).",
+  "type": "object",
+  "required": ["cards"],
+  "properties": {
+    "deck_name": {
+      "type": "string",
+      "description": "Readable deck name (shown in Anki). Ex: 'Spanish Year 9 - Textbook Unit 2'.",
+      "minLength": 1
+    },
+    "matiere_niveau": {
+      "type": "string",
+      "description": "Level 1 of the Anki hierarchy (subject + level). Ex: 'Spanish Year 9', 'Leadership', 'Finance L1'. Can be overridden per card.",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "description": "Level 2 of the Anki hierarchy (the material). Ex: 'Textbook Unit 2', 'Grant - Give and Take'. Can be overridden per card.",
+      "minLength": 1
+    },
+    "output_name": {
+      "type": "string",
+      "description": "Output file slug (no extension). Derived from deck_name if absent."
+    },
+    "cards": {
+      "type": "array",
+      "description": "Cards to generate. Each card's schema depends on its type.",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/card"
+      }
+    }
+  },
+  "$defs": {
+    "card": {
+      "type": "object",
+      "required": ["type", "tags"],
+      "properties": {
+        "type": {
+          "enum": ["basic", "cloze", "reversed", "vocab_l2", "phrase_l2", "image_occlusion"]
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Anki tags. Must contain at least Type:: and Bloom::."
+        },
+        "matiere_niveau": { "type": "string" },
+        "source": { "type": "string" },
+        "source_ref": { "type": "string", "description": "Detailed reference shown on the card (ex: 'Textbook Unit 2 - Reading - p.109')." },
+        "chapitre": { "type": "string" },
+        "section": { "type": "string" }
+      },
+      "allOf": [
+        { "$ref": "#/$defs/card_tags_must_have_type_and_bloom" },
+        {
+          "if": { "properties": { "type": { "const": "basic" } } },
+          "then": { "$ref": "#/$defs/basic_card" }
+        },
+        {
+          "if": { "properties": { "type": { "const": "cloze" } } },
+          "then": { "$ref": "#/$defs/cloze_card" }
+        },
+        {
+          "if": { "properties": { "type": { "const": "reversed" } } },
+          "then": { "$ref": "#/$defs/reversed_card" }
+        },
+        {
+          "if": { "properties": { "type": { "const": "vocab_l2" } } },
+          "then": { "$ref": "#/$defs/vocab_l2_card" }
+        },
+        {
+          "if": { "properties": { "type": { "const": "phrase_l2" } } },
+          "then": { "$ref": "#/$defs/phrase_l2_card" }
+        },
+        {
+          "if": { "properties": { "type": { "const": "image_occlusion" } } },
+          "then": { "$ref": "#/$defs/image_occlusion_card" }
+        }
+      ]
+    },
+    "card_tags_must_have_type_and_bloom": {
+      "properties": {
+        "tags": {
+          "allOf": [
+            {
+              "contains": {
+                "type": "string",
+                "pattern": "^Type::"
+              }
+            },
+            {
+              "contains": {
+                "type": "string",
+                "pattern": "^Bloom::"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "basic_card": {
+      "required": ["front", "back"],
+      "properties": {
+        "front": { "type": "string", "minLength": 1, "description": "Front of the card (question)." },
+        "back": { "type": "string", "minLength": 1, "description": "Back of the card (answer)." },
+        "extra": { "type": "string", "description": "Tip / mnemonic shown on the back." }
+      }
+    },
+    "cloze_card": {
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\{\\{c\\d+::",
+          "description": "Card text. Must contain at least one blank in the {{c1::...}} format (max 5 blanks recommended)."
+        },
+        "extra": {
+          "type": "string",
+          "description": "Back-side field of the cloze card (why the information matters, or a mnemonic). Not a repetition of the content."
+        }
+      }
+    },
+    "reversed_card": {
+      "required": ["front", "back"],
+      "properties": {
+        "front": { "type": "string", "minLength": 1 },
+        "back": { "type": "string", "minLength": 1 }
+      }
+    },
+    "phrase_l2_card": {
+      "required": ["phrase_l2", "phrase_fr"],
+      "properties": {
+        "phrase_l2": { "type": "string", "minLength": 1, "description": "Whole sentence in the target language: the audio reads it and the Production card expects it." },
+        "phrase_fr": { "type": "string", "minLength": 1, "description": "Meaning in the learner's native language, shown on the front of the Production card." },
+        "note": { "type": "string", "description": "Nuance, register, alternative, shown on the back." },
+        "target_lang": { "type": "string", "description": "TTS code in Anki's format, with underscore: es_ES, en_US. Default en_US." }
+      }
+    },
+    "vocab_l2_card": {
+      "required": ["mot_l2", "trad_fr"],
+      "properties": {
+        "mot_l2": { "type": "string", "minLength": 1, "description": "Word in the target language (L2)." },
+        "trad_fr": { "type": "string", "minLength": 1, "description": "Translation into the user's own language (L1)." },
+        "exemple_l2": { "type": "string", "description": "Example sentence in L2 (shown on the back of L2-to-L1, on the front of L1-to-L2 as a hint)." },
+        "exemple_fr": { "type": "string", "description": "L1 translation of the example sentence." },
+        "categorie": { "type": "string", "description": "Grammatical or conceptual category (ex: 'adjective', 'key concept')." },
+        "genre": { "type": "string", "description": "Gender or article of the noun if applicable (ex: 'der', 'die', 'das', 'la', 'el')." },
+        "target_lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2}([-_][A-Z]{2})?$",
+          "description": "BCP-47 code of the target language (ex: 'es-ES', 'en-US', 'de-DE') for Anki TTS."
+        }
+      }
+    },
+    "image_occlusion_card": {
+      "required": ["image_question_path", "image_answer_path"],
+      "properties": {
+        "image_question_path": {
+          "type": "string",
+          "description": "Path of the masked image (front)."
+        },
+        "image_answer_path": {
+          "type": "string",
+          "description": "Path of the revealed image (back)."
+        },
+        "label": { "type": "string", "description": "Label identifying the masked zone." }
+      }
+    }
+  }
+}

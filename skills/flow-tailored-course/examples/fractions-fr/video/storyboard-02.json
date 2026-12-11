@@ -1,0 +1,132 @@
+{
+  "notion": 2,
+  "title": "Changer la taille des morceaux sans changer la quantité",
+  "lang": "fr",
+  "total_seconds": 72.8,
+  "scenes": [
+    {
+      "kind": "hook",
+      "label": "Analogie : la tarte aux pommes",
+      "narration": "Une demi-tarte et un tiers de tarte : des parts de tailles différentes. Si on recoupe la tarte en 6 parts égales, la demi-tarte devient 3 parts, le tiers devient 2 parts. Les parts sont maintenant de même taille : on les compte ensemble, et la quantité de tarte n'a pas changé.",
+      "figures": [],
+      "formulas": [],
+      "duration": 18.1,
+      "hold": 0.0,
+      "id": 1,
+      "sentences": [
+        "Une demi-tarte et un tiers de tarte :",
+        "des parts de tailles différentes.",
+        "Si on recoupe la tarte en 6 parts égales, la demi-tarte devient 3 parts, le tiers devient 2 parts.",
+        "Les parts sont maintenant de même taille :",
+        "on les compte ensemble, et la quantité de tarte n'a pas changé."
+      ],
+      "animation": "Fade in the title label, hold on a calm background while the analogy is told.",
+      "on_screen": "Analogie : la tarte aux pommes"
+    },
+    {
+      "kind": "figure",
+      "label": "Figure",
+      "narration": "On ne peut additionner que des morceaux de même taille. Une moitié et un tiers n'ont pas la même taille : on redécoupe tout en sixièmes. À toi d'expliquer : pourquoi multiplie-t-on le haut et le bas par le même nombre?",
+      "figures": [
+        {
+          "src": "figures/barres.svg",
+          "caption": "Une moitié = 3 sixièmes, un tiers = 2 sixièmes : ensemble, 5 sixièmes"
+        }
+      ],
+      "formulas": [],
+      "duration": 14.5,
+      "hold": 0.0,
+      "id": 2,
+      "sentences": [
+        "On ne peut additionner que des morceaux de même taille.",
+        "Une moitié et un tiers n'ont pas la même taille :",
+        "on redécoupe tout en sixièmes.",
+        "À toi d'expliquer :",
+        "pourquoi multiplie-t-on le haut et le bas par le même nombre?"
+      ],
+      "animation": "Build the figure progressively, parts appearing in the order they are told.",
+      "on_screen": "Figure"
+    },
+    {
+      "kind": "example",
+      "label": "Exemple résolu",
+      "narration": "1/2 = (1 × 3)/(2 × 3) = 3/6 et 1/3 = (1 × 2)/(3 × 2) = 2/6, donc 1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+      "figures": [
+        {
+          "src": "figures/droite.svg",
+          "caption": "Sur la droite graduée : partir de 3/6 et avancer de 2/6"
+        }
+      ],
+      "formulas": [
+        "\\dfrac{1}{2} = \\dfrac{1 \\times 3}{2 \\times 3} = \\dfrac{3}{6}",
+        "\\dfrac{1}{3} = \\dfrac{1 \\times 2}{3 \\times 2} = \\dfrac{2}{6}",
+        "\\dfrac{1}{2} + \\dfrac{1}{3} = \\dfrac{3}{6} + \\dfrac{2}{6} = \\dfrac{5}{6}"
+      ],
+      "duration": 10.5,
+      "hold": 0.0,
+      "id": 3,
+      "sentences": [
+        "1/2 = (1 × 3)/(2 × 3) = 3/6 et 1/3 = (1 × 2)/(3 × 2) = 2/6, donc 1/2 + 1/3 = 3/6 + 2/6 = 5/6."
+      ],
+      "animation": "Reveal each formula one after the other, at the moment it is spoken.",
+      "on_screen": "Exemple résolu"
+    },
+    {
+      "kind": "why",
+      "label": "Pourquoi",
+      "narration": "Multiplier le haut et le bas par 3, c'est couper chaque part en 3 : il y a 3 fois plus de parts, 3 fois plus petites. La quantité de tarte ne change pas.",
+      "figures": [],
+      "formulas": [],
+      "duration": 12.1,
+      "hold": 0.0,
+      "id": 4,
+      "sentences": [
+        "Multiplier le haut et le bas par 3, c'est couper chaque part en 3 :",
+        "il y a 3 fois plus de parts, 3 fois plus petites.",
+        "La quantité de tarte ne change pas."
+      ],
+      "animation": "Keep the last formula on screen, highlight the part that is explained.",
+      "on_screen": "Pourquoi"
+    },
+    {
+      "kind": "pitfall",
+      "label": "Piège à éviter",
+      "narration": "1/2 + 1/3 ≠ 2/5. Contre-exemple : 2/5 est plus petit que 1/2; ajouter un tiers ne peut pas faire diminuer.",
+      "figures": [],
+      "formulas": [
+        "\\dfrac{1}{2} + \\dfrac{1}{3} \\neq \\dfrac{2}{5}",
+        "\\dfrac{2}{5}",
+        "\\dfrac{1}{2}"
+      ],
+      "duration": 7.8,
+      "hold": 0.0,
+      "id": 5,
+      "sentences": [
+        "1/2 + 1/3 ≠ 2/5.",
+        "Contre-exemple :",
+        "2/5 est plus petit que 1/2; ajouter un tiers ne peut pas faire diminuer."
+      ],
+      "animation": "Show the wrong formula, then mark it crossed out or in red.",
+      "on_screen": "Piège à éviter"
+    },
+    {
+      "kind": "recap",
+      "label": "À retenir",
+      "narration": "Même taille de part (même dénominateur) : on additionne les numérateurs. Sinon : on redécoupe d'abord, en multipliant le haut et le bas par le même nombre.",
+      "figures": [],
+      "formulas": [],
+      "duration": 9.8,
+      "hold": 0.0,
+      "id": 6,
+      "sentences": [
+        "Même taille de part (même dénominateur) :",
+        "on additionne les numérateurs.",
+        "Sinon :",
+        "on redécoupe d'abord, en multipliant le haut et le bas par le même nombre."
+      ],
+      "animation": "Show the key formula or figure alone, large, for the closing sentence.",
+      "on_screen": "À retenir"
+    }
+  ],
+  "warnings": []
+}

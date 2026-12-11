@@ -1,0 +1,26 @@
+{
+  "render": {
+    "contents": "Contents",
+    "section": "Section",
+    "page": "page",
+    "back_to_contents": "Back to contents",
+    "ratings": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "callouts": {
+      "tip": "Tip",
+      "question": "Question",
+      "info": "Going further",
+      "warning": "Warning",
+      "danger": "Pitfall",
+      "abstract": "Key takeaway",
+      "example": "Example",
+      "quote": "Quote",
+      "feynman": "Explain it in your own words",
+      "companion": "For the person helping"
+    }
+  }
+}

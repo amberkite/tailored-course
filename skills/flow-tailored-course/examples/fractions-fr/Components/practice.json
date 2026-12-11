@@ -1,0 +1,107 @@
+{
+  "title": "Additionner des fractions - entraînement",
+  "lang": "fr",
+  "notions": [
+    {
+      "id": "n1",
+      "label": "Même dénominateur : on additionne les morceaux",
+      "anchor_hint": "Notion 1 du cours, le foin des chevaux"
+    },
+    {
+      "id": "n2",
+      "label": "Dénominateurs différents : redécouper d'abord",
+      "anchor_hint": "Notion 2 du cours, l'exemple résolu et le piège à éviter"
+    },
+    {
+      "id": "n3",
+      "label": "Vérifier un résultat et le simplifier",
+      "anchor_hint": "Notion 3 du cours, la ration de Tonnerre"
+    }
+  ],
+  "items": [
+    {
+      "id": "i1",
+      "notion": "n1",
+      "type": "fraction",
+      "prompt": "Que vaut $\\dfrac{1}{4}+\\dfrac{2}{4}$ ?",
+      "answer": "3/4",
+      "hint": "Les deux fractions coupent le tout en parts de même taille. Que fais-tu des numérateurs ? Que devient le dénominateur ?",
+      "solution": "On additionne les numérateurs et le dénominateur ne change pas : $\\dfrac{1}{4}+\\dfrac{2}{4}=\\dfrac{1+2}{4}=\\dfrac{3}{4}$."
+    },
+    {
+      "id": "i2",
+      "notion": "n1",
+      "type": "fraction",
+      "prompt": "Calcule $ {a}+{b} $. Donne la fraction simplifiée.",
+      "answer": "",
+      "simplify": true,
+      "generator": {"kind": "fraction_add", "den_max": 12, "same_den": true},
+      "hint": "Même dénominateur : additionne les numérateurs, garde le dénominateur, puis cherche un facteur commun en haut et en bas.",
+      "solution": "$ {a}+{b}={sum_raw} $, puis on simplifie si possible : ${ans}$."
+    },
+    {
+      "id": "i3",
+      "notion": "n2",
+      "type": "fraction",
+      "prompt": "Une recette demande $\\dfrac{1}{2}$ tasse de sucre blanc et $\\dfrac{1}{4}$ tasse de sucre roux. Combien de tasses de sucre en tout ?",
+      "answer": "3/4",
+      "hint": "Je connais deux fractions, je cherche leur somme. Quel dénominateur commun peux-tu prendre ici ?",
+      "solution": "$\\dfrac{1}{2}=\\dfrac{2}{4}$, donc $\\dfrac{2}{4}+\\dfrac{1}{4}=\\dfrac{3}{4}$ tasse."
+    },
+    {
+      "id": "i4",
+      "notion": "n2",
+      "type": "fraction",
+      "prompt": "Calcule $ {a}+{b} $. Donne la fraction simplifiée.",
+      "answer": "",
+      "simplify": true,
+      "generator": {"kind": "fraction_add", "den_max": 10},
+      "hint": "Les parts n'ont pas la même taille. Cherche un dénominateur commun, réécris chaque fraction avec lui, puis additionne.",
+      "solution": "Dénominateur commun {den} : $ {a}={a_conv} $ et $ {b}={b_conv} $, donc $ {a_conv}+{b_conv}={sum_raw} $. Simplifiée : ${ans}$."
+    },
+    {
+      "id": "i5",
+      "notion": "n2",
+      "type": "choice",
+      "prompt": "Quelqu'un écrit : $\\dfrac{1}{2}+\\dfrac{1}{3}=\\dfrac{2}{5}$. Cette égalité est-elle vraie ou fausse ?",
+      "choices": ["Vraie", "Fausse"],
+      "answer": "Fausse",
+      "hint": "Compare $\\dfrac{2}{5}$ à $\\dfrac{1}{2}$. Peut-on obtenir moins que $\\dfrac{1}{2}$ en ajoutant quelque chose à $\\dfrac{1}{2}$ ?",
+      "solution": "Fausse. On n'additionne pas les dénominateurs. Le bon calcul : $\\dfrac{1}{2}+\\dfrac{1}{3}=\\dfrac{3}{6}+\\dfrac{2}{6}=\\dfrac{5}{6}$."
+    },
+    {
+      "id": "i6",
+      "notion": "n2",
+      "type": "text",
+      "prompt": "Pour $\\dfrac{2}{5}$ et $\\dfrac{1}{2}$ : laquelle des deux est la plus petite ? Écris la fraction.",
+      "answer": ["2/5", "deux cinquiemes", "2 sur 5"],
+      "hint": "Mets les deux fractions sur le même dénominateur, par exemple 10.",
+      "solution": "$\\dfrac{2}{5}=\\dfrac{4}{10}$ et $\\dfrac{1}{2}=\\dfrac{5}{10}$ : la plus petite est $\\dfrac{2}{5}$."
+    },
+    {
+      "id": "i7",
+      "notion": "n3",
+      "type": "choice",
+      "prompt": "Quelqu'un annonce $\\dfrac{3}{4}+\\dfrac{2}{3}=\\dfrac{5}{7}$. Sans calculer précisément, comment voir que c'est faux ?",
+      "choices": [
+        "Le résultat annoncé est plus petit que $\\dfrac{3}{4}$, alors qu'on a ajouté quelque chose",
+        "Le résultat annoncé a un dénominateur trop grand",
+        "Le résultat annoncé n'est pas simplifié"
+      ],
+      "answer": "Le résultat annoncé est plus petit que $\\dfrac{3}{4}$, alors qu'on a ajouté quelque chose",
+      "hint": "Une addition de nombres positifs doit donner un résultat plus grand que chacun d'eux. Compare $\\dfrac{5}{7}$ et $\\dfrac{3}{4}$.",
+      "solution": "$\\dfrac{5}{7}\\approx 0{,}71$ est plus petit que $\\dfrac{3}{4}=0{,}75$. Une somme est plus grande que chacun de ses termes, donc le résultat est faux."
+    },
+    {
+      "id": "i8",
+      "notion": "n3",
+      "type": "fraction",
+      "prompt": "Calcule $ {a}+{b} $, puis vérifie : le résultat doit être plus grand que chacune des deux fractions.",
+      "answer": "",
+      "simplify": true,
+      "generator": {"kind": "fraction_add", "den_max": 9},
+      "hint": "Après le calcul, compare ton résultat à chaque fraction de départ. S'il est plus petit que l'une des deux, reprends les étapes.",
+      "solution": "Dénominateur commun {den} : $ {a_conv}+{b_conv}={sum_raw} $. Simplifiée : ${ans}$. Elle est plus grande que $ {a} $ et que $ {b} $."
+    }
+  ]
+}

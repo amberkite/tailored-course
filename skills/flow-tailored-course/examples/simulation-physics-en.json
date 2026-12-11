@@ -1,0 +1,56 @@
+{
+  "title": "Motion, swings and circuits - simulations",
+  "lang": "en",
+  "simulations": [
+    {
+      "id": "projectile-range",
+      "notion": "Projectile motion: range and launch angle",
+      "widget": "projectile",
+      "params": {
+        "v": { "min": 5, "max": 50, "step": 1, "value": 20 },
+        "angle": { "min": 5, "max": 85, "step": 1, "value": 45 },
+        "g": { "min": 1.6, "max": 25, "step": 0.1, "value": 9.8 }
+      },
+      "mission": {
+        "predict": "A ball is launched from the ground at 20 m/s. At which launch angle will it land farthest away: a low angle, 45 degrees, or a high angle? And how would the range change on the Moon, where gravity is about six times weaker?",
+        "manipulate": "Keep the speed at 20 m/s and launch at 15, 30, 45, 60 and 75 degrees, reading the range each time. Then set the angle back to 45 and lower gravity to 1.6 m/s2 (the Moon): launch again and compare with the Earth launch shown in grey.",
+        "explain": "Explain why two different angles can give the same range, which angle gives the longest range on level ground, and what changes with weaker gravity.",
+        "expected": "On level ground the range is $R = v^2 \\sin(2\\theta) / g$. It is largest when $\\sin(2\\theta) = 1$, that is at **45 degrees**. Two angles that add up to 90 degrees (for example 30 and 60) give the same range: one is a flat, fast shot, the other a high, slow lob. With weaker gravity the ball stays in the air longer and the range grows in proportion to $1/g$: about six times farther on the Moon."
+      }
+    },
+    {
+      "id": "pendulum-period",
+      "notion": "The pendulum: what the period depends on",
+      "widget": "pendulum",
+      "params": {
+        "length": { "min": 0.2, "max": 3, "step": 0.05, "value": 1 },
+        "g": { "min": 1.6, "max": 25, "step": 0.1, "value": 9.8 },
+        "amplitude": { "min": 2, "max": 60, "step": 1, "value": 15 }
+      },
+      "mission": {
+        "predict": "A pendulum 1 m long swings with a period of about 2 seconds. If you make the string four times longer, will the period double, quadruple, or stay the same? Does the starting amplitude matter?",
+        "manipulate": "Set the length to 0.25 m, then to 1 m (four times longer), writing down the measured period each time and comparing it with the theoretical value $2\\pi\\sqrt{L/g}$. Then keep $L = 1$ m and raise the amplitude from 5 to 60 degrees: watch the gap between measured and theoretical values.",
+        "explain": "Explain how the period depends on the length and on the gravity, why the amplitude hardly matters for small swings, and where the theoretical formula stops being accurate.",
+        "expected": "The period grows with the **square root** of the length: four times the length gives a period twice as long, and $T = 2\\pi\\sqrt{L/g}$ does not contain the mass. The formula assumes small swings, where $\\sin\\theta \\approx \\theta$. For amplitudes up to about 15 degrees the error stays below half a percent; at 60 degrees the real swing is about 7 percent slower than the formula predicts."
+      }
+    },
+    {
+      "id": "circuit-ohm-law",
+      "notion": "Ohm's law and resistors in series or in parallel",
+      "widget": "circuit-ohm",
+      "params": {
+        "u": { "min": 0, "max": 24, "step": 0.5, "value": 12 },
+        "r1": { "min": 1, "max": 100, "step": 1, "value": 10 },
+        "r2": { "min": 1, "max": 100, "step": 1, "value": 20 },
+        "mode": "single",
+        "mode_choice": true
+      },
+      "mission": {
+        "predict": "A 12 V battery drives a current through a 10 ohm resistor. What current do you expect? If you add a second 20 ohm resistor, will the total current go up or down when it is placed in series? And when it is placed in parallel?",
+        "manipulate": "Read the current for the single resistor, then switch to **Two in series** and read the equivalent resistance and the current. Then switch to **Two in parallel** and do the same. Finish by doubling the voltage and checking what happens to the current.",
+        "explain": "Explain, using $I = U / R$, why the series circuit draws less current than the single resistor while the parallel circuit draws more.",
+        "expected": "For one resistor $I = U/R = 12/10 = 1.2$ A. In series the resistances add (10 + 20 = 30 ohm), the total resistance grows and the current falls to 0.4 A. In parallel each branch gets the full voltage and the currents add up: the equivalent resistance, $R_1 R_2/(R_1 + R_2) \\approx 6.7$ ohm, is smaller than either resistor, so the battery supplies more current, 1.8 A. Doubling $U$ doubles $I$, because the current is proportional to the voltage."
+      }
+    }
+  ]
+}

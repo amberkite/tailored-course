@@ -1,0 +1,307 @@
+---
+name: flow-tailored-course
+description: >-
+  Builds a tailored course for one learner, from a course document or from the
+  course name alone: a PDF paginated by section (self-assessment on the four
+  Anki ratings, notions with figures and analogies from the learner's
+  interests, guided practice, answer key, thesaurus, guided cheat sheet), an
+  Anki deck and a mock exam; options: NotebookLM, HTML practice, simulations,
+  video. For a struggling child or teenager, or an adult in professional
+  training (a language certificate, a first-aid certificate, a cloud certification, domain-driven design). Trigger on "make a course for my child", "help my kid
+  catch up in maths", "tailored course", "revision course for my exam",
+  "training course for my certification", "cours sur mesure", "refais ce cours pour mon
+  enfant", "cours de rattrapage", "préparer une interro", "un cours pour
+  apprendre X", or a course PDF dropped with a request to explain it better.
+  Do NOT trigger for an Anki deck alone or a one-off
+  explanation.
+scope: transverse
+lang: [en, fr]
+status: draft
+version: '0.2.0'
+depends_on: []
+requires:
+  python: [playwright, PyMuPDF, genanki, sympy]
+metadata:
+  author: 'flow-tailored-course contributors'
+---
+
+# flow-tailored-course - a course built for one learner
+
+A teacher's chapter, a syllabus or a certification guide is written for everybody. This skill
+rewrites it for one person: what this learner does not know yet, what they like, what they
+want to become, and how they will be tested. The learner first finds their own gaps, then
+understands each notion with a picture and an example from their own world, practises with
+help that fades, measures their progress, and keeps it with spaced repetition.
+
+Two audiences, one engine:
+- a **child or teenager** who struggles at school, with a parent or tutor as companion;
+- an **adult** in professional training (a language or first-aid certificate, a cloud
+  certification, software design), with a manager or mentor as companion.
+
+Throughout, the person who learns is **the learner**; the person who helps is **the
+companion** (parent, tutor, manager, mentor).
+
+`SKILL_DIR` below is the folder that holds this file.
+
+## Outputs (one output, one use)
+
+| Output | Use | Status |
+|---|---|---|
+| `<YYMMDD>_<Subject>_Course.pdf` | learn and measure oneself | recommended minimum |
+| `<YYMMDD>_<Subject>_Deck.apkg` | remember over time | recommended minimum |
+| `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; the key is a separate file so it is not seen first | recommended minimum |
+| `notebooklm/` (one Markdown source per section worth listening to: notions, answer key and thesaurus by default, `--sections` to choose; no learner profile) | listen on the move | option |
+| `<YYMMDD>_<Subject>_Practice.html` (single file) | practise with instant feedback | option |
+| `<YYMMDD>_<Subject>_Explore.html` (one single file, one or several simulations) | explore a notion whose parameters vary, through a guided mission | option ("Explore") |
+| `video/` (per notion: storyboard JSON and Markdown, a playable HTML slideshow) | see a notion unfold step by step | option |
+| `Components/` and `<YYMMDD>_<Subject>_Components.zip` | rebuild or fix the course | always |
+
+The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
+
+**Where the code runs.** Everything is rendered on your machine, in Chrome driven by Playwright: the course
+and the learner header are read from local files and are never uploaded. The pages load KaTeX and marked
+from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
+an altered script is refused by the browser. One version of each library serves every script
+(`scripts/cdn_assets.py`). To avoid the CDN altogether, download the files once and pass
+`--offline-assets <folder>` (or set `FLOW_TAILORED_COURSE_ASSETS`): the libraries are checked against the same
+hashes and embedded in the output (`references/optional-outputs.md`, "Libraries").
+
+## Key rules
+
+1. **Sourced facts only.** Every fact, rule, figure or date traces to the source document,
+   the official programme or a cited reference. What you do not have stays "to complete".
+   Never invent a fact; an invented number in an exercise announces itself ("Imagine...").
+2. **Quotes are verbatim with author, work and date, or there is no quote.** A translated
+   quote says so. Doubtful attribution: drop it.
+3. **Copyright.** A protected guide or book (a certification guide, a textbook, a design book)
+   is reformulated and cited by section and edition; never copied. Public legal texts
+   (regulations) may be quoted word for word with their article.
+4. **A minor's profile never leaves the machine.** Name, age, school, interests, difficulties
+   stay in `Components/`. Any export to a third-party service (NotebookLM, a video tool, a
+   web form) carries the course content only, never the profile. Warn the user that the
+   zip contains the profile.
+5. **Language fits the age.** Read `references/audiences.md` before writing: sentence length
+   (ASD-STE100 for adults), address (tu/vous, informal/formal), examples, images, thesaurus.
+6. **Interests carry the structure of a problem, not the decoration.** About one exercise in
+   three stays neutral so the method does not stick to one context.
+7. **"Inspired by Feynman", never "the Feynman method".** The four-step "Feynman Technique"
+   is a later popularisation (`references/principles.md` §2).
+8. **No tool is named before it is introduced.** Section 0 presents Anki before any section
+   refers to it.
+9. **The same four ratings everywhere**: Again, Hard, Good, Easy (French: À revoir,
+   Difficile, Correct, Facile), with the written criteria of `references/course-structure.md`
+   §6. A right answer found by chance is rated Again.
+10. **Every figure explains; none decorates.** At least one explanatory figure per notion.
+
+## Steps
+
+### 0. Intake dialogue
+Run the dialogue of `references/intake.md`: six blocks (A for whom, B what, C why and by
+when, D starting point, E who the learner is, F how), **at most 4 questions per turn**, each
+with options and a default. "I don't know" becomes a "to complete" field; never guess. In
+block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
+one-page recap of `references/intake.md` §4 and wait for an explicit yes.
+- **Done when**: the user has said yes to the recap, which lists audience, subject and source,
+  deadline, known gaps, profile, conditions and the chosen outputs.
+- **Human checkpoint**: nothing is produced before that yes.
+
+### 1. Identify the subject matter
+- **A document was given** (course, syllabus, guide, regulation extract): read it in full
+  (PDF by page ranges). List its examples, numbered exercises, notations, answer keys, and,
+  if the user gave a failed test or a draft, each real error with its page.
+- **Only the course name**: search the web for the **official programme** or reference
+  framework that matches the intake: country, school system and track, year (school), or
+  body, framework and edition (professional: the certifying body's exam outline, the official syllabus of a
+  language or first-aid certificate, the founding book of a method). Cite
+  the source with its URL and date of consultation. Prefer the issuing body over a
+  secondary site. **No web search available?** Ask the user for the programme, the table of
+  contents or the exam outline, and mark the notion list "from the user's document, not
+  checked against an official source".
+- Propose the list of notions (3 to 7 for one course: Waitzkin's "smaller circles", depth
+  over breadth), in teaching order, each with its source reference.
+- **Done when**: the user has validated or corrected the list of notions, and every notion
+  has a source (page, section or article).
+
+### 1b. Establish the prerequisites
+A struggling learner often fails on what came before, not on the new notion. From the
+official programme or reference framework (earlier years, earlier levels, or the
+foundation modules of a certification), list the **prerequisites** of each notion: what
+must already be known at this level, with its source (year and programme section, or
+framework chapter). Show the list to the user with the notions (intake block B, question B5)
+and let them keep, remove or add.
+- The course will open section 1 with a **prerequisite mini-test** (one question per
+  prerequisite, the same four ratings), before the entry quiz.
+- Each prerequisite gets a **one-page catch-up sheet** in Annex A ("Prerequisites to
+  review"), linked from its mini-test question, and its own Anki cards (tag `prereq`).
+- **Done when**: every notion lists its prerequisites with a source (or "none at this
+  level"), and the user has validated the list.
+
+### 2. Starting point and profile
+Turn the intake into a **learner sheet** (`Components/learner.md`, local only): known gaps
+mapped to notions, typical errors (they will feed the "Pitfall" boxes), what is already
+mastered, interests ranked by the user, goals and dreams, people who inspire the learner,
+humour yes or no, layout needs if the user chose to state them (never asked as a diagnosis).
+- **Done when**: each notion has a "why this learner needs it" line, and each interest is
+  matched to at least one notion where it can carry the structure of a problem.
+
+### 3. Design the course
+Write `Components/design.md`: per notion, the analogy drawn from the profile, the figure that
+explains it (one at least; say what the reader must see), the worked example, the pitfall,
+the Feynman test prompt, the takeaway; the prerequisite mini-test and the catch-up sheets
+(step 1b); the entry quiz (one question per notion at least, 4 to 10 questions); the practice
+ladder (very guided, steps only, method only). Build it with these practices
+(`references/principles.md` §4): **faded worked examples** (a full example, then one step
+missing, then two, then the problem alone); a **self-explanation prompt** after each worked
+example ("why this step?"); **concrete to abstract** (start from a concrete case from the
+learner's world, then move to the general notation); **"find the error"** items in practice
+and cards; a **spaced and mixed review calendar** in Annex B. Then the thesaurus terms and
+the cheat sheet boxes. Check the design against the principle -> component
+table of `references/principles.md` §6 and the presentation rules of
+`references/presentation.md`.
+- **Done when**: every notion has a figure with a declared role (explain, organise,
+  compare), every quiz question points to a notion, and no figure is decorative.
+
+### 4. Write, with two writers in parallel
+Fill the skeleton `templates/course-skeleton.<lang>.md` (format: `references/course-structure.md`)
+in a working folder. Launch **two writer subagents in parallel**, each in its own folder,
+each given the same brief (learner sheet, design, source document, format rules, this
+skill's key rules) and a disjoint part:
+- **Writer A**: section 1 (prerequisite mini-test, then entry self-assessment), section 2
+  (notions), section 4 (exit self-assessment, same quiz), section 7 (thesaurus), Annex A
+  (one catch-up page per prerequisite).
+- **Writer B**: section 3 (practice, fading guidance, mixed types, "find the error"),
+  section 5 (answer key, step by step, never the bare answer, prerequisite mini-test
+  included), section 8 (guided cheat sheet and its corrected version), Annex B (spaced and
+  mixed review calendar).
+
+You write sections 0 and 6 yourself from the skeleton and `references/anki-guide.md`.
+Then assemble `Components/course.md`.
+
+**No subagents in your environment?** Write part A, then part B, yourself, one after the
+other, each against its own check file; the verification below applies unchanged.
+
+**Verification, per writer, before handing back:**
+- Mathematics, physics, any computed value: a standalone `checks_<writer>.py` (sympy) that
+  recomputes every number and every answer, and exits with code 0.
+- Non-computational subjects (regulation, method, standard): a `facts_<writer>.md` table,
+  one row per fact: the claim, its source (document, section or article, edition), and
+  "verbatim" or "reformulated".
+- Quotes: list them all (`grep` the quote boxes); each is verbatim, from a sure author, with
+  work and date. Remove doubtful attributions and duplicates between A and B.
+- **Done when**: both check files pass (exit 0, or every fact row sourced), every exercise
+  of the source document appears in section 3 and in section 5, and no quote is doubtful.
+
+### 5. Draw the figures
+Draw each figure of the design with `scripts/svg_kit.py` (bars, number line, axes, arrow,
+text, save; Tableau 20 palette, readable contrast) in `Components/figures.py`
+(`sys.path.insert(0, "$SKILL_DIR/scripts")`, then `import svg_kit as k`; usage in the
+module docstring), output to
+`Components/figures/<name>.svg`. Labels go inside the figure, next to what they name.
+A quiz figure never shows the answer. Every image line has a caption that says what to
+observe: `![What to see](figures/name.svg)`.
+- **Done when**: every `figures/*.svg` referenced in `course.md` exists, and a PNG preview
+  shows no overlapping labels and no answer leaked into a quiz figure.
+
+### 6. Write the cards
+Write `Components/cards.json` (schema in `references/anki-guide.md` §5): 6 to 10 cards per
+notion, one short answer per card, question before answer, no enumerations, "why" and
+"find the error" cards, discrimination cards for close notions, tags per notion and type.
+A card may carry the same figure as the course (`figure`, shown on the back by default;
+`figure_side: "front"` when the figure is the question) and an `extra` line (tip or source,
+shown small under the answer).
+Each prerequisite gets 2 to 4 cards tagged `prereq` (and its prerequisite name), so a
+learner who fails the mini-test can study them first (filter on the tag).
+- **Done when**: every notion and every prerequisite has cards, every card answer is checked
+  by step 4's checks,
+  and `course_id` is stable (reuse it for every new version so progress is kept).
+
+### 7. Write the mock exam
+Follow `references/mock-exam.md`: instructions, duration, marking scheme, conditions, in the
+format of the real exam when one exists. Use `templates/mock-exam-skeleton.<lang>.md`
+(French and English skeletons provided). Answers go in a separate
+file. No question is copied word for word from the course: same skills, new wording and new
+numbers. Verify the answers like step 4.
+- **Done when**: `Components/mock-exam.md` and `Components/mock-exam-answers.md` exist, the
+  marking scheme adds up to the stated total, and a comparison with the course questions
+  finds no identical statement.
+
+### 8. Render
+```bash
+python3 "$SKILL_DIR/scripts/render_pdf.py" Components/course.md "<YYMMDD>_<Subject>_Course.pdf"
+python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Subject>_MockExam.pdf"
+python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
+python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
+```
+Options, only if chosen in block F (`references/optional-outputs.md`):
+```bash
+python3 "$SKILL_DIR/scripts/export_notebooklm.py" Components/course.md notebooklm/ --redact "<first name>,<nickname>"
+python3 "$SKILL_DIR/scripts/build_practice_html.py" Components/practice.json "<YYMMDD>_<Subject>_Practice.html"
+python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"
+python3 "$SKILL_DIR/scripts/export_video_storyboard.py" Components/course.md video/ [--notion N]
+```
+- NotebookLM: `--redact` removes the learner's names from the text; the script lists the
+  capitalised words left, read that list before handing the folder over.
+- Practice: schema in the script's docstring; a full example ships in
+  `examples/fractions-fr/Components/practice.json`.
+- Explore: only for a notion whose parameters vary (a function, a fraction, a trajectory, a
+  circuit, a critical path), each with a guided mission "predict, manipulate, explain":
+  unguided discovery teaches poorly (`references/optional-outputs.md` §3).
+- Video: per notion, `storyboard-NN.json` and `.md` plus a playable slideshow
+  `notion-NN.html` (subtitles, browser read-aloud), cut from the course text, never invented.
+The renderer fails (exit 1) on a KaTeX error, a missing image, an internal link without a
+target, or a missing section: fix the source, never the PDF. Each script has `--autotest`;
+run it once if the environment is new.
+- **Done when**: every chosen output is written without error, and a contact sheet of the
+  pages (PyMuPDF: `page.get_pixmap(matrix=fitz.Matrix(0.35, 0.35))` for each page, tiled in one
+  image) shows no near-empty page, no heading alone at the bottom of a page, no raw marker
+  left in the text.
+
+### 9. Independent review
+A reviewer subagent receives the PDFs, `course.md`, the mock exam and its key, the source
+document or programme, the learner sheet and `references/review-checklist.md`, **never your
+opinion of the work nor your conclusions**. It returns at most 60 numbered findings, most
+severe first, each with page or line, defect and fix. Fix in the writers' files (relaunch A
+or B with their list when the fix is large), reassemble, rerun the checks and the render.
+- **Done when**: every finding is fixed, or set aside with its reason told to the user.
+
+### 10. Deliver
+Folder `<YYMMDD>_<Subject>/` with the chosen outputs at top level, `Components/` (course.md,
+mock exam sources, cards.json, practice.json, figures.py and figures/, check files, sources
+list, learner.md, design.md) and `<YYMMDD>_<Subject>_Components.zip` next to it. Then give
+the user a recap: what was produced, where, what was set aside in review and why, and how to
+start (entry quiz first, then section 6 to install the deck).
+- **Done when**: every file named in the recap exists at the stated path, and the user has
+  been told that the zip contains the learner profile.
+- **Human checkpoint**: nothing is sent, shared or uploaded by you; the user does it.
+
+## Decisions
+- Source exercise without an answer: compute it, verify it; never estimate.
+- Source notation differs from common usage: keep the source's, flag the difference in the
+  notions' "words to know" box.
+- Real error from the learner's draft: it becomes a "Pitfall" box; the learner is never named
+  as the one at fault.
+- Drawing or graphing exercise: an empty frame and a writing zone.
+- No official programme found: say so, propose a list from the best available source,
+  marked as such, and let the user decide.
+- Learner already at "Easy" on a notion in the entry quiz: keep the notion short (takeaway and
+  one exercise), spend the pages on the gaps.
+
+## Definition of done
+The recap validated; every notion sourced; checks at zero failure; every chosen output
+rendered without error; review findings handled; delivery folder and zip in place; no
+profile data in any export.
+
+## References (read when the step says so)
+| File | Read at |
+|---|---|
+| `references/intake.md` | step 0 |
+| `references/audiences.md` | steps 2 to 4 |
+| `references/principles.md` | step 3, and section 0 of the course |
+| `references/presentation.md` | steps 3, 5, 8 |
+| `references/course-structure.md` | steps 3, 4 |
+| `references/anki-guide.md` | steps 4 (section 6), 6 |
+| `references/mock-exam.md` | step 7 |
+| `references/review-checklist.md` | step 9 (given to the reviewer) |
+| `references/optional-outputs.md` | step 8, options |
+
+> History: see [`CHANGELOG.md`](./CHANGELOG.md).

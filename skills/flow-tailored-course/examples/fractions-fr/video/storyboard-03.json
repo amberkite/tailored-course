@@ -1,0 +1,139 @@
+{
+  "notion": 3,
+  "title": "Vérifier un résultat et le simplifier",
+  "lang": "fr",
+  "total_seconds": 89.9,
+  "scenes": [
+    {
+      "kind": "hook",
+      "label": "Analogie : la ration de Tonnerre",
+      "narration": "Tonnerre a déjà mangé une demi-botte, puis un tiers de plus. Un calcul qui dit « 2 cinquièmes en tout » est faux avant de refaire quoi que ce soit : il en a déjà mangé plus. Et 6/12 de botte, c'est une demi-botte : on regroupe les parts par 6.",
+      "figures": [],
+      "formulas": [],
+      "duration": 17.8,
+      "hold": 0.0,
+      "id": 1,
+      "sentences": [
+        "Tonnerre a déjà mangé une demi-botte, puis un tiers de plus.",
+        "Un calcul qui dit « 2 cinquièmes en tout » est faux avant de refaire quoi que ce soit :",
+        "il en a déjà mangé plus.",
+        "Et 6/12 de botte, c'est une demi-botte :",
+        "on regroupe les parts par 6."
+      ],
+      "animation": "Fade in the title label, hold on a calm background while the analogy is told.",
+      "on_screen": "Analogie : la ration de Tonnerre"
+    },
+    {
+      "kind": "figure",
+      "label": "Figure",
+      "narration": "Deux gestes de contrôle : comparer le résultat aux fractions de départ, puis simplifier. Ajouter fait grandir le résultat. Simplifier, c'est l'inverse de la notion 2 : on divise le haut et le bas par le même nombre. À toi d'expliquer : pourquoi peut-on diviser le haut et le bas par 3 sans changer la quantité?",
+      "figures": [
+        {
+          "src": "figures/verifier.svg",
+          "caption": "Sur la droite, 2/5 tombe avant 1/2 : faux ; et 6/12 regroupé par 6 donne 1/2"
+        }
+      ],
+      "formulas": [],
+      "duration": 19.5,
+      "hold": 0.0,
+      "id": 2,
+      "sentences": [
+        "Deux gestes de contrôle :",
+        "comparer le résultat aux fractions de départ, puis simplifier.",
+        "Ajouter fait grandir le résultat.",
+        "Simplifier, c'est l'inverse de la notion 2 :",
+        "on divise le haut et le bas par le même nombre.",
+        "À toi d'expliquer :",
+        "pourquoi peut-on diviser le haut et le bas par 3 sans changer la quantité?"
+      ],
+      "animation": "Build the figure progressively, parts appearing in the order they are told.",
+      "on_screen": "Figure"
+    },
+    {
+      "kind": "example",
+      "label": "Exemple résolu",
+      "narration": "Calculer 1/3 + 1/6, puis contrôler et simplifier. Dénominateur commun 6 : 1/3 = 2/6. 2/6 + 1/6 = 3/6. Contrôle : 3/6 est plus grand que 1/3 et plus petit que 1. Simplifier : 3 divise 3 et 6, donc 3/6 = (3 ÷ 3)/(6 ÷ 3) = 1/2.",
+      "figures": [],
+      "formulas": [
+        "\\dfrac{1}{3} + \\dfrac{1}{6}",
+        "\\dfrac{1}{3} = \\dfrac{2}{6}",
+        "\\dfrac{2}{6} + \\dfrac{1}{6} = \\dfrac{3}{6}",
+        "\\dfrac{3}{6}",
+        "\\dfrac{1}{3}",
+        "\\dfrac{3}{6} = \\dfrac{3 \\div 3}{6 \\div 3} = \\dfrac{1}{2}"
+      ],
+      "duration": 17.5,
+      "hold": 0.0,
+      "id": 3,
+      "sentences": [
+        "Calculer 1/3 + 1/6, puis contrôler et simplifier.",
+        "Dénominateur commun 6 :",
+        "1/3 = 2/6.",
+        "2/6 + 1/6 = 3/6.",
+        "Contrôle :",
+        "3/6 est plus grand que 1/3 et plus petit que 1.",
+        "Simplifier :",
+        "3 divise 3 et 6, donc 3/6 = (3 ÷ 3)/(6 ÷ 3) = 1/2."
+      ],
+      "animation": "Reveal each formula one after the other, at the moment it is spoken.",
+      "on_screen": "Exemple résolu"
+    },
+    {
+      "kind": "why",
+      "label": "Pourquoi",
+      "narration": "C'est le chemin inverse de la notion 2. Multiplier le haut et le bas par 3, c'est couper chaque part en 3. Diviser par 3, c'est regrouper les parts par 3 : il y a 3 fois moins de parts, 3 fois plus grosses, et la quantité ne change pas.",
+      "figures": [],
+      "formulas": [],
+      "duration": 17.5,
+      "hold": 0.0,
+      "id": 4,
+      "sentences": [
+        "C'est le chemin inverse de la notion 2.",
+        "Multiplier le haut et le bas par 3, c'est couper chaque part en 3.",
+        "Diviser par 3, c'est regrouper les parts par 3 :",
+        "il y a 3 fois moins de parts, 3 fois plus grosses, et la quantité ne change pas."
+      ],
+      "animation": "Keep the last formula on screen, highlight the part that is explained.",
+      "on_screen": "Pourquoi"
+    },
+    {
+      "kind": "pitfall",
+      "label": "Piège à éviter",
+      "narration": "Diviser seulement le haut : 6/12 = 3/12. Contre-exemple : 3/12 est un quart, et 6/12 est une moitié; ce n'est pas la même quantité.",
+      "figures": [],
+      "formulas": [
+        "\\dfrac{6}{12} = \\dfrac{3}{12}",
+        "\\dfrac{3}{12}",
+        "\\dfrac{6}{12}"
+      ],
+      "duration": 9.1,
+      "hold": 0.0,
+      "id": 5,
+      "sentences": [
+        "Diviser seulement le haut :",
+        "6/12 = 3/12.",
+        "Contre-exemple :",
+        "3/12 est un quart, et 6/12 est une moitié; ce n'est pas la même quantité."
+      ],
+      "animation": "Show the wrong formula, then mark it crossed out or in red.",
+      "on_screen": "Piège à éviter"
+    },
+    {
+      "kind": "recap",
+      "label": "À retenir",
+      "narration": "Une somme est plus grande que chacune des fractions additionnées. Pour simplifier, on divise le haut et le bas par le même nombre.",
+      "figures": [],
+      "formulas": [],
+      "duration": 8.5,
+      "hold": 0.0,
+      "id": 6,
+      "sentences": [
+        "Une somme est plus grande que chacune des fractions additionnées.",
+        "Pour simplifier, on divise le haut et le bas par le même nombre."
+      ],
+      "animation": "Show the key formula or figure alone, large, for the closing sentence.",
+      "on_screen": "À retenir"
+    }
+  ],
+  "warnings": []
+}

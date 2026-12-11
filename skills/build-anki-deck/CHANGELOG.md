@@ -1,0 +1,24 @@
+# Changelog - build-anki-deck
+
+## [1.4.0] - 2026-12-12
+- **Portable**: the procedure no longer depends on claude.ai. Script paths are relative to the skill directory, outputs go to the user's working directory, questions are asked in plain text or with whatever question tool the agent has. System-wide pip installs are no longer suggested (virtual environment or `pip install --user`).
+- **Bilingual**: `SKILL.md` and all references are in English (`lang: [en, fr]`, triggers in both languages); `README.md` in English, `README.fr.md` in French. Reference files renamed in English.
+- **Neutral examples**: personal and regional examples replaced by generic ones (Spanish, history, biology, a professional certification). No default target language is guessed any more: `vocab_l2` without `target_lang` warns and falls back to en-US. Card labels are English.
+- **Tag vocabulary in English**: `Topic::` (was `Sujet::`), `Exam::` (was `Examen::`), `Bloom::Remember|Understand|Apply|Discrimination`. The PDF plan counts both spellings of Bloom levels. Existing model and deck IDs are unchanged, so decks already imported keep their review history.
+- **EPUB really supported**: `extract_content.py` reads EPUB with the standard library (zip + HTML to text, spine order).
+- **`--autotest`** on every script (builds a minimal case in a temporary directory, exit code 0).
+- Fixes: `build_apkg.py` docstring (SHA-256, not MD5; library only, no stand-alone mode); one rule for the delivered pack (ZIP = APKG + PDF); neutral `ROADMAP.md`; author and licence holder renamed `build-anki-deck contributors`.
+
+## [1.3.0] - 2026-12-11
+- Anonymised for publication; Wozniak rules aligned with the 1999 original (20 rules in order and under their original titles, skill-specific practices in a separate section). MIT licence added.
+
+## [1.2.0]
+- New reference on Anki desktop settings (dedicated preset instead of `Default`, Save to All Subdecks, collection-wide FSRS, sibling burying for two-card note types, Easy Days) and pitfalls of driving Anki through computer use.
+
+## [1.1.0]
+- New `phrase_l2` type: one whole sentence, two cards (Listening with audio only; Production with a typed or dictated answer, accent-insensitive). Required fields set by hand in the model because genanki 0.13 does not read a `tts` tag as a field.
+- TTS language code accepted in Anki's underscore format (`it_IT`).
+- Dated plan: `--new-per-day` (pace in notes) and `--start-now` (start tomorrow rather than just before the deadline); the PDF shows notes and cards.
+
+## [1.0.1]
+- Creator credit: `metadata.author` set.

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategic domain-driven design - practice (after E. Evans, DDD Reference, 2015, CC BY 4.0)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<style>
+:root { --ink:#1d1d1f; --muted:#515154; --blue:#0066cc; --box:#f5f5f7; --line:#c7c7cc; --ok:#116329; --bad:#a1260d; --r:11px; }
+* { box-sizing: border-box; }
+body { margin:0; background:#fff; color:var(--ink); font:17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+main { max-width:760px; margin:0 auto; padding:24px 20px 64px; }
+h1 { font-size:1.7rem; line-height:1.25; margin:0 0 8px; }
+h2 { font-size:1.3rem; margin:40px 0 8px; }
+h3 { font-size:1.05rem; margin:0 0 6px; }
+p { margin:0 0 12px; }
+.muted { color:var(--muted); }
+.top { position:sticky; top:0; background:#fff; padding:12px 0; border-bottom:1px solid var(--line); z-index:5; }
+.bar { height:10px; background:var(--box); border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-top:6px; }
+.bar > div { height:100%; background:var(--blue); width:0; transition:width .2s; }
+.row { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.card { background:var(--box); border-radius:var(--r); padding:18px 20px; margin:20px 0; }
+.tag { display:inline-block; font-size:.82rem; color:var(--muted); margin-bottom:6px; }
+input[type=text] { font:inherit; width:100%; max-width:320px; padding:9px 11px; border:1px solid #767676; border-radius:8px; background:#fff; color:var(--ink); }
+fieldset { border:0; margin:0 0 8px; padding:0; }
+legend { padding:0; font-weight:600; }
+.choice { display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+.choice input { margin-top:6px; width:18px; height:18px; }
+button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--blue); background:#fff; color:var(--blue); padding:8px 14px; }
+button.primary { background:var(--blue); color:#fff; }
+button[disabled] { border-color:var(--line); color:#6e6e73; cursor:not-allowed; }
+button:focus-visible, input:focus-visible { outline:3px solid #1d1d1f; outline-offset:2px; }
+.actions { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+.feedback { margin:8px 0; font-weight:600; min-height:1.2em; }
+.feedback.ok { color:var(--ok); }
+.feedback.bad { color:var(--bad); }
+.feedback.neutral { color:var(--ink); }
+.box { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:10px 14px; margin:8px 0; }
+.rate { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+.rates { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:8px; }
+.rates button { text-align:left; display:block; height:100%; }
+.rates button b { display:block; }
+.rates button span { display:block; font-size:.85rem; color:var(--muted); margin-top:2px; }
+.rates button[aria-pressed=true] { background:var(--blue); color:#fff; }
+.rates button[aria-pressed=true] span { color:#fff; }
+table { border-collapse:collapse; width:100%; background:#fff; border-radius:var(--r); }
+th, td { text-align:left; border-bottom:1px solid var(--line); padding:8px 10px; vertical-align:top; }
+th { background:var(--box); }
+.mfallback { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.95em; }
+@media (prefers-reduced-motion: reduce) { .bar > div { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div class="row">
+    <h1 id="page-title">Strategic domain-driven design - practice (after E. Evans, DDD Reference, 2015, CC BY 4.0)</h1>
+    <button type="button" id="restart"></button>
+  </div>
+  <div id="progress-text" class="muted" aria-live="polite"></div>
+  <div class="bar" role="progressbar" id="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressfill"></div></div>
+</header>
+<p class="muted" id="intro" style="margin-top:14px"></p>
+<div id="items"></div>
+<section aria-labelledby="gap-title">
+  <h2 id="gap-title"></h2>
+  <p class="muted" id="gap-intro"></p>
+  <table id="gapmap"><thead><tr><th scope="col" id="col-notion"></th><th scope="col" id="col-worst"></th><th scope="col" id="col-action"></th></tr></thead><tbody></tbody></table>
+</section>
+</main>
+<script type="application/json" id="practice-data">{"slug": "strategic-domain-driven-design-practice-after-e-evans-ddd-reference-2015-cc-by-4-0", "i18n": {"progress": "{done} of {total} items rated", "progress_label": "Progress", "restart": "Start over", "restart_confirm": "Click again to erase everything", "item": "Item {n} of {total}", "your_answer": "Your answer", "check": "Check", "hint": "Hint", "solution": "Show solution", "solution_title": "Solution", "hint_title": "Hint", "fb_ok": "Correct.", "fb_partial": "The value is right. Simplify the fraction further, then check again.", "fb_wrong": "Not yet. That is not the expected value: reread the question, ask for the hint or try again.", "fb_empty": "Type or choose an answer, then click Check.", "fb_manual": "No automatic checking for this question: compare with the solution, then rate yourself.", "fb_unreadable": "This answer cannot be read as a number or a fraction (examples: 3/4, 1.5).", "rate_title": "How did it go? Rate yourself honestly.", "rate_group": "Your rating, like Anki's four buttons", "ratings": ["Again", "Hard", "Good", "Easy"], "criteria": ["your answer is wrong, or right by luck, or you could not start", "your answer is right, but after a long effort, hesitation or looking at a hint", "your answer is right, after a normal amount of thinking", "your answer is right straight away, and you could explain it to someone"], "rated": "Rating chosen: {rating}", "gap_title": "Gap map", "gap_intro": "For each topic, the worst rating you gave. Again or Hard: reread the passage shown.", "col_notion": "Topic", "col_worst": "Worst rating", "col_action": "What to do", "gap_none": "not rated yet", "gap_ok": "nothing to reread", "gap_reread": "reread: {hint}", "intro": "Answer, click Check, then rate yourself with the four ratings. Some items change their numbers at every new try. Your answers stay in this browser, on this device.", "notion": "Topic", "choose": "Choose an answer"}, "notions": [{"id": "n1", "label": "Core, supporting and generic subdomains", "anchor_hint": "Course, notion 1: the worked example and the pitfall"}, {"id": "n2", "label": "The ubiquitous language", "anchor_hint": "Course, notion 2: the figure and the worked example"}, {"id": "n3", "label": "The bounded context", "anchor_hint": "Course, notion 3: the figure \"shipment in three contexts\""}, {"id": "n4", "label": "The context map", "anchor_hint": "Course, notion 4: the worked example, steps 4 to 6"}], "items": [{"id": "i1", "notion": "n1", "type": "choice", "prompt": "A car-sharing service (fictional) wins because it places cars where demand will be tomorrow morning. Which capability is **core**?", "choices": ["Forecasting where demand will be tomorrow morning", "Taking card payments", "Sending reminder emails", "Letting members log in"], "answer": "Forecasting where demand will be tomorrow morning", "hint": "Read the edge in the sentence: what makes members choose this service?", "solution": "The edge is placing cars where demand will be. Forecasting demand carries it: **core**. Payments, emails and login exist in every company: **generic**."}, {"id": "i2", "notion": "n1", "type": "choice", "prompt": "In the same car-sharing service, what should the team do **first** about card payments?", "choices": ["Look for an off-the-shelf payment service", "Assign its best domain developers", "Write its own payment engine", "Make it the core domain"], "answer": "Look for an off-the-shelf payment service", "hint": "Payments are generic. What does the Reference suggest for generic subdomains (p. 41)?", "solution": "Payments are generic. The Reference suggests to consider off-the-shelf solutions or published models, and to keep the core developers on the core (Generic Subdomains, p. 41)."}, {"id": "i3", "notion": "n1", "type": "text", "prompt": "Which short document, about one page, names the core domain and the value it brings? (three words)", "answer": ["domain vision statement", "vision statement"], "hint": "Notion 1, the paragraph under the figure.", "solution": "The **domain vision statement** (Reference, Domain Vision Statement, p. 42)."}, {"id": "i4", "notion": "n2", "type": "choice", "prompt": "Doctors in a clinic (fictional) say \"admit a patient\". The code says `createRecord()`. What does a ubiquitous language ask?", "choices": ["Rename the code to use \"admit\", for example `admitPatient()`", "Keep the code and add a line to the glossary", "Ask the doctors to say \"create a record\"", "Nothing: code names do not matter"], "answer": "Rename the code to use \"admit\", for example `admitPatient()`", "hint": "Where must the language appear: in speech only, or also in the code?", "solution": "The same words in speech, diagrams and code. The code is renamed to the domain's word. A glossary alone keeps the translation alive."}, {"id": "i5", "notion": "n2", "type": "text", "prompt": "Complete the Reference's sentence: \"Recognize that a change in the language is a change to the ____.\" (one word)", "answer": ["model"], "hint": "Notion 2, the quote box.", "solution": "**Model** (Reference, Ubiquitous Language, p. 4)."}, {"id": "i6", "notion": "n3", "type": "choice", "prompt": "Find the error. \"1. Two teams use the word *ticket*. 2. For support it is a customer problem; for events it is an entry pass. 3. So we choose one company-wide meaning and both teams use it.\" Which step is wrong?", "choices": ["Step 1", "Step 2", "Step 3", "No step is wrong"], "answer": "Step 3", "hint": "Two meanings, two jobs. What does a bounded context allow?", "solution": "Step 3 is wrong. Two meanings serve two jobs: draw two bounded contexts, keep one strict meaning in each, translate where they meet."}, {"id": "i7", "notion": "n3", "type": "choice", "prompt": "Which sentence describes a **bounded context**?", "choices": ["The boundary within which one model is defined and applies", "A department of the company", "A list of every word used in the company", "A server that runs one program"], "answer": "The boundary within which one model is defined and applies", "hint": "Prerequisite 2 and notion 3: a word holds one meaning inside...", "solution": "A bounded context is the boundary within which a particular model is defined and applicable (Reference, Definitions, p. vi). It is not a department by definition."}, {"id": "i8", "notion": "n4", "type": "choice", "prompt": "The Payment context reads exchange rates from a bank feed. The bank never adapts to you. On the context map, the bank feed is...", "choices": ["Upstream", "Downstream", "Separate ways", "A big ball of mud by definition"], "answer": "Upstream", "hint": "Whose actions affect the other's success?", "solution": "The bank's changes affect your Payment context, not the reverse: the bank feed is **upstream**, your context is downstream (Reference, IV, p. 28)."}, {"id": "i9", "notion": "n4", "type": "choice", "prompt": "Your context must use an old system whose models are mixed. Its team will not change it. What do you build?", "choices": ["An anticorruption layer", "Nothing: copy its model", "Separate ways", "A shared glossary for both systems"], "answer": "An anticorruption layer", "hint": "Notion 4, step 5 of the worked example.", "solution": "An **anticorruption layer**: it talks to the old system through its existing interface and translates into your own model (Reference, p. 34)."}, {"id": "i10", "notion": "n4", "type": "text", "prompt": "Mixed models, inconsistent boundaries, no clear structure: what does the Reference call such a part of a system? (four words)", "answer": ["big ball of mud", "a big ball of mud"], "hint": "Notion 4, step 4 of the worked example.", "solution": "A **big ball of mud**. Draw a boundary around it, and do not try sophisticated modelling inside it (Reference, Big Ball of Mud, p. 38)."}]}</script>
+<script>
+(function () {
+"use strict";
+var DATA = JSON.parse(document.getElementById("practice-data").textContent);
+var T = DATA.i18n, items = DATA.items, notions = DATA.notions;
+var KEY = "practice-v1:" + DATA.slug;
+var state = loadState();
+
+/* ---------- storage ---------- */
+function loadState() {
+  try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.items) return s; } catch (e) {}
+  return { items: {} };
+}
+function saveState() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+/* ---------- math helpers ---------- */
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+function lcm(a, b) { return a / gcd(a, b) * b; }
+function rnd(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+function frac(n, d) {
+  if (d === 1) return String(n);
+  return (n < 0 ? "-" : "") + "\\dfrac{" + Math.abs(n) + "}{" + d + "}";
+}
+function par(n) { return n < 0 ? "(" + n + ")" : String(n); }
+
+/* ---------- generators (declarative, no code from the JSON) ---------- */
+function twoDens(p) {
+  var dmax = p.den_max || 12, dmin = Math.min(p.den_min || 2, dmax - 1);
+  var d1 = rnd(dmin, dmax), d2 = d1;
+  if (!p.same_den) { var guard = 0; while (d2 === d1 && guard++ < 50) d2 = rnd(dmin, dmax); }
+  return [d1, d2];
+}
+var GEN = {
+  fraction_add: function (p) {
+    var ds = twoDens(p), d1 = ds[0], d2 = ds[1], n1 = rnd(1, d1 - 1), n2 = rnd(1, d2 - 1);
+    var L = lcm(d1, d2), a2 = n1 * (L / d1), b2 = n2 * (L / d2), s = a2 + b2, g = gcd(s, L);
+    return { vars: { a: frac(n1, d1), b: frac(n2, d2), ans: frac(s / g, L / g), den: String(L),
+                     a_conv: frac(a2, L), b_conv: frac(b2, L), sum_raw: frac(s, L) },
+             answer: (s / g) + "/" + (L / g) };
+  },
+  fraction_sub: function (p) {
+    var ds = twoDens(p), d1 = ds[0], d2 = ds[1], n1, n2, L, a2, b2, tries = 0;
+    do { n1 = rnd(1, d1 - 1); n2 = rnd(1, d2 - 1); L = lcm(d1, d2); a2 = n1 * (L / d1); b2 = n2 * (L / d2); tries++; }
+    while (a2 === b2 && tries < 50);
+    if (a2 < b2) { var t = n1; n1 = n2; n2 = t; t = d1; d1 = d2; d2 = t; t = a2; a2 = b2; b2 = t; }
+    var s = a2 - b2, g = gcd(s, L);
+    return { vars: { a: frac(n1, d1), b: frac(n2, d2), ans: frac(s / g, L / g), den: String(L),
+                     a_conv: frac(a2, L), b_conv: frac(b2, L), sum_raw: frac(s, L) },
+             answer: (s / g) + "/" + (L / g) };
+  },
+  fraction_mul: function (p) {
+    var dmax = p.den_max || 9, dmin = Math.min(p.den_min || 2, dmax - 1);
+    var d1 = rnd(dmin, dmax), d2 = rnd(dmin, dmax), n1 = rnd(1, d1 - 1), n2 = rnd(1, d2 - 1);
+    var n = n1 * n2, d = d1 * d2, g = gcd(n, d);
+    return { vars: { a: frac(n1, d1), b: frac(n2, d2), ans: frac(n / g, d / g), prod_raw: frac(n, d) },
+             answer: (n / g) + "/" + (d / g) };
+  },
+  integer_range: function (p) {
+    var lo = p.min === undefined ? -10 : p.min, hi = p.max === undefined ? 10 : p.max, op = p.op || "add";
+    var a = rnd(lo, hi), b = rnd(lo, hi), ans, sym;
+    if (op === "mul") { var g = 0; while (b === 0 && g++ < 20) b = rnd(lo, hi); ans = a * b; sym = "\\times"; }
+    else if (op === "sub") { ans = a - b; sym = "-"; }
+    else { ans = a + b; sym = "+"; }
+    return { vars: { a: par(a), b: par(b), op: sym, ans: String(ans) }, answer: ans };
+  },
+  proportion: function (p) {
+    var mx = p.max || 10, a = rnd(2, mx), k = rnd(2, 5), b = rnd(2, 12);
+    return { vars: { a: String(a), b: String(b), c: String(a * k), ans: String(b * k) }, answer: b * k };
+  }
+};
+function fill(text, vars) {
+  return String(text).replace(/\{([a-z_0-9]+)\}/gi, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; });
+}
+
+/* ---------- rich text and math ---------- */
+var usedFallback = false;
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function plain(tex) {
+  var s = tex, prev;
+  do { prev = s; s = s.replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2"); } while (s !== prev);
+  return s.replace(/\\times/g, "\u00d7").replace(/\\neq/g, "\u2260").replace(/\\approx/g, "\u2248")
+    .replace(/\\cdot/g, "\u00b7").replace(/\\leq?/g, "\u2264").replace(/\\geq?/g, "\u2265")
+    .replace(/\\boxed\{[^{}]*\}/g, "[ ]").replace(/\\(left|right|,|;|!|phantom\{0\})/g, "")
+    .replace(/\{,\}/g, ",").replace(/[{}]/g, "");
+}
+function mathSpan(tex, display) {
+  if (window.katex) {
+    try { return window.katex.renderToString(tex, { throwOnError: false, displayMode: display }); } catch (e) {}
+  }
+  usedFallback = true;
+  return '<span class="mfallback">' + esc(plain(tex)) + "</span>";
+}
+function bold(h) { return h.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); }
+function rich(text) {
+  var out = "", re = /\$\$([^$]+)\$\$|\$([^$]+)\$/g, last = 0, m;
+  text = String(text);
+  while ((m = re.exec(text))) {
+    out += bold(esc(text.slice(last, m.index)));
+    out += mathSpan((m[1] || m[2]).trim(), !!m[1]);
+    last = re.lastIndex;
+  }
+  return out + bold(esc(text.slice(last)));
+}
+
+/* ---------- answer checking ---------- */
+function parseNum(raw) {
+  var s = String(raw).replace(/\u2212/g, "-").replace(/\s+/g, " ").trim(), m;
+  if (!s) return null;
+  if ((m = /^([+-]?)(\d+) (\d+) ?\/ ?(\d+)$/.exec(s))) {
+    var w = +m[2], n = +m[3], d = +m[4]; if (!d) return null;
+    var sg = m[1] === "-" ? -1 : 1;
+    return { n: sg * (w * d + n), d: d, lit: true, simple: gcd(n, d) === 1 };
+  }
+  if ((m = /^([+-]?\d+) ?\/ ?(\d+)$/.exec(s))) {
+    var nn = +m[1], dd = +m[2]; if (!dd) return null;
+    return { n: nn, d: dd, lit: true, simple: gcd(nn, dd) === 1 };
+  }
+  if ((m = /^([+-]?)(\d+)(?:[.,](\d+))?$/.exec(s))) {
+    var dec = m[3] || "", den = Math.pow(10, dec.length), num = +(m[2] + dec);
+    return { n: (m[1] === "-" ? -1 : 1) * num, d: den, lit: false, simple: true };
+  }
+  return null;
+}
+function norm(s) {
+  return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+function check(it, st, raw) {
+  var ans = st.answer;
+  if (it.type === "choice") {
+    if (raw === "" || raw === null) return "empty";
+    return it.choices[+raw] === ans ? "correct" : "wrong";
+  }
+  if (it.type === "text") {
+    if (String(raw).trim() === "") return "empty";
+    var list = Array.isArray(ans) ? ans : (ans === null || ans === undefined || ans === "" ? [] : [ans]);
+    if (!list.length) return "manual";
+    var r = norm(raw);
+    for (var i = 0; i < list.length; i++) { if (norm(list[i]) === r) return "correct"; }
+    return "wrong";
+  }
+  if (String(raw).trim() === "") return "empty";
+  var got = parseNum(raw), want = parseNum(ans);
+  if (!got || !want) return "unreadable";
+  if (it.type === "numeric") {
+    var tol = it.tolerance || 0;
+    return Math.abs(got.n / got.d - want.n / want.d) <= tol + 1e-9 ? "correct" : "wrong";
+  }
+  if (got.n * want.d !== want.n * got.d) return "wrong";
+  if (it.simplify && got.lit && !got.simple) return "partial";
+  return "correct";
+}
+
+/* ---------- state per item ---------- */
+function ensure(it) {
+  var st = state.items[it.id];
+  if (!st) {
+    st = { attempts: 0, input: "", status: "", hint: false, solution: false, rating: 0 };
+    if (it.generator) {
+      var g = GEN[it.generator.kind](it.generator);
+      st.vars = g.vars; st.answer = g.answer;
+    } else { st.vars = {}; st.answer = it.answer; }
+    state.items[it.id] = st;
+  }
+  return st;
+}
+
+/* ---------- build the page ---------- */
+var restartTimer = null;
+function el(tag, cls, html) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+function notionOf(id) { for (var i = 0; i < notions.length; i++) if (notions[i].id === id) return notions[i]; return null; }
+function t(key, vars) { return fill(T[key], vars); }
+
+function buildCard(it, idx) {
+  var st = ensure(it), nt = notionOf(it.notion), id = it.id;
+  var card = el("section", "card"); card.dataset.id = id; card.setAttribute("aria-labelledby", "h-" + id);
+  card.appendChild(el("div", "tag", esc(T.notion) + " : " + esc(nt ? nt.label : it.notion)));
+  var h = el("h3", "", esc(t("item", { n: idx + 1, total: items.length }))); h.id = "h-" + id; card.appendChild(h);
+  var prompt = el("p", "", rich(fill(it.prompt, st.vars))); prompt.id = "p-" + id; card.appendChild(prompt);
+
+  var input = null, radios = [];
+  if (it.type === "choice") {
+    var fs = el("fieldset"); var lg = el("legend", "muted", esc(T.choose)); fs.appendChild(lg);
+    it.choices.forEach(function (c, k) {
+      var lab = el("label", "choice"), r = document.createElement("input");
+      r.type = "radio"; r.name = "c-" + id; r.value = String(k);
+      if (String(st.input) === String(k) && st.input !== "") r.checked = true;
+      lab.appendChild(r); lab.appendChild(el("span", "", rich(fill(c, st.vars))));
+      fs.appendChild(lab); radios.push(r);
+    });
+    card.appendChild(fs);
+  } else {
+    var wrap = el("div"); var lab2 = el("label", "muted", esc(T.your_answer));
+    input = document.createElement("input"); input.type = "text"; input.className = "answer";
+    input.id = "a-" + id; lab2.htmlFor = input.id; input.autocomplete = "off"; input.spellcheck = false;
+    input.setAttribute("aria-describedby", "p-" + id); input.value = st.input || "";
+    wrap.appendChild(lab2); wrap.appendChild(el("br")); wrap.appendChild(input); card.appendChild(wrap);
+  }
+
+  var actions = el("div", "actions");
+  var bCheck = el("button", "primary check", esc(T.check)); bCheck.type = "button";
+  var bHint = el("button", "hintbtn", esc(T.hint)); bHint.type = "button";
+  var bSol = el("button", "solbtn", esc(T.solution)); bSol.type = "button";
+  actions.appendChild(bCheck); actions.appendChild(bHint); actions.appendChild(bSol); card.appendChild(actions);
+
+  var fb = el("div", "feedback"); fb.setAttribute("role", "status"); fb.setAttribute("aria-live", "polite"); card.appendChild(fb);
+  var hintBox = el("div", "box hintbox"); card.appendChild(hintBox);
+  var solBox = el("div", "box solbox"); card.appendChild(solBox);
+
+  var rate = el("div", "rate"); rate.appendChild(el("p", "", "<strong>" + esc(T.rate_title) + "</strong>"));
+  var grp = el("div", "rates"); grp.setAttribute("role", "group"); grp.setAttribute("aria-label", T.rate_group);
+  var rbtns = [];
+  for (var k = 1; k <= 4; k++) {
+    var b = el("button", "rate-btn", "<b>" + esc(T.ratings[k - 1]) + "</b><span>" + esc(T.criteria[k - 1]) + "</span>");
+    b.type = "button"; b.dataset.rating = String(k); grp.appendChild(b); rbtns.push(b);
+  }
+  rate.appendChild(grp); card.appendChild(rate);
+
+  function refresh() {
+    var s = state.items[id];
+    bSol.disabled = s.attempts < 1;
+    bSol.setAttribute("aria-disabled", s.attempts < 1 ? "true" : "false");
+    hintBox.hidden = !s.hint; solBox.hidden = !s.solution;
+    hintBox.innerHTML = "<strong>" + esc(T.hint_title) + ".</strong> " + rich(fill(it.hint, s.vars));
+    solBox.innerHTML = "<strong>" + esc(T.solution_title) + ".</strong> " + rich(fill(it.solution, s.vars));
+    var map = { correct: ["ok", "fb_ok"], partial: ["neutral", "fb_partial"], wrong: ["bad", "fb_wrong"],
+                empty: ["neutral", "fb_empty"], manual: ["neutral", "fb_manual"], unreadable: ["neutral", "fb_unreadable"] };
+    var m = map[s.status];
+    fb.className = "feedback " + (m ? m[0] : "");
+    fb.textContent = m ? (m[0] === "ok" ? "\u2713 " : m[0] === "bad" ? "\u2717 " : "") + T[m[1]] : "";
+    rate.hidden = s.attempts < 1;
+    rbtns.forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.rating === s.rating)); });
+  }
+  function currentRaw() {
+    if (it.type === "choice") { for (var q = 0; q < radios.length; q++) if (radios[q].checked) return radios[q].value; return ""; }
+    return input.value;
+  }
+  function doCheck() {
+    var s = state.items[id], raw = currentRaw();
+    s.input = raw; s.status = check(it, s, raw);
+    if (s.status !== "empty") s.attempts += 1;
+    saveState(); refresh(); updateSummary();
+  }
+  bCheck.addEventListener("click", doCheck);
+  if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doCheck(); } });
+  bHint.addEventListener("click", function () { var s = state.items[id]; s.hint = !s.hint; saveState(); refresh(); });
+  bSol.addEventListener("click", function () { var s = state.items[id]; if (s.attempts < 1) return; s.solution = !s.solution; saveState(); refresh(); });
+  rbtns.forEach(function (b) {
+    b.addEventListener("click", function () { var s = state.items[id]; s.rating = +b.dataset.rating; saveState(); refresh(); updateSummary(); });
+  });
+  refresh();
+  return card;
+}
+
+function updateSummary() {
+  var done = 0;
+  items.forEach(function (it) { if (state.items[it.id] && state.items[it.id].rating) done++; });
+  var pct = Math.round(100 * done / items.length);
+  document.getElementById("progress-text").textContent = t("progress", { done: done, total: items.length });
+  var bar = document.getElementById("progressbar");
+  bar.setAttribute("aria-valuenow", String(pct)); bar.setAttribute("aria-label", T.progress_label);
+  document.getElementById("progressfill").style.width = pct + "%";
+  var tb = document.querySelector("#gapmap tbody"); tb.innerHTML = "";
+  notions.forEach(function (n) {
+    var worst = 0;
+    items.forEach(function (it) {
+      if (it.notion !== n.id) return;
+      var r = state.items[it.id] ? state.items[it.id].rating : 0;
+      if (r && (!worst || r < worst)) worst = r;
+    });
+    var tr = document.createElement("tr"); tr.dataset.notion = n.id;
+    var c1 = el("td", "", esc(n.label)), c2 = el("td", "gap-note"), c3 = el("td", "gap-action");
+    c2.dataset.worst = String(worst);
+    if (!worst) { c2.textContent = T.gap_none; c3.textContent = ""; }
+    else {
+      c2.textContent = T.ratings[worst - 1];
+      c3.textContent = worst <= 2 ? t("gap_reread", { hint: n.anchor_hint }) : T.gap_ok;
+    }
+    tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3); tb.appendChild(tr);
+  });
+}
+
+function buildAll() {
+  usedFallback = false;
+  var box = document.getElementById("items"); box.innerHTML = "";
+  items.forEach(function (it, i) { box.appendChild(buildCard(it, i)); });
+  updateSummary();
+}
+
+function init() {
+  document.getElementById("intro").textContent = T.intro;
+  document.getElementById("gap-title").textContent = T.gap_title;
+  document.getElementById("gap-intro").textContent = T.gap_intro;
+  document.getElementById("col-notion").textContent = T.col_notion;
+  document.getElementById("col-worst").textContent = T.col_worst;
+  document.getElementById("col-action").textContent = T.col_action;
+  var rb = document.getElementById("restart"); rb.textContent = T.restart;
+  rb.addEventListener("click", function () {
+    if (!restartTimer) {
+      rb.textContent = T.restart_confirm;
+      restartTimer = setTimeout(function () { restartTimer = null; rb.textContent = T.restart; }, 4000);
+      return;
+    }
+    clearTimeout(restartTimer); restartTimer = null; rb.textContent = T.restart;
+    state = { items: {} }; saveState(); buildAll(); window.scrollTo(0, 0);
+  });
+  buildAll();
+  window.addEventListener("load", function () { if (usedFallback && window.katex) buildAll(); });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+</body>
+</html>

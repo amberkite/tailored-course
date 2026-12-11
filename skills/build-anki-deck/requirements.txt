@@ -1,0 +1,23 @@
+# build-anki-deck - Python dependencies
+#
+# Install in a virtual environment:
+#   python3 -m venv .venv && . .venv/bin/activate
+#   pip install -r requirements.txt
+# or, without a venv:  pip install --user -r requirements.txt
+#
+# Python 3.10 or later (the scripts use `X | None` type hints).
+
+# === Core (required to build a deck) ===
+genanki>=0.13,<0.14          # .apkg generation
+reportlab>=4.0,<5            # review-plan PDF
+jsonschema>=4.0,<5           # cards.json validation
+
+# === Reading source files ===
+PyMuPDF>=1.23                # PDF text, and page rasterisation for vision/OCR
+python-docx>=1.0,<2          # DOCX
+python-pptx>=1.0,<2          # PPTX
+Pillow>=10                   # images (image occlusion)
+
+# Notes:
+# - EPUB extraction uses zipfile + html.parser from the standard library: no dependency.
+# - TTS is native to Anki (the {{tts}} tag): no Python dependency.

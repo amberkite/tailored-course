@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One language, from the meeting to the code</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<style>
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#111;color:#f5f5f7}
+#stage{max-width:960px;margin:0 auto;aspect-ratio:16/9;position:relative;background:#1c1c1e;overflow:hidden}
+.scene{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 40px 90px;box-sizing:border-box}
+.scene.on{display:flex}
+.label{font-size:34px;font-weight:600;letter-spacing:-.01em}
+.fig svg{max-width:100%;max-height:300px;height:auto;background:#fff;border-radius:12px}
+.formula{font-size:34px;opacity:0;transition:opacity .6s;background:#fff;color:#111;padding:6px 18px;border-radius:10px}
+.formula.show{opacity:1}
+#sub{position:absolute;left:0;right:0;bottom:0;padding:14px 30px;background:rgba(0,0,0,.65);font-size:20px;min-height:52px;text-align:center}
+#sub.off{visibility:hidden}
+#bar{height:4px;background:#0a84ff;width:0}
+#ctl{max-width:960px;margin:10px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 8px}
+button{font-size:16px;padding:8px 16px;border-radius:8px;border:0;background:#0a84ff;color:#fff;cursor:pointer}
+label{font-size:14px}
+</style></head><body>
+<div id="stage"><section class="scene" aria-label="hook"><div class="label">Analogy: the pass of a kitchen</div></section><section class="scene" aria-label="figure"><div class="label">Figure</div><div class="fig" role="img" aria-label="Left, three different words and two translations; right, the same words in speech, diagram and code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 305" width="720" height="305"><text x="170" y="22" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#d62728" text-anchor="middle" font-weight="bold">WITHOUT a shared language</text><text x="540" y="22" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#2ca02c" text-anchor="middle" font-weight="bold">WITH a ubiquitous language</text><text x="20" y="75" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222" text-anchor="start" font-weight="bold">Speech</text><rect x="95" y="45" width="170" height="46" rx="8" fill="#ff9896" stroke="#555" stroke-width="1.5"/><text x="180" y="73" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle">"merge the small orders"</text><rect x="420" y="45" width="240" height="46" rx="8" fill="#98df8a" stroke="#555" stroke-width="1.5"/><text x="540" y="73" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">"consolidate pallets into a load"</text><text x="285" y="109" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#d62728" text-anchor="start">translation</text><line x1="180" y1="91" x2="180" y2="120" stroke="#d62728" stroke-width="2" stroke-dasharray="5 4"/><line x1="540" y1="91" x2="540" y2="120" stroke="#2ca02c" stroke-width="3"/><text x="20" y="150" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222" text-anchor="start" font-weight="bold">Diagram</text><rect x="95" y="120" width="170" height="46" rx="8" fill="#ff9896" stroke="#555" stroke-width="1.5"/><text x="180" y="148" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle">MergeJob, Record</text><rect x="420" y="120" width="240" height="46" rx="8" fill="#98df8a" stroke="#555" stroke-width="1.5"/><text x="540" y="148" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">Load, Pallet</text><text x="285" y="184" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#d62728" text-anchor="start">translation</text><line x1="180" y1="166" x2="180" y2="195" stroke="#d62728" stroke-width="2" stroke-dasharray="5 4"/><line x1="540" y1="166" x2="540" y2="195" stroke="#2ca02c" stroke-width="3"/><text x="20" y="225" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222" text-anchor="start" font-weight="bold">Code</text><rect x="95" y="195" width="170" height="46" rx="8" fill="#ff9896" stroke="#555" stroke-width="1.5"/><text x="180" y="223" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#222" text-anchor="middle">combineRecs(r1, r2)</text><rect x="420" y="195" width="240" height="46" rx="8" fill="#98df8a" stroke="#555" stroke-width="1.5"/><text x="540" y="223" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">load.consolidate(pallet)</text><text x="360" y="290" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">Same words from the meeting to the code: no translation, no lost meaning.</text></svg></div></section><section class="scene" aria-label="example"><div class="label">Worked example</div></section><section class="scene" aria-label="why"><div class="label">Why</div></section><section class="scene" aria-label="pitfall"><div class="label">Pitfall</div></section><section class="scene" aria-label="recap"><div class="label">Remember</div></section><div id="sub"></div></div>
+<div id="bar"></div>
+<div id="ctl"><button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button>
+<label><input type="checkbox" id="voice"> Read aloud</label>
+<label><input type="checkbox" id="subs" checked> Subtitles</label><span id="clock"></span></div>
+<script>
+const SB={"notion": 2, "title": "One language, from the meeting to the code", "lang": "en", "total_seconds": 114.2, "scenes": [{"kind": "hook", "label": "Analogy: the pass of a kitchen", "narration": "You cook for twelve friends with two helpers. The pass is the counter where finished plates leave the kitchen. At the pass, you agree on short calls: \"plated\" means on the plate and ready to go; \"86 the salmon\" means no salmon left. The same words are on the paper tickets. Nobody translates, so nobody serves the wrong dish.", "figures": [], "formulas": [], "duration": 20.5, "hold": 0.0, "id": 1, "sentences": ["You cook for twelve friends with two helpers.", "The pass is the counter where finished plates leave the kitchen.", "At the pass, you agree on short calls:", "\"plated\" means on the plate and ready to go; \"86 the salmon\" means no salmon left.", "The same words are on the paper tickets.", "Nobody translates, so nobody serves the wrong dish."], "animation": "Fade in the title label, hold on a calm background while the analogy is told.", "on_screen": "Analogy: the pass of a kitchen"}, {"kind": "figure", "label": "Figure", "narration": "Domain experts speak their jargon. Developers speak the language of design. The code then uses a third set of words. Each translation loses some meaning. A ubiquitous language is one language, built on the model, used by the whole team. It is used in speech, in writing, in diagrams and in the code. From concrete to abstract: \"plated\" in the kitchen is one shared word, said and written. In software, the words of the model become the names of classes and methods. Your turn to explain: why does step 4 rename the code, and not only the glossary?", "figures": [{"src": "figures/language.svg", "caption": "Left, three different words and two translations; right, the same words in speech, diagram and code"}], "formulas": [], "duration": 33.5, "hold": 0.0, "id": 2, "sentences": ["Domain experts speak their jargon.", "Developers speak the language of design.", "The code then uses a third set of words.", "Each translation loses some meaning.", "A ubiquitous language is one language, built on the model, used by the whole team.", "It is used in speech, in writing, in diagrams and in the code.", "From concrete to abstract:", "\"plated\" in the kitchen is one shared word, said and written.", "In software, the words of the model become the names of classes and methods.", "Your turn to explain:", "why does step 4 rename the code, and not only the glossary?"], "animation": "Build the figure progressively, parts appearing in the order they are told.", "on_screen": "Figure"}, {"kind": "example", "label": "Worked example", "narration": "The workshop sentence: \"We merge the small orders into a truck run.\" Ask the domain expert for the exact term: \"We say we consolidate pallets into a load.\" Write the terms in the team's glossary: pallet, load, consolidate. Check the diagram: the boxes are renamed `Load` and `Pallet`. Check the code: `MergeJob.combineRecs()` becomes `load.consolidate(pallet)`. From now on, say \"consolidate\" in meetings, too.", "figures": [], "formulas": [], "duration": 21.5, "hold": 0.0, "id": 3, "sentences": ["The workshop sentence:", "\"We merge the small orders into a truck run.\" Ask the domain expert for the exact term:", "\"We say we consolidate pallets into a load.\" Write the terms in the team's glossary:", "pallet, load, consolidate.", "Check the diagram:", "the boxes are renamed `Load` and `Pallet`.", "Check the code:", "`MergeJob.combineRecs()` becomes `load.consolidate(pallet)`.", "From now on, say \"consolidate\" in meetings, too."], "animation": "Reveal each formula one after the other, at the moment it is spoken.", "on_screen": "Worked example"}, {"kind": "why", "label": "Why", "narration": "When everyone uses the same words, a vague term shows at once. The domain expert objects to an awkward word. The developer spots an ambiguity. Both are fixed in conversation, then in the code.", "figures": [], "formulas": [], "duration": 12.1, "hold": 0.0, "id": 4, "sentences": ["When everyone uses the same words, a vague term shows at once.", "The domain expert objects to an awkward word.", "The developer spots an ambiguity.", "Both are fixed in conversation, then in the code."], "animation": "Keep the last formula on screen, highlight the part that is explained.", "on_screen": "Why"}, {"kind": "pitfall", "label": "Pitfall", "narration": "\"We wrote a glossary document, so we have a ubiquitous language.\" Wrong: a language is what people say and what the code says. Counter-example: the glossary says \"load\", but the meetings say \"truck run\" and the code says `MergeJob`. Three words, one thing: the translation is still there.", "figures": [], "formulas": [], "duration": 16.8, "hold": 0.0, "id": 5, "sentences": ["\"We wrote a glossary document, so we have a ubiquitous language.\" Wrong:", "a language is what people say and what the code says.", "Counter-example:", "the glossary says \"load\", but the meetings say \"truck run\" and the code says `MergeJob`.", "Three words, one thing:", "the translation is still there."], "animation": "Show the wrong formula, then mark it crossed out or in red.", "on_screen": "Pitfall"}, {"kind": "recap", "label": "Remember", "narration": "One language, built on the model, in speech, diagrams and code. A new word in the meeting is a change to the model, and to the code.", "figures": [], "formulas": [], "duration": 9.8, "hold": 0.0, "id": 6, "sentences": ["One language, built on the model, in speech, diagrams and code.", "A new word in the meeting is a change to the model, and to the code."], "animation": "Show the key formula or figure alone, large, for the closing sentence.", "on_screen": "Remember"}], "warnings": ["Narration is long (114.2 s): split this notion or trim the course text."]};
+const L={"play": "Play", "pause": "Pause", "speech": "en-US"};
+const scenes=[...document.querySelectorAll('.scene')];
+let idx=0,t=0,playing=false,spoken=true,timer=null;
+const sub=document.getElementById('sub'),bar=document.getElementById('bar');
+function renderMath(){
+  document.querySelectorAll('.formula').forEach(e=>{
+    if(e.dataset.done)return;
+    if(window.katex){try{window.katex.render(e.dataset.tex,e,{throwOnError:false});e.dataset.done=1}catch(x){e.textContent=e.dataset.tex}}
+    else if(!e.textContent){e.textContent=e.dataset.tex}
+  });
+}
+window.addEventListener('load',()=>setTimeout(renderMath,300));
+function speak(s){
+  if(!document.getElementById('voice').checked||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();spoken=false;
+  const u=new SpeechSynthesisUtterance(s.narration);u.lang=L.speech;
+  u.onend=u.onerror=()=>{spoken=true};speechSynthesis.speak(u);
+}
+function show(i){
+  idx=Math.max(0,Math.min(scenes.length-1,i));t=0;spoken=true;
+  scenes.forEach((s,k)=>s.classList.toggle('on',k===idx));
+  scenes[idx].querySelectorAll('.formula').forEach(f=>f.classList.remove('show'));
+  sub.textContent=SB.scenes[idx].narration;renderMath();
+  if(playing)speak(SB.scenes[idx]);
+}
+function tick(){
+  if(!playing)return;
+  t+=0.1;const d=SB.scenes[idx].duration;
+  const fs=scenes[idx].querySelectorAll('.formula');
+  fs.forEach((f,k)=>{if(t>=(k+1)*d/(fs.length+1))f.classList.add('show')});
+  bar.style.width=(100*(t/d))+'%';
+  if(t>=d&&spoken){
+    if(idx<scenes.length-1)show(idx+1);else{setPlay(false)}
+  }
+}
+function setPlay(p){
+  playing=p;document.getElementById('play').textContent=p?L.pause:L.play;
+  if('speechSynthesis' in window){if(p){if(speechSynthesis.paused)speechSynthesis.resume();else speak(SB.scenes[idx])}else speechSynthesis.pause()}
+}
+document.getElementById('play').onclick=()=>setPlay(!playing);
+document.getElementById('next').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();show(idx+1)};
+document.getElementById('prev').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();show(idx-1)};
+document.getElementById('subs').onchange=e=>sub.classList.toggle('off',!e.target.checked);
+timer=setInterval(tick,100);show(0);
+</script></body></html>

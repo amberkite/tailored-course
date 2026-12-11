@@ -1,0 +1,155 @@
+# Course structure - the nine sections, the annexes and the source format
+
+Read at steps 3 and 4. The skeletons in `templates/course-skeleton.<lang>.md` follow this file.
+
+## Contents
+1. The source format (`course.md`, `mock-exam.md`)
+2. Markers
+3. Box types
+4. The nine sections (one section, one function)
+5. The notion block
+6. The four ratings and their criteria
+7. The guided cheat sheet
+8. Internal links
+9. The review calendar (Annex B)
+
+## 1. The source format
+
+A header of `key: value` lines up to the first line that is exactly `---`, then one section
+per level-1 heading (`# `). The first line of each section, in italics, states its function.
+
+| Key | Content |
+|---|---|
+| `title` | course title |
+| `subtitle` | one line under the title |
+| `kicker` | small line above the title (e.g. "Tailored course") |
+| `for` | who the course is for (first name or nickname, age, year, interests); may contain `<b>` |
+| `footer` | text shown in every page footer |
+| `hero` | cover figure, e.g. `figures/hero.svg` |
+| `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
+| `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
+
+The `for` line is the only place the profile appears in the course. `export_notebooklm.py`
+drops it.
+
+Headings: `#` section, `##` part, `###` notion or exercise, `####` below. Maths in KaTeX
+between `$...$` and `$$...$$`. Every section gets a footer "Section N · Title - page i/Y".
+
+## 2. Markers
+
+| Marker | Effect |
+|---|---|
+| `> [!type] Title` | typed box (types in §3); continuation lines start with `>` |
+| `<!-- zone: N -->` | blank writing zone of N lines (2 to 10) |
+| `<!-- rating -->` | the four Anki ratings as tick boxes, after a quiz question |
+| `<!-- pagebreak -->` | page break |
+| `____` | a blank to fill in the text |
+| `\boxed{\phantom{0}}` | a blank inside a formula |
+| `![What to observe](figures/x.svg)` | figure; the caption says what to see, it becomes the alt text |
+
+Aliases accepted from the first prototype: `<!-- note -->` = `<!-- rating -->`,
+`<!-- saut -->` = `<!-- pagebreak -->`, box type `parent` = `companion`.
+
+## 3. Box types
+
+Each type has a written label, an icon and a colour in the renderer (never colour alone).
+The default label comes from `templates/<lang>.json`; the title you write after `[!type]`
+replaces it.
+
+| Type | Use | Typical titles (EN / FR) |
+|---|---|---|
+| `tip` | method, where to start, how to use a page | Where to start? / Par où commencer ? |
+| `question` | why it works | Why does it work? / Pourquoi ça marche ? |
+| `info` | analogy from the learner's world; word bank | Analogy: ... / Analogie : ... |
+| `warning` | caution, placed just **before** the risky step | Warning / Attention |
+| `danger` | pitfall: the typical error, why it is wrong, a counter-example | Pitfall / Piège à éviter |
+| `abstract` | takeaway; words to know; cheat sheet box | Key takeaway / À retenir |
+| `example` | worked example | Worked example / Exemple résolu |
+| `quote` | verbatim quote with source; optional joke | Quote / Citation |
+| `feynman` | explain it in your own words; the "don't fool yourself" rule | Explain it to an 8-year-old / Explique-le à un enfant de 8 ans |
+| `companion` | for the person who helps | For the person helping / Pour la personne qui accompagne |
+
+## 4. The nine sections
+
+| # | Section (EN / FR) | Function | Must contain |
+|---|---|---|---|
+| 0 | How this course works / Comment fonctionne ce cours | find one's way | table "you do this / because / where / source", one principle per line (`principles.md` §6); the `feynman` box with the 1974 quote; Anki presented with its free options (`anki-guide.md` §1); the path in 5 steps with durations; the `companion` box |
+| 1 | Entry self-assessment / Autoévaluation d'entrée | locate oneself | how-to box (answer without the course, check in the answer key, rate honestly); the four ratings table (§6); the `danger` box "a lucky answer is Again"; **first the prerequisite mini-test** (one question per prerequisite, `<!-- rating -->`, each linked to its catch-up page in Annex A: Again or Hard there means "read the catch-up page and study the `prereq` cards before the notions"); then the quiz (4 to 10 questions, at least one per notion, each followed by `<!-- rating -->` and a zone); the gap map table (question, my rating, notion to reread with link) |
+| 2 | The notions / Les notions | understand | the "words to know" box first; one notion block per notion (§5) |
+| 3 | Practice / L'entraînement | practise | exercises from the most guided to the freest (very guided, steps only, method only); mixed types after the blocks; at least one "find the error" item (a worked solution with one wrong step to find, explain and fix); one in three neutral; an early hard exercise with a right to fail |
+| 4 | Exit self-assessment / Autoévaluation de sortie | measure oneself | the same quiz (link back to section 1, no copy); table before / after / progress; how to read it; the error log (my error, why, what I do next time) with the Waitzkin "investment in loss" box |
+| 5 | Answer key / Le correctif | correct oneself | every quiz question and exercise, step by step, one operation per line; never the bare answer |
+| 6 | Remember with Anki / Retenir avec Anki | memorise | why daily cards (forgetting-curve figure), install, import, update, settings, daily loop (`anki-guide.md` §2) |
+| 7 | Thesaurus / Le thésaurus | find a word | table: key word, meaning, synonyms, false friends, see (link) |
+| 8 | Cheat sheet / La cheat sheet | review everything on one page | guided version to fill (§7), page break, corrected version |
+| 9 | Annexes / Annexes | catch up and plan reviews | `## Annex A - Prerequisites to review` (one page per prerequisite, separated by `<!-- pagebreak -->`: what it is, one worked example, two quick exercises with answers, the `prereq` cards to study, a link back to the mini-test); `## Annex B - Review calendar` (§9) |
+
+The renderer numbers sections from 0 in their order of appearance; nothing limits their
+number, so the annexes are simply section 9.
+
+## 5. The notion block
+
+In this order, under `## Notion N - <short claim>`:
+1. **Analogy** (`info`), drawn from the learner's interests, carrying the structure.
+   **Concrete to abstract**: start from this concrete case, then move to the general
+   notation (Fyfe et al. 2014).
+2. **The idea** in 2 to 4 short sentences.
+3. **Figure** that explains, with a caption saying what to observe (at least one per notion).
+4. **Worked example** (`example`), every step written; then a **faded example**: the same
+   type with one step left blank (`____`), the next with two (Renkl and Atkinson).
+5. **Self-explanation prompt**, right after the worked example: "Why this step?" with a
+   short zone (Chi). Then **why it works** (`question`).
+6. **Pitfall** (`danger`): the typical or real error, why it is wrong, a counter-example.
+7. **Feynman test** (`feynman`): "explain in two sentences, without the word X, why ..."
+   followed by a zone.
+8. **Takeaway** (`abstract`): one or two lines.
+
+A notion rated Easy by most learners of its kind may shrink to idea, figure and takeaway.
+
+## 6. The four ratings and their criteria
+
+The same scale in the entry quiz, the exit quiz and the deck.
+
+| Rating (EN / FR) | Choose it when... | Then |
+|---|---|---|
+| **Again / À revoir** | the answer is wrong, or right by chance, or you could not start | reread the notion, then redo the question |
+| **Hard / Difficile** | right, but after a long effort, a hesitation, or a look at a hint | reread the notion's takeaway |
+| **Good / Correct** | right, after a normal moment of thought | nothing: carry on |
+| **Easy / Facile** | right at once, and you could explain it to someone | nothing: you may skip this notion |
+
+In French the labels are exactly À revoir, Difficile, Correct, Facile (the French Anki buttons).
+
+## 7. The guided cheat sheet
+
+The learner makes the sheet (`principles.md` §4, cheat sheets). The guided version has:
+1. **A three-step instruction** (`tip`): close the course and answer in your own words;
+   stuck, read the hint, reread that place, close it and write; check against the corrected
+   version and fix in colour.
+2. **A word bank** (`info`): the key words, shuffled.
+3. **One box per key idea**, each with one question, blanks or a zone, and a **hint that says
+   where to look** (a link to the notion, the figure or the box).
+4. A drawing box (`feynman`) when the subject allows a picture.
+Then `<!-- pagebreak -->` and `## Corrected version` with the same boxes filled in, and the
+figure. Each version fits on one A4 page.
+
+## 8. Internal links
+
+As `render_pdf.py` builds them (checked in its source on 2026-12-11):
+- A section: `#s<n>`, n counted from 0 in order of the `# ` headings: `[section 6](#s6)`,
+  annexes `#s9`.
+- A `##` or `###` heading (not `####`): its slug, i.e. lowercase, accents removed, every run
+  of characters other than `a-z` and `0-9` turned into one hyphen, leading and trailing
+  hyphens dropped: `## Notion 2 - Changer la taille` -> `#notion-2-changer-la-taille`;
+  `## Annex A - Prerequisites to review` -> `#annex-a-prerequisites-to-review`.
+- Two headings with the same text get the same slug: keep `##` and `###` titles unique.
+- The renderer fails on a link without a target: run it, read the error, fix the slug.
+- Link text says where it goes ("notion 2, the worked example"), never "click here".
+
+## 9. The review calendar (Annex B)
+
+Spaced and mixed (interleaved) review on paper, alongside the Anki deck. A table with one row
+per session: day (D+1, D+3, D+7, D+14, D+30 from the end of the course, or counted back from
+the exam date given in the intake), what to redo (a few quiz questions from **different**
+notions, one "find the error" item, the cheat sheet from memory), and a box for the four
+ratings. Sources: Cepeda et al. 2006, 2008 (spacing); Rohrer and Taylor 2007 (mixing). The
+exact intervals are a design caution, not a measured optimum.

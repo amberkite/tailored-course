@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Not every part deserves the same effort</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<style>
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#111;color:#f5f5f7}
+#stage{max-width:960px;margin:0 auto;aspect-ratio:16/9;position:relative;background:#1c1c1e;overflow:hidden}
+.scene{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 40px 90px;box-sizing:border-box}
+.scene.on{display:flex}
+.label{font-size:34px;font-weight:600;letter-spacing:-.01em}
+.fig svg{max-width:100%;max-height:300px;height:auto;background:#fff;border-radius:12px}
+.formula{font-size:34px;opacity:0;transition:opacity .6s;background:#fff;color:#111;padding:6px 18px;border-radius:10px}
+.formula.show{opacity:1}
+#sub{position:absolute;left:0;right:0;bottom:0;padding:14px 30px;background:rgba(0,0,0,.65);font-size:20px;min-height:52px;text-align:center}
+#sub.off{visibility:hidden}
+#bar{height:4px;background:#0a84ff;width:0}
+#ctl{max-width:960px;margin:10px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 8px}
+button{font-size:16px;padding:8px 16px;border-radius:8px;border:0;background:#0a84ff;color:#fff;cursor:pointer}
+label{font-size:14px}
+</style></head><body>
+<div id="stage"><section class="scene" aria-label="hook"><div class="label">Analogy: your running season</div></section><section class="scene" aria-label="figure"><div class="label">Figure</div><div class="fig" role="img" aria-label="Three columns: the core holds the company&#x27;s edge; the generic column holds what any company has; the arrow shows where effort goes"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" width="720" height="290"><rect x="20" y="40" width="220" height="150" rx="10" fill="#ffbb78" stroke="#ff7f0e" stroke-width="2"/><text x="130.0" y="64" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">CORE</text><text x="130.0" y="88" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">Load consolidation</text><text x="130.0" y="107" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">Delivery-day promise</text><text x="130" y="165" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#d62728" text-anchor="middle" font-weight="bold">the edge: build, deep model</text><rect x="250" y="40" width="220" height="150" rx="10" fill="#aec7e8" stroke="#555" stroke-width="2"/><text x="360.0" y="64" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">SUPPORTING</text><text x="360.0" y="88" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">Dock slot booking</text><text x="360.0" y="107" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">Driver document checks</text><text x="360" y="165" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">needed, specific: build simply</text><rect x="480" y="40" width="220" height="150" rx="10" fill="#c7c7c7" stroke="#555" stroke-width="2"/><text x="590.0" y="64" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">GENERIC</text><text x="590.0" y="88" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">Invoicing  ·  Payroll</text><text x="590.0" y="107" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">User login  ·  Maps</text><text x="590" y="165" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222" text-anchor="middle">everyone has it: buy or reuse</text><text x="360" y="25" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">Where does the company win? The vision statement decides.</text><defs><marker id="eff" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#d62728"/></marker></defs><line x1="690" y1="225" x2="30" y2="225" stroke="#d62728" stroke-width="3" marker-end="url(#eff)"/><text x="360" y="250" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#d62728" text-anchor="middle" font-weight="bold">more effort and the best people go towards the core</text><text x="360" y="275" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#7f7f7f" text-anchor="middle">"Supporting" is a later label; the Reference names core domain and generic subdomains.</text></svg></div></section><section class="scene" aria-label="example"><div class="label">Worked example</div></section><section class="scene" aria-label="why"><div class="label">Why</div></section><section class="scene" aria-label="pitfall"><div class="label">Pitfall</div></section><section class="scene" aria-label="recap"><div class="label">Remember</div></section><div id="sub"></div></div>
+<div id="bar"></div>
+<div id="ctl"><button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button>
+<label><input type="checkbox" id="voice"> Read aloud</label>
+<label><input type="checkbox" id="subs" checked> Subtitles</label><span id="clock"></span></div>
+<script>
+const SB={"notion": 1, "title": "Not every part deserves the same effort", "lang": "en", "total_seconds": 117.9, "scenes": [{"kind": "hook", "label": "Analogy: your running season", "narration": "You write your own training plan: your paces, your rest days, your race. That plan is what makes you faster. You do not sew your own shoes or build your own watch. You buy them. They are necessary, but they are not your edge.", "figures": [], "formulas": [], "duration": 15.5, "hold": 0.0, "id": 1, "sentences": ["You write your own training plan:", "your paces, your rest days, your race.", "That plan is what makes you faster.", "You do not sew your own shoes or build your own watch.", "You buy them.", "They are necessary, but they are not your edge."], "animation": "Fade in the title label, hold on a calm background while the analogy is told.", "on_screen": "Analogy: your running season"}, {"kind": "figure", "label": "Figure", "narration": "A large system holds many parts, all necessary. Only a few of them make the company win. DDD calls that part the core domain. Parts that everyone needs, such as invoicing, are generic subdomains. Put the effort, and the best people, on the core. From concrete to abstract: your training plan is your core; shoes and watch are generic. In a company, a short domain vision statement (about one page) says where the company wins. That statement decides the core. Your turn to explain: why does step 1 read the vision statement before looking at the list of capabilities?", "figures": [{"src": "figures/subdomains.svg", "caption": "Three columns: the core holds the company's edge; the generic column holds what any company has; the arrow shows where effort goes"}], "formulas": [], "duration": 33.8, "hold": 0.0, "id": 2, "sentences": ["A large system holds many parts, all necessary.", "Only a few of them make the company win.", "DDD calls that part the core domain.", "Parts that everyone needs, such as invoicing, are generic subdomains.", "Put the effort, and the best people, on the core.", "From concrete to abstract:", "your training plan is your core; shoes and watch are generic.", "In a company, a short domain vision statement (about one page) says where the company wins.", "That statement decides the core.", "Your turn to explain:", "why does step 1 read the vision statement before looking at the list of capabilities?"], "animation": "Build the figure progressively, parts appearing in the order they are told.", "on_screen": "Figure"}, {"kind": "example", "label": "Worked example", "narration": "The (fictional) vision statement says: \"We fill half-empty trucks by consolidating small pallet orders, and we promise a delivery day at booking.\" Find the edge in the statement: consolidation, and the delivery-day promise. Capabilities that carry the edge are core: load consolidation planning, delivery-day promise. Capabilities that every company has are generic: invoicing, payroll, user login. Generic means \"buy or reuse first\": the Reference suggests off-the-shelf solutions or published models. What is left is needed and specific, but not the edge: dock slot booking. Many teams call it \"supporting\".", "figures": [], "formulas": [], "duration": 30.5, "hold": 0.0, "id": 3, "sentences": ["The (fictional) vision statement says:", "\"We fill half-empty trucks by consolidating small pallet orders, and we promise a delivery day at booking.\" Find the edge in the statement:", "consolidation, and the delivery-day promise.", "Capabilities that carry the edge are core:", "load consolidation planning, delivery-day promise.", "Capabilities that every company has are generic:", "invoicing, payroll, user login.", "Generic means \"buy or reuse first\":", "the Reference suggests off-the-shelf solutions or published models.", "What is left is needed and specific, but not the edge:", "dock slot booking.", "Many teams call it \"supporting\"."], "animation": "Reveal each formula one after the other, at the moment it is spoken.", "on_screen": "Worked example"}, {"kind": "why", "label": "Why", "narration": "Effort is scarce. The Reference notes that skilled developers drift toward technical puzzles. Then the real business asset gets neglected. Naming the core makes the priority visible, so people and budget follow it.", "figures": [], "formulas": [], "duration": 11.8, "hold": 0.0, "id": 4, "sentences": ["Effort is scarce.", "The Reference notes that skilled developers drift toward technical puzzles.", "Then the real business asset gets neglected.", "Naming the core makes the priority visible, so people and budget follow it."], "animation": "Keep the last formula on screen, highlight the part that is explained.", "on_screen": "Why"}, {"kind": "pitfall", "label": "Pitfall", "narration": "\"The hardest or the biggest module is the core.\" Wrong: the edge decides, not the size. Counter-example: invoicing in six countries is hard. Yet every competitor also bills. It does not make the company win, so it stays generic.", "figures": [], "formulas": [], "duration": 13.8, "hold": 0.0, "id": 5, "sentences": ["\"The hardest or the biggest module is the core.\" Wrong:", "the edge decides, not the size.", "Counter-example:", "invoicing in six countries is hard.", "Yet every competitor also bills.", "It does not make the company win, so it stays generic."], "animation": "Show the wrong formula, then mark it crossed out or in red.", "on_screen": "Pitfall"}, {"kind": "recap", "label": "Remember", "narration": "The vision statement names the edge; the edge is the core. Build the core with your best people. Buy or reuse the generic. \"Supporting\" is a common later label, not a pattern of the Reference.", "figures": [], "formulas": [], "duration": 12.5, "hold": 0.0, "id": 6, "sentences": ["The vision statement names the edge; the edge is the core.", "Build the core with your best people.", "Buy or reuse the generic.", "\"Supporting\" is a common later label, not a pattern of the Reference."], "animation": "Show the key formula or figure alone, large, for the closing sentence.", "on_screen": "Remember"}], "warnings": ["Narration is long (117.9 s): split this notion or trim the course text."]};
+const L={"play": "Play", "pause": "Pause", "speech": "en-US"};
+const scenes=[...document.querySelectorAll('.scene')];
+let idx=0,t=0,playing=false,spoken=true,timer=null;
+const sub=document.getElementById('sub'),bar=document.getElementById('bar');
+function renderMath(){
+  document.querySelectorAll('.formula').forEach(e=>{
+    if(e.dataset.done)return;
+    if(window.katex){try{window.katex.render(e.dataset.tex,e,{throwOnError:false});e.dataset.done=1}catch(x){e.textContent=e.dataset.tex}}
+    else if(!e.textContent){e.textContent=e.dataset.tex}
+  });
+}
+window.addEventListener('load',()=>setTimeout(renderMath,300));
+function speak(s){
+  if(!document.getElementById('voice').checked||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();spoken=false;
+  const u=new SpeechSynthesisUtterance(s.narration);u.lang=L.speech;
+  u.onend=u.onerror=()=>{spoken=true};speechSynthesis.speak(u);
+}
+function show(i){
+  idx=Math.max(0,Math.min(scenes.length-1,i));t=0;spoken=true;
+  scenes.forEach((s,k)=>s.classList.toggle('on',k===idx));
+  scenes[idx].querySelectorAll('.formula').forEach(f=>f.classList.remove('show'));
+  sub.textContent=SB.scenes[idx].narration;renderMath();
+  if(playing)speak(SB.scenes[idx]);
+}
+function tick(){
+  if(!playing)return;
+  t+=0.1;const d=SB.scenes[idx].duration;
+  const fs=scenes[idx].querySelectorAll('.formula');
+  fs.forEach((f,k)=>{if(t>=(k+1)*d/(fs.length+1))f.classList.add('show')});
+  bar.style.width=(100*(t/d))+'%';
+  if(t>=d&&spoken){
+    if(idx<scenes.length-1)show(idx+1);else{setPlay(false)}
+  }
+}
+function setPlay(p){
+  playing=p;document.getElementById('play').textContent=p?L.pause:L.play;
+  if('speechSynthesis' in window){if(p){if(speechSynthesis.paused)speechSynthesis.resume();else speak(SB.scenes[idx])}else speechSynthesis.pause()}
+}
+document.getElementById('play').onclick=()=>setPlay(!playing);
+document.getElementById('next').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();show(idx+1)};
+document.getElementById('prev').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();show(idx-1)};
+document.getElementById('subs').onchange=e=>sub.classList.toggle('off',!e.target.checked);
+timer=setInterval(tick,100);show(0);
+</script></body></html>
