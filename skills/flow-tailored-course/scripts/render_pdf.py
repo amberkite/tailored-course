@@ -447,6 +447,20 @@ Right after the box, a paragraph with **bold**.
 <!-- pagebreak -->
 - list straight after a page break, **bold**
 """,
+    # Bug of 2026-12-12: the figure regex swallowed the blank line, so a bold paragraph and a list
+    # right after a figure fell into the figure's HTML block and printed raw ** and "- ".
+    "figure_para": """title: Figure
+lang: en
+footer: Figure
+---
+# Figure
+*Function*
+
+![A square](figures/square.svg)
+**Bold paragraph straight after the figure.**
+- list item **one**
+- list item two
+""",
 }
 
 
@@ -480,10 +494,13 @@ def autotest():
                 bad.append(f"{lang}: no internal link")
             if not is_tagged(pdf):
                 bad.append(f"{lang}: PDF not tagged")
-            if lang == "lists":
+            if lang in ("lists", "figure_para"):
                 if "**" in full or re.search(r"(?m)^\s*[-*+] ", full):
                     bad.append(f"{lang}: raw Markdown left in the PDF text (** or a '- ' list marker)")
-                for word in ("alpha", "beta", "gamma", "delta", "numbered", "one", "step", "straight after a figure", "straight after a page break", "Right after the box"):
+                words = (("Bold paragraph straight after the figure", "list item one", "list item two")
+                         if lang == "figure_para" else
+                         ("alpha", "beta", "gamma", "delta", "numbered", "one", "step", "straight after a figure", "straight after a page break", "Right after the box"))
+                for word in words:
                     if word not in full:
                         bad.append(f"{lang}: list text lost: {word}")
             if "@@" in full:

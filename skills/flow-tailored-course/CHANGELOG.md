@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 - 2026-12-12
+- **SKILL.md**: `io:` block restored in the frontmatter (consumes `document-source`; produces `pdf-imprimable`, `deck-anki`, `html-autonome`).
+- **export_video_storyboard.py**: the `README.md` written in the output folder follows the course language (`lang: fr` or `en`), like `export_notebooklm.py`; the autotest checks both languages.
+- **render_pdf.py**: new autotest case `figure_para` (a figure straight followed by a bold paragraph and a list, no blank line): no raw `**` or `- ` may remain in the extracted text.
+
 ## 0.2.0 - 2026-12-12
 Changes after an independent review before publication.
 - **Libraries pinned and checked.** New `scripts/cdn_assets.py`: one KaTeX (0.16.11) and one marked (12.0.2) for every

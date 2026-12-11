@@ -97,7 +97,7 @@ Ajouter fait **grandir** le résultat. Simplifier, c'est l'inverse de la notion 
 Calculer $\dfrac{1}{3} + \dfrac{1}{6}$, puis contrôler et simplifier.
 1. Dénominateur commun 6 : $\dfrac{1}{3} = \dfrac{2}{6}$.
 2. $\dfrac{2}{6} + \dfrac{1}{6} = \dfrac{3}{6}$.
-3. Contrôle : $\dfrac{3}{6}$ est plus grand que $\dfrac{1}{3}$ et plus petit que 1. C'est plausible.
+3. Contrôle : $\dfrac{3}{6}$ est plus grand que $\dfrac{1}{3}$ et plus petit que 1.
 4. Simplifier : 3 divise 3 et 6, donc $\dfrac{3}{6} = \dfrac{3 \div 3}{6 \div 3} = \dfrac{1}{2}$.
 
 **À toi d'expliquer** : pourquoi peut-on diviser le haut et le bas par 3 sans changer la quantité ?

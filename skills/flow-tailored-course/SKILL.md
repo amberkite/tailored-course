@@ -17,7 +17,10 @@ description: >-
 scope: transverse
 lang: [en, fr]
 status: draft
-version: '0.2.0'
+version: '0.2.1'
+io:
+  consumes: [document-source]
+  produces: [pdf-imprimable, deck-anki, html-autonome]
 depends_on: []
 requires:
   python: [playwright, PyMuPDF, genanki, sympy]
