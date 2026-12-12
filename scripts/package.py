@@ -73,12 +73,18 @@ DIR_MODE = 0o040755
 TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".css", ".html", ".svg", ".js", ".sh", ".ps1",
                  ".yml", ".yaml", ".csv", ".tsv", ".typ", ".toml", ""}
 # A skill with a Typst engine (scripts/render_typst.py) renders offline only if its zip holds its
-# templates, the Typst packages it loads (with their licences) and the text fonts.
-TYPST_NEEDS = ("skins/basic.typ", "assets/typst-packages/preview/cmarker/0.1.8/LICENSE",
+# templates (one per skin and the shared module), the Typst packages it loads (with their licences)
+# and the fonts (text, box symbols) with their licences.
+TYPST_NEEDS = ("skins/_common.typ", "skins/basic.typ", "skins/clean.typ", "skins/encre.typ", "skins/lisible.typ",
+               "assets/typst-packages/preview/cmarker/0.1.8/LICENSE",
                "assets/typst-packages/preview/cmarker/0.1.8/plugin.wasm",
                "assets/typst-packages/preview/mitex/0.2.8/LICENSE",
                "assets/typst-packages/preview/mitex/0.2.8/mitex.wasm",
-               "assets/fonts/AtkinsonHyperlegible-Regular.ttf", "assets/fonts/OFL.txt")
+               "assets/fonts/AtkinsonHyperlegible-Regular.ttf", "assets/fonts/OFL.txt",
+               "assets/fonts/texgyreheros-regular.otf", "assets/fonts/texgyreheros-bold.otf",
+               "assets/fonts/texgyreheros-italic.otf", "assets/fonts/texgyreheros-bolditalic.otf",
+               "assets/fonts/GUST-FONT-LICENSE.txt", "assets/fonts/NotoEmoji.ttf",
+               "assets/fonts/OFL-NotoEmoji.txt", "assets/fonts/SOURCES.txt")
 # Left out everywhere: names, and suffixes.
 SKIP_NAMES = {"__pycache__", ".DS_Store", ".pytest_cache", ".venv", "venv", "out", "output",
               "node_modules", "Thumbs.db", "desktop.ini"}
