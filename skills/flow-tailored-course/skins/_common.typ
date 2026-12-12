@@ -105,7 +105,7 @@
   set text(top-edge: cfg.line.top * 1em, bottom-edge: -cfg.line.bottom * 1em)
   set par(leading: 0em, spacing: cfg.gap.par * 1em, justify: false)
   // Bullets as the browser draws them (disc, circle, dash), in a glyph the skin's font has.
-  set list(spacing: cfg.gap.li * 1em, indent: 0.4em, marker: theme.at("markers", default: ([•], [◦], [–])))
+  set list(spacing: cfg.gap.li * 1em, indent: 0.4em, marker: theme.at("markers", default: ("\u{2022}", "\u{25E6}", "\u{2013}")))
   set enum(spacing: cfg.gap.li * 1em, indent: 0.4em)
   set heading(bookmarked: false, outlined: false)
   show heading: it => if it.level == 1 { it.body } else { context hstyle(look.get(), it) }

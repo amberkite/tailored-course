@@ -11,7 +11,7 @@
   grey: rgb("#4a4a4a"))
 #let theme = (
   font: ("Atkinson Hyperlegible",), tracking: 0.02em, spacing: 100% + 0.12em, emph-bold: true,
-  markers: ([•], [–], [•]),  // Atkinson Hyperlegible has no ◦
+  markers: ("\u{2022}", "\u{2013}", "\u{2022}"),  // disc, dash: Atkinson Hyperlegible has no white bullet
   math: 1.08,
   ink: c.ink, accent: c.accent, muted: c.grey,
   cover: (
