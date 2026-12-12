@@ -279,10 +279,20 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
 
 def print_page(browser, html_path, raw):
     """Print the HTML page to raw (PDF); return an error message, or '' when all is well."""
-    pg = browser.new_page()
+    for attempt in (1, 2):
+        pg = browser.new_page()
+        logs = []
+        pg.on("console", lambda m: logs.append(f"{m.type}: {m.text}"))
+        pg.on("pageerror", lambda e: logs.append(f"pageerror: {e}"))
+        try:
+            pg.goto(html_path.as_uri(), wait_until="networkidle")
+            pg.wait_for_function("window.ready === true", timeout=60000)
+            break
+        except Exception as e:  # a shared CI runner (Windows, 2026-12-12) once never finished the layout
+            pg.close()
+            if attempt == 2:
+                return f"FAILED: the page never finished its layout ({type(e).__name__}); console: {logs[-5:]}"
     try:
-        pg.goto(html_path.as_uri(), wait_until="networkidle")
-        pg.wait_for_function("window.ready === true", timeout=90000)  # slow shared CI runners (Windows, 2026-12-12)
         err, broken, images = pg.evaluate("window.err"), pg.evaluate("window.broken"), pg.evaluate("window.images")
         if err or broken or images:
             return f"FAILED: {err} formula(s) in error; internal links without target: {broken}; missing images: {images}"
