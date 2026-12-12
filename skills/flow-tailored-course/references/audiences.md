@@ -49,8 +49,8 @@ lower new cards.
 - About one exercise in three stays neutral.
 - Invented figures announce themselves ("Imagine...") and stay plausible.
 - No real person in an invented figure. A public figure may appear only in a sourced quote.
-- Adults: use situations from their job (a project change request, an aircraft maintenance
-  record, a bounded context in a code base); keep any real company or colleague out.
+- Adults: use situations from their life or work (a phone call in the target language, a
+  first-aid scene, a bounded context in a code base); keep any real company or colleague out.
 
 ## 5. Images
 
@@ -63,8 +63,8 @@ lower new cards.
 ## 6. Thesaurus
 
 Columns: key word, meaning, synonyms, false friends, see (internal link). For adults, add
-the English term when the framework is written in English (cloud certifications, DDD books), and
-mark false friends between jargon and everyday use ("scope", "baseline", "aggregate",
+the English term when the framework is written in English (a cloud exam guide, DDD books),
+and mark false friends between jargon and everyday use ("instance", "region", "aggregate",
 "domain").
 
 ## 7. The companion
@@ -80,6 +80,9 @@ The companion box (`> [!companion]`) appears in section 0, and may reappear befo
 
 | Framework | Source that rules | What may be quoted |
 |---|---|---|
+| Language certificate (e.g. CEFR B2) | the Council of Europe descriptors (CEFR, companion volume) and the handbook of the exam body | reformulate and cite; exam format from the body's official handbook (verify current version) |
+| First-aid certificate, driving theory test | the official syllabus or code published by the issuing body | public texts can be quoted word for word, with their reference and date; training manuals are protected: reformulate |
+| Cloud certification | the exam guide of the vendor and its official documentation | reformulate and cite by section; exam format from the official exam guide (verify current version) |
 | Software design (e.g. domain-driven design) | the founding book (E. Evans, *Domain-Driven Design*, 2003) and later reference works | reformulate, cite chapter; short quotes only, attributed |
 
 The self-assessment stays the same (four Anki ratings). Quiz and mock exam questions follow

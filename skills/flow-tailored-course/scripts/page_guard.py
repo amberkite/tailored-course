@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Output check for the HTML pages of the skill: self-contained and deterministic.
 
-Self-contained helper (standard library only), imported by build_practice_html.py and
-build_simulation_html.py. A page built by the skill runs without AI, without a key and without
-network at run time (the pinned KaTeX from the CDN with an integrity hash stays allowed, or its
-offline copy), and the same JSON always gives the same page, byte for byte.
+Self-contained helper (standard library and cdn_assets.py), imported by build_practice_html.py,
+build_simulation_html.py and build_layout_explorer.py. A page built by the skill runs without AI,
+without a key and without network at run time (the pinned libraries from the CDN with an integrity
+hash stay allowed: KaTeX, marked, Paged.js; or their offline copies), and the same input always
+gives the same page, byte for byte.
 
 `problems(code)` reads the page's own code (template and script, the JSON data and the pinned
 libraries left out, so a course about AI may still name an AI service in its text) and returns
@@ -13,15 +14,40 @@ one line per forbidden construct:
     network      fetch(, XMLHttpRequest, WebSocket, sendBeacon, EventSource, dynamic import(
     AI services  anthropic, openai, claude.complete, window.claude
 
+The pinned libraries are not the page's own code: `strip_pinned(html)` removes every inline
+<script> whose text is, byte for byte, one of the libraries pinned in cdn_assets.py (its sha384
+equals the pinned hash). This is how a page built with --offline-assets passes: Paged.js (layout
+explorer) holds Math.random (identifiers of its own elements, no effect on the layout) and an
+XMLHttpRequest for stylesheets given by address, which the explorer never uses (it passes the
+stylesheet text). A copy that differs by one byte is not removed, so it is checked like the rest.
+
 Usage:
     python3 page_guard.py --autotest
-    python3 page_guard.py <page.html>     check a whole page (data included)
+    python3 page_guard.py <page.html>     check a whole page (data included, pinned libraries left out)
 
 Exit codes: 0 clean, 1 forbidden construct found or failed autotest, 2 usage error.
 """
 import pathlib
 import re
 import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import cdn_assets  # noqa: E402  (the pinned hashes)
+
+SCRIPT = re.compile(r"(<script\b[^>]*>)(.*?)(</script\s*>)", re.S | re.I)
+
+
+def strip_pinned(html):
+    """The page without the inline copies of the pinned libraries (see the module docstring)."""
+    pinned = {h for _, h, _ in cdn_assets.LIBS.values()}
+
+    def drop(m):
+        text = m.group(2).replace("<\\/script", "</script")
+        if text and cdn_assets.sri(text.encode("utf-8")) in pinned:
+            return m.group(1) + m.group(3)
+        return m.group(0)
+    return SCRIPT.sub(drop, html)
 
 FORBIDDEN = (
     ("Math.random", re.compile(r"\bMath\s*\.\s*random\b")),
@@ -58,6 +84,18 @@ def autotest():
                 "claude.complete": "claude.complete(p)", "window.claude": "window.claude.x"}[name]
         if not problems(trap):
             bad.append(f"trap not caught: {name}")
+    # a pinned library is left out; one byte changed and it is checked again
+    lib = "var u = Math.random(); new XMLHttpRequest();"
+    cdn_assets.LIBS["_test.js"] = ("x", cdn_assets.sri(lib.encode("utf-8")), "x.js")
+    try:
+        if problems(strip_pinned(f"<p>a</p><script>{lib}</script><script>ok()</script>")):
+            bad.append("an inline pinned library was not left out")
+        if not problems(strip_pinned(f"<script>{lib} </script>")):
+            bad.append("an altered copy of a pinned library was left out")
+        if not problems(strip_pinned(f'<script type="text/plain">{lib}</script><script>fetch("/x")</script>')):
+            bad.append("the page's own code was left out with the library")
+    finally:
+        del cdn_assets.LIBS["_test.js"]
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
@@ -74,7 +112,7 @@ def main():
     if len(args) != 1 or args[0].startswith("-"):
         print(__doc__)
         return 2
-    found = problems(pathlib.Path(args[0]).read_text(encoding="utf-8"))
+    found = problems(strip_pinned(pathlib.Path(args[0]).read_text(encoding="utf-8")))
     for line in found:
         print(line)
     return 1 if found else 0

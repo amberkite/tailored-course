@@ -3,6 +3,7 @@ title: Additionner des fractions - interro blanche, corrigé
 subtitle: Solutions, barème et erreurs fréquentes
 footer: Additionner des fractions · interro blanche, corrigé
 lang: fr
+skin: clean
 ---
 # Corrigé et barème
 *Corriger ensemble : chaque point se gagne par une étape juste*

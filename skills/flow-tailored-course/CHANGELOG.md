@@ -1,5 +1,63 @@
 # Changelog
 
+## 0.4.0 - 2026-12-12
+**Default skin: basic.** With no `skin:` and no profile, a course renders in `basic` (it was `clean`); the
+intake recommends `basic` when the learner has no particular need. `clean` stays the look the HTML pages
+are written in (`skins.HTML_BASE`: no override, byte for byte as before); a practice, Explore or video page
+built without a skin now takes `basic`. The `fractions-fr` and `ddd-en` examples write `skin: clean` in their
+headers and JSON and keep their rendering: course 27 and 38 pages, every HTML page identical byte for byte.
+
+**Layout: four settings, five profiles, a recommendation (Goldilocks, not a cockpit).**
+- New `scripts/layout.py`. Four settings, orthogonal to the skin: `support` (`paper` A4, default;
+  `tablet`, a 180 x 240 mm 4:3 portrait screen page, margins 10/10/15 mm, links and contents unchanged),
+  `size` (12, default; 13; 14 pt: the skin's point sizes are scaled, headings and notes follow), `density`
+  (`airy`, `standard` default, `compact`: line height 1.5 / 1.4 / 1.3 and the space between blocks; in compact
+  the sections follow each other, except the cover and contents, the cheat sheet (and the section after it)
+  and an answer key, which keep their page break) and `writing` (`small`, `normal` default, `large`: answer
+  zones x 0.75 / 1 / 1.5, ruled every 7 / 7.8 / 9.6 mm, a whole number of lines).
+- Margins are not a setting: the text column is 62 characters x a per-skin token (`--layout-char`, measured)
+  x the size, capped by the page; the table overhang follows. The renderer's autotest renders every skin x
+  support x size x density (72 renders, one browser) and checks 45 to 70 characters per line in each, compact
+  shorter than airy, the tablet page (180 x 240 mm, cover within 12 mm of the edge, no print margin).
+- Five profiles set everything, skin included: `struggling-child` (lisible, paper, 14, airy, large), `pupil`
+  (basic, paper, 13, standard, normal), `adult-paper` (encre, paper, 12, compact, normal), `adult-tablet`
+  (clean, tablet, 12, standard, small), `quick-review` (basic, paper, 12, compact, small).
+- Choice: header keys `profile:`, `support:`, `size:`, `density:`, `writing:` and the same options of
+  `render_pdf.py`; priority, axis by axis: option > header > profile > default. A setting nothing sets keeps
+  the skin's own value, so a course without layout keys renders as in 0.3.0. An invalid value stops with exit
+  2 and the admitted values.
+- `recommend(learner)` (age, struggling, dyslexia or low vision, reading on paper or tablet, black-and-white
+  print, quick review) returns a profile, adjusted settings and one reason per setting, sourced in
+  `references/print.md` (new §5: the settings, their rule and level of evidence; support and writing are
+  marked as design choices with no study cited). CLI: `layout.py --recommend "age=13" --lang fr`.
+  Labels and reasons in `templates/fr.json` and `en.json` (key `layout`).
+- Intake F4 becomes "the layout": the recommended profile with its reasons, then any setting changed;
+  recap and defaults updated (`references/intake.md`). SKILL.md, `references/presentation.md` §6,
+  README.md and README.fr.md updated.
+- The renderer: `render()` takes the layout options and an optional browser to reuse; markers of several
+  sections on one page are all removed; the footer sits 10 mm from the side on the tablet page.
+
+**Layout explorer.**
+- New `scripts/build_layout_explorer.py <course.md> <out.html> [--learner ...] [--offline-assets <folder>]`:
+  a live preview, no PDF rendered and no browser at build time (one second). One HTML page holds the course
+  as `render_pdf.py` builds it (its `page_html`: boxes, zones, question blocks, cheat sheet, KaTeX, figures
+  embedded), the four skins and, for the 216 combinations, the lines `layout.rules()` adds; in the browser,
+  each change of profile, skin or setting rebuilds the very stylesheet of `render_pdf.py` (checked byte for
+  byte by the autotest) and paginates the course again with Paged.js (MIT, pinned 0.4.3 with an integrity
+  hash in `cdn_assets.py`, or embedded offline), debounced 300 ms, with an indicator. Shown: every page as a
+  clickable thumbnail, the chosen page enlarged, "N pages (+k compared with standard)" (standard computed
+  once at loading), the advice of each setting with its source, the recommended combination starred, the
+  header lines to copy. Keyboard: arrows inside each group. Deterministic and checked by `page_guard.py`.
+  The count is an estimate: the autotest compares it with `render_pdf.py` on four combinations of the
+  fictional course (gap allowed 1 page, or 10 % on a long course; measured 0); on an 80-page course the gap
+  measured 0 to 5 pages (`examples/layout/README.md`). `page_guard.strip_pinned()` leaves out the inline
+  copies of the pinned libraries; `layout.stylesheet()` is split into `layout.rules()` (same output).
+- `examples/skins/` becomes `examples/layout/` (the skins showcase is kept) with `Layout_explorer.html`
+  for a fictional 13-year-old learner; `build_showcase.py` rebuilds it. SKILL.md step 8 offers the
+  explorer before printing a long course.
+
+**Examples of adult training made generic.**
+
 ## 0.3.0 - 2026-12-12
 **Skins: the user chooses the look of the course.**
 - Four skins, one stylesheet each in `skins/<name>.css` (tokens as CSS variables, then the rules), loaded by the new
@@ -95,7 +153,7 @@ Changes after an independent review before publication.
   no school-year wording that points to a country. The duplicate `examples/practice-fractions-fr.json` is removed.
 - One Explore file per course: `<YYMMDD>_<Subject>_Explore.html`, from `Components/simulation.json`, with one or
   several simulations. NotebookLM wording aligned with the script (notions, answer key, thesaurus by default).
-- New `templates/mock-exam-skeleton.en.md`. Frontmatter: `sympy` added to `requires`, the vault-specific `io` field and
+- New `templates/mock-exam-skeleton.en.md`. Frontmatter: `sympy` added to `requires`, the host-specific `io` field and
   the contributors' name replaced, description shortened (929 characters), "Anki deck alone" exclusion kept.
 - Self-contained line added to the header of `render_pdf.py`, `build_deck.py` and `svg_kit.py`. SKILL.md: fallbacks when
   there are no subagents (step 4), no web search (step 1), and how to make the contact sheet (step 8).

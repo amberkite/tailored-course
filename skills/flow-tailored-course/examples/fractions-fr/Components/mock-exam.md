@@ -3,6 +3,7 @@ title: Additionner des fractions - interro blanche
 subtitle: Même dénominateur, dénominateurs différents, vérification d'un résultat
 footer: Additionner des fractions · interro blanche
 lang: fr
+skin: clean
 ---
 # Consignes
 *Se mettre en conditions d'examen : une fois, chronométré, sans le cours*

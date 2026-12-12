@@ -40,7 +40,7 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 - Katzir, T., Hershko, S. & Halamish, V. (2013). Study of print size in 2nd and 5th graders, *PLoS ONE*. Exact title and whether the reading was on screen or paper not confirmed. **B**
 - British Dyslexia Association, Dyslexia Style Guide: 12-14 pt. The guide page could not be read (404); figures from secondary sources. **C**
 
-**For the generator:** `clean` and `encre` at 10.5-12 pt are for adults and confident readers; the `lisible` skin sets 13-14 pt.
+**For the generator:** the `size` setting offers 12, 13 and 14 pt and nothing larger (§5); `basic`, `clean` and `encre` are drawn at 12 pt, the `lisible` skin at 13 pt.
 
 ## 4. 45-70 characters per line, line spacing 1.3-1.5, left-aligned
 
@@ -53,7 +53,25 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 - British Dyslexia Association, Dyslexia Style Guide (via secondary sources): line spacing at least 1.5, left-aligned, not justified. **C**
 - Rello, L., Pielot, M. & Marcos, M.-C. (2016). Make it big! The effect of font size and line spacing on online readability. *CHI 2016*, 3637-3648. Line spacing matters little except at extremes; screen study. **B**
 
-**For the generator:** A4 single column at 12 pt runs past 70 characters: use wider margins or a narrower text column; check the measure in each skin.
+**For the generator:** A4 single column at 12 pt runs past 70 characters: use wider margins or a narrower text column; check the measure in each skin. Since 0.4.0 the column is computed from the size and the support (§5), and the renderer's autotest measures it in every skin, support, size and density.
+
+## 5. The layout settings: Goldilocks, not a cockpit
+
+**Do:** offer four settings, three steps at most each, and a recommended profile with one reason per
+setting; never a free slider. Larger is not better past the critical print size (§3), and every step up
+adds pages. Show the user the effect (every page and the page count, paginated live in the browser; an
+estimate, the PDF is the reference) before printing a long course: `scripts/build_layout_explorer.py`.
+
+| Setting | Steps | Rule it applies | Evidence |
+|---|---|---|---|
+| `size` | 12 / 13 / 14 pt | §3: 12 pt minimum, 13-14 for young, struggling, dyslexic or low-vision readers, no larger | **B** (Legge and Bigelow 2011), **C** (BDA) |
+| `density` | line height 1.5 / 1.4 / 1.3 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact also lets sections follow each other | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016) |
+| `support` | A4 paper / tablet page 180 x 240 mm | the measure of §4 holds on both: the column is computed from size and support | design choice of the skill, no study cited |
+| `writing` | zones x 0.75 / 1 / 1.5 | larger zones and ruling for a child's handwriting, smaller for an adult who writes little | design choice of the skill, no study cited |
+
+Margins are not a setting: they follow from the measure (45 to 70 characters, aiming at 62).
+`scripts/layout.py` holds the profiles, the priority of the settings and `recommend()`; its reasons,
+in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
 
 ## Not retained
 

@@ -7,7 +7,8 @@ description: >-
   interests, guided practice, answer key, thesaurus, guided cheat sheet), an
   Anki deck and a mock exam; options: NotebookLM, HTML practice, simulations,
   video. For a struggling child or teenager, or an adult in professional
-  training (a language certificate, a first-aid certificate, a cloud certification, domain-driven design). Trigger on "make a course for my child", "help my kid
+  training (a language certificate, a first-aid certificate, a cloud certification,
+  domain-driven design). Trigger on "make a course for my child", "help my kid
   catch up in maths", "tailored course", "revision course for my exam",
   "training course for my certification", "cours sur mesure", "refais ce cours pour mon
   enfant", "cours de rattrapage", "préparer une interro", "un cours pour
@@ -18,7 +19,7 @@ scope: transverse
 lang: [en, fr]
 status: draft
 public: true
-version: '0.3.0'
+version: '0.4.0'
 io:
   consumes: [document-source]
   produces: [pdf-imprimable, deck-anki, html-autonome]
@@ -39,8 +40,8 @@ help that fades, measures their progress, and keeps it with spaced repetition.
 
 Two audiences, one engine:
 - a **child or teenager** who struggles at school, with a parent or tutor as companion;
-- an **adult** in professional training (a language or first-aid certificate, a cloud
-  certification, software design), with a manager or mentor as companion.
+- an **adult** in training (a language certificate such as CEFR B2, a first-aid certificate,
+  the driving theory test, a cloud certification, software design), with a mentor as companion.
 
 Throughout, the person who learns is **the learner**; the person who helps is **the
 companion** (parent, tutor, manager, mentor).
@@ -64,12 +65,25 @@ The user picks the outputs in the intake (block F). Recommend the minimum: cours
 
 **Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4) and written
 `skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
-`clean` (default; calm, one accent colour), `basic` (the first prototype's look), `lisible` (children,
-struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5, emphasis in bold
-only) and `encre` (black-and-white laser print, adults in training: rules and symbols, no colour fill).
+`basic` (default, no particular need: blue titles, tinted boxes), `clean` (calm, one accent colour, made for
+the screen), `lisible` (children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet,
+line height 1.5, emphasis in bold only) and `encre` (black-and-white laser print, adults in training: rules
+and symbols, no colour fill).
 Every skin keeps every feature (zones, typed boxes, pagination per section, cheat sheet, questions kept on
 one page, cover, contents) and a text column of 45 to 70 characters per line (`references/print.md` §4).
-The practice, Explore and video pages take the skin's font and colours. Showcase: `examples/skins/`.
+The practice, Explore and video pages take the skin's font and colours. Showcase: `examples/layout/`.
+
+**Layout (how much fits on a page).** Four settings, orthogonal to the skin, three steps at most each
+(Goldilocks: a recommendation and a few steps, never a cockpit; `references/print.md` §5):
+`support` (`paper` A4, default; `tablet`, a 180 x 240 mm screen page with thin margins), `size` (12, default;
+13; 14 pt, headings follow), `density` (`airy`, `standard` default, `compact`: line height 1.5 / 1.4 / 1.3; in
+compact the sections follow each other, except cover, cheat sheet and answer key) and `writing` (`small`,
+`normal` default, `large`: answer zones x 0.75 / 1 / 1.5). Margins follow from the measure, never set.
+Five profiles set everything, skin included: `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`,
+`quick-review` (`scripts/layout.py --list`). Header keys `profile:`, `support:`, `size:`, `density:`,
+`writing:`, or the same options at render time; priority: option > header > profile > default; an unset
+setting keeps the skin's own value. `layout.py --recommend` proposes a profile with one sourced reason per
+setting (intake F4).
 
 **HTML pages are self-contained and deterministic.** Practice, Explore and video pages run without AI,
 without a key and without network at run time (only the pinned KaTeX from the CDN with its integrity hash,
@@ -79,7 +93,7 @@ builders refuse a page that breaks this (`scripts/page_guard.py`).
 
 **Where the code runs.** Everything is rendered on your machine, in Chrome driven by Playwright: the course
 and the learner header are read from local files and are never uploaded. The pages load KaTeX and marked
-from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
+(and Paged.js for the layout explorer) from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
 an altered script is refused by the browser. One version of each library serves every script
 (`scripts/cdn_assets.py`). To avoid the CDN altogether, download the files once and pass
 `--offline-assets <folder>` (or set `FLOW_TAILORED_COURSE_ASSETS`): the libraries are checked against the same
@@ -120,9 +134,10 @@ when, D starting point, E who the learner is, F how), **at most 4 questions per 
 with options and a default. "I don't know" becomes a "to complete" field; never guess. In
 block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
 one-page recap of `references/intake.md` §4 and wait for an explicit yes. Question F4 sets the
-skin: propose the four with a recommendation from the audience (a struggling child, or the
-layout offer of D4 accepted: `lisible`; a black-and-white print: `encre`; otherwise `clean`),
-and show `examples/skins/Skins_showcase.pdf` if the user hesitates.
+layout: run `scripts/layout.py --recommend` on the answers already given and propose its profile with
+one reason per setting (a struggling child: `struggling-child`; a black-and-white print: `encre`; a
+tablet: `adult-tablet`; no particular need: `basic`, 12 pt, standard); the user keeps it or changes a
+setting. Show `examples/layout/Skins_showcase.pdf` if the user hesitates on the skin.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
   deadline, known gaps, profile, conditions and the chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
@@ -133,8 +148,8 @@ and show `examples/skins/Skins_showcase.pdf` if the user hesitates.
   if the user gave a failed test or a draft, each real error with its page.
 - **Only the course name**: search the web for the **official programme** or reference
   framework that matches the intake: country, school system and track, year (school), or
-  body, framework and edition (professional: the certifying body's exam outline, the official syllabus of a
-  language or first-aid certificate, the founding book of a method). Cite
+  body, framework and edition (adult: the exam outline of the certifying body, the official
+  syllabus of a language or first-aid certificate, the founding book of a method). Cite
   the source with its URL and date of consultation. Prefer the issuing body over a
   secondary site. **No web search available?** Ask the user for the programme, the table of
   contents or the exam outline, and mark the notion list "from the user's document, not
@@ -249,12 +264,28 @@ numbers. Verify the answers like step 4.
 
 ### 8. Render
 ```bash
-# the skin comes from `skin:` in each header, or add --skin <name> to every command below
+# skin and layout come from each header (`skin:`, `profile:`, `size:`...), or add the same options
+# (--skin, --profile, --support, --size, --density, --writing) to every command below
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/course.md "<YYMMDD>_<Subject>_Course.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Subject>_MockExam.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
 python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
 ```
+**Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
+offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
+live in the browser with Paged.js at each change of profile, skin or setting: every page as a thumbnail,
+the chosen page enlarged, "N pages (+k compared with standard)", the advice of each setting and the
+recommended combination starred. Give the user the path; the line it shows under "Write in the course
+header" goes into `course.md`, then render again. The page count is an estimate (measured on 2026-12-12: no gap
+on the 5 to 7-page example, 0 to 5 pages, at most 4.2 %, on an 80-page course); the PDF is the reference.
+```bash
+python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html" \
+    --learner "age=<A2>,struggling=<yes|no>,reading=<paper|tablet>,bw=<yes|no>"
+```
+It needs the network for the pinned libraries (CDN with integrity hashes), or `--offline-assets <folder>`.
+Example: `examples/layout/Layout_explorer.html`. It is a working file, not part of the delivery: delete it
+once the layout is chosen.
+
 Options, only if chosen in block F (`references/optional-outputs.md`):
 ```bash
 python3 "$SKILL_DIR/scripts/export_notebooklm.py" Components/course.md notebooklm/ --redact "<first name>,<nickname>"
@@ -325,7 +356,7 @@ profile data in any export.
 | `references/audiences.md` | steps 2 to 4 |
 | `references/principles.md` | step 3, and section 0 of the course |
 | `references/presentation.md` | steps 3, 5, 8 (skins: §6) |
-| `references/print.md` | steps 3, 5, 8: four evidence-based rules for paper (labels in figures, faded examples, type size, line length) |
+| `references/print.md` | steps 0 (F4), 3, 5, 8: evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
 | `references/course-structure.md` | steps 3, 4 |
 | `references/anki-guide.md` | steps 4 (section 6), 6 |
 | `references/mock-exam.md` | step 7 |

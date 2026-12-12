@@ -1,34 +1,136 @@
 {
-  "render": {
-    "contents": "Sommaire",
-    "section": "Section",
-    "page": "page",
-    "back_to_contents": "Retour au sommaire",
-    "ratings": {
-      "again": "À revoir",
-      "hard": "Difficile",
-      "good": "Correct",
-      "easy": "Facile"
-    },
-    "callouts": {
-      "tip": "Conseil",
-      "question": "Question",
-      "info": "Pour aller plus loin",
-      "warning": "Attention",
-      "danger": "Piège",
-      "abstract": "À retenir",
-      "example": "Exemple",
-      "quote": "Citation",
-      "feynman": "Explique-le avec tes mots",
-      "companion": "Pour la personne qui accompagne"
-    }
+ "render": {
+  "contents": "Sommaire",
+  "section": "Section",
+  "page": "page",
+  "back_to_contents": "Retour au sommaire",
+  "ratings": {
+   "again": "À revoir",
+   "hard": "Difficile",
+   "good": "Correct",
+   "easy": "Facile"
   },
-  "skins": {
-    "question": "Quel habillage (skin) pour le cours ?",
-    "clean": "clean (par défaut) : sobre et aéré, une seule couleur d'accent ; écran ou impression couleur",
-    "basic": "basic : l'aspect du premier prototype, titres bleus, encadrés teintés avec une barre de couleur",
-    "lisible": "lisible : enfant, lecteur en difficulté ou dyslexique ; police Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5",
-    "encre": "encre : impression noir et blanc sur laser, adulte en formation ; filets et pictogrammes, aucun aplat de couleur",
-    "recommend": "Recommandé pour ce public : {skin}"
+  "callouts": {
+   "tip": "Conseil",
+   "question": "Question",
+   "info": "Pour aller plus loin",
+   "warning": "Attention",
+   "danger": "Piège",
+   "abstract": "À retenir",
+   "example": "Exemple",
+   "quote": "Citation",
+   "feynman": "Explique-le avec tes mots",
+   "companion": "Pour la personne qui accompagne"
   }
+ },
+ "skins": {
+  "question": "Quel habillage (skin) pour le cours ?",
+  "clean": "clean : sobre et aéré, une seule couleur d'accent ; écran ou impression couleur",
+  "basic": "basic (par défaut) : titres bleus, encadrés teintés avec une barre de couleur, l'aspect du premier prototype",
+  "lisible": "lisible : enfant, lecteur en difficulté ou dyslexique ; police Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5",
+  "encre": "encre : impression noir et blanc sur laser, adulte en formation ; filets et pictogrammes, aucun aplat de couleur",
+  "recommend": "Recommandé pour ce public : {skin}"
+ },
+ "layout": {
+  "title": "Mise en page",
+  "question": "Quelle mise en page pour le cours ? Je propose un profil, que vous pouvez ajuster réglage par réglage.",
+  "recommend": "Recommandé pour cet apprenant : {profile}",
+  "goldilocks": "Ni trop, ni trop peu : quatre réglages, chacun à trois crans au plus. Plus grand n'est pas plus lisible au-delà d'un seuil, et chaque cran ajoute des pages.",
+  "profiles": {
+   "struggling-child": "Enfant en difficulté : lisible, 14 pt, aéré, grandes zones d'écriture",
+   "pupil": "Élève : basic, 13 pt, standard",
+   "adult-paper": "Adulte, papier : encre (noir et blanc), 12 pt, compact",
+   "adult-tablet": "Adulte, tablette : clean, page écran, 12 pt, petites zones",
+   "quick-review": "Révision rapide : basic, 12 pt, compact, petites zones"
+  },
+  "axes": {
+   "support": "Support",
+   "size": "Taille du texte",
+   "density": "Densité",
+   "writing": "Zones d'écriture"
+  },
+  "values": {
+   "support": {
+    "paper": "Papier A4",
+    "tablet": "Tablette"
+   },
+   "size": {
+    "12": "12 pt",
+    "13": "13 pt",
+    "14": "14 pt"
+   },
+   "density": {
+    "airy": "Aérée",
+    "standard": "Standard",
+    "compact": "Compacte"
+   },
+   "writing": {
+    "small": "Petites",
+    "normal": "Normales",
+    "large": "Grandes"
+   }
+  },
+  "describe": {
+   "support": {
+    "paper": "A4 imprimé, marges d'impression.",
+    "tablet": "Page écran 4:3 de 180 x 240 mm, marges minces, liens et sommaire inchangés."
+   },
+   "size": {
+    "12": "Le minimum pour le texte courant.",
+    "13": "Un cran de confort pour un jeune lecteur.",
+    "14": "Le maximum utile : au-delà, on ajoute des pages sans lire mieux."
+   },
+   "density": {
+    "airy": "Interligne 1,5, de l'espace entre les blocs.",
+    "standard": "Interligne 1,4.",
+    "compact": "Interligne 1,3 ; les sections s'enchaînent sans saut de page (sauf couverture, aide-mémoire, corrigé)."
+   },
+   "writing": {
+    "small": "Zones 0,75 fois moins hautes, lignes serrées : on écrit peu, ou sur un autre support.",
+    "normal": "Zones à la hauteur prévue par le cours.",
+    "large": "Zones 1,5 fois plus hautes, lignes plus espacées pour une écriture d'enfant."
+   }
+  },
+  "reasons": {
+   "skin_basic": "basic : l'habillage par défaut, sans besoin particulier.",
+   "skin_clean": "clean : sobre, une seule couleur d'accent, fait pour l'écran.",
+   "skin_lisible": "lisible : police lisible, fond crème, gras seul pour l'emphase, d'après le guide de la British Dyslexia Association (references/print.md §3 et §4).",
+   "skin_encre": "encre : aucune information portée par la seule couleur, pour une impression laser noir et blanc.",
+   "support_paper": "Papier : le cours se lit et s'annote imprimé.",
+   "support_tablet": "Tablette : une page à la taille de l'écran évite de zoomer ; choix de conception du skill, sans étude citée.",
+   "size_12": "12 pt : le minimum pour le texte courant ; au-delà du seuil critique, agrandir n'accélère plus la lecture (Legge et Bigelow 2011, references/print.md §3).",
+   "size_13": "13 pt : un cran de confort pour un jeune lecteur, dans la fourchette 12-14 pt du guide BDA (references/print.md §3).",
+   "size_14": "14 pt : pour un lecteur en difficulté, dyslexique ou malvoyant ; pas plus, car plus grand n'aide plus (Legge et Bigelow 2011 ; BDA ; references/print.md §3).",
+   "density_airy": "Aérée : interligne 1,5, celui que le guide BDA demande pour les lecteurs dyslexiques (references/print.md §4).",
+   "density_standard": "Standard : interligne 1,4, au milieu de la fourchette 1,3-1,5 (references/print.md §4).",
+   "density_compact": "Compacte : interligne 1,3, le bas de la fourchette, pour un lecteur à l'aise ; moins de pages (references/print.md §4).",
+   "writing_small": "Petites zones : un adulte écrit petit, ou répond ailleurs ; choix de conception, sans étude citée.",
+   "writing_normal": "Zones normales : la hauteur que le cours a prévue pour chaque réponse.",
+   "writing_large": "Grandes zones : un enfant écrit plus grand ; choix de conception, sans étude citée."
+  },
+  "explorer": {
+   "heading": "Explorateur de mise en page",
+   "intro": "Le même cours, mis en pages dans cette page à chaque changement. Choisissez un profil, puis ajustez. Le nombre de pages est une estimation : le PDF rendu par la skill fait foi.",
+   "profiles": "Profils",
+   "skin": "Habillage",
+   "advice": "Conseil :",
+   "pages": "{n} pages",
+   "delta": "{k} par rapport au standard",
+   "same": "autant que le standard",
+   "standard": "standard",
+   "standard_is": "Standard : {skin}, A4, 12 pt, standard, zones normales ({n} pages).",
+   "recommended": "recommandé",
+   "computing": "Mise en pages...",
+   "computed": "Mis en pages en {s} s.",
+   "failed": "La mise en pages a échoué : {e}",
+   "loading": "Préparation du cours...",
+   "all_pages": "Toutes les pages",
+   "page": "Page {i} sur {n}",
+   "previous": "Page précédente",
+   "next": "Page suivante",
+   "copy": "Copier",
+   "copied": "Copié",
+   "command": "Mettre dans l'en-tête du cours :"
+  }
+ }
 }

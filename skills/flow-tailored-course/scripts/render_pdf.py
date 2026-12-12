@@ -2,16 +2,25 @@
 """Render a course written in Markdown to an A4 PDF, one pagination per section.
 
 Self-contained script: standard library, Playwright and PyMuPDF only, plus `cdn_assets.py`
-(KaTeX and marked, pinned) and `skins.py` (the stylesheets of ../skins/) from the same skill.
+(KaTeX and marked, pinned), `skins.py` (the stylesheets of ../skins/) and `layout.py` (support, size,
+density, writing, profiles) from the same skill.
 It imports nothing from any other skill or project.
 
 Usage:
-    python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--offline-assets <folder>]
+    python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
+        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact]
+        [--writing small|normal|large] [--offline-assets <folder>]
     python3 render_pdf.py --autotest
 
---skin <name> picks the look: clean (default), basic, lisible, encre (one file per skin in
+--skin <name> picks the look: basic (default), clean, lisible, encre (one file per skin in
 ../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
 skin is a usage error (exit 2) that lists the available skins.
+
+--profile and the four settings set the layout (see layout.py): struggling-child, pupil,
+adult-paper, adult-tablet, quick-review set everything, skin included. Priority, axis by axis:
+option > header key > profile > default; an axis nothing sets keeps the skin's own value, so a
+course without any layout key renders as before. An invalid value is a usage error (exit 2) that
+lists the admitted values.
 
 --offline-assets <folder> (or the environment variable FLOW_TAILORED_COURSE_ASSETS) loads local
 copies of KaTeX and marked instead of the CDN; see cdn_assets.py for the folder and its checks.
@@ -21,7 +30,8 @@ embedded: they never need the network.
 Source format:
     A header of `key: value` lines up to the first `---` line, then one section per `# ` title.
     Header keys: title, subtitle, kicker, for, footer, hero, lang (fr|en, default en),
-    cheat (index of the section laid out in two columns), skin (see --skin).
+    cheat (index of the section laid out in two columns), skin (see --skin), profile, support,
+    size, density, writing (see --profile).
     The first italic line of a section is its function (shown under the title).
 
 Markers:
@@ -60,11 +70,13 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cdn_assets  # noqa: E402  (pinned KaTeX and marked, integrity hashes, offline copies)
+import layout  # noqa: E402  (support, size, density, writing, profiles)
 import skins  # noqa: E402  (the stylesheets of ../skins/, footer colours, embedded fonts)
 
 TEMPLATES = HERE.parent / "templates"
 
-# The look of the page lives in ../skins/<name>.css (see skins.py); `clean` is the default.
+# The look of the page lives in ../skins/<name>.css (see skins.py); `basic` is the default.
+# How much fits on a page (support, size, density, writing) lives in layout.py.
 
 CALLOUT_ALIASES = {"parent": "companion"}
 
@@ -112,7 +124,7 @@ def list_spacing(lines):
     return out
 
 
-def prepare(md, base, labels):
+def prepare(md, base, labels, lay=None):
     """Turn the course markers into HTML; protect the maths from marked."""
     maths = []
 
@@ -133,7 +145,7 @@ def prepare(md, base, labels):
             body.append(re.sub(r"^ ", "", lines[i][1:])); i += 1
         out += [f'<div class="callout {kind}"><div class="ct">{title}</div>', "", *body, "", "</div>", ""]
     md = "\n".join(list_spacing(out))
-    md = re.sub(r"<!-- zone: (\d+) -->", lambda m: f'\n\n<div class="zone" style="height:{int(m.group(1)) * 7.8}mm"></div>\n\n', md)
+    md = re.sub(r"<!-- zone: (\d+) -->", lambda m: f'\n\n<div class="zone" style="height:{layout.zone_mm(m.group(1), lay)}mm"></div>\n\n', md)
     md = re.sub(r"_{4,}", '<span class="blank"></span>', md)
     r = labels["ratings"]
     chips = (f'<span class="ratings"><span class="chip r">☐ {r["again"]}</span><span class="chip o">☐ {r["hard"]}</span>'
@@ -147,7 +159,13 @@ def prepare(md, base, labels):
     return md, maths
 
 
-def page_html(meta, sections, base, labels, skin=None):
+BREAK_KEPT = re.compile(r"corrig|answer key|answers|solutions", re.I)
+
+
+def page_html(meta, sections, base, labels, skin=None, lay=None):
+    """The HTML page of the course. lay: a layout from layout.resolve() (None: the skin alone)."""
+    if lay is None:
+        lay = layout.resolve({}, {"skin": skin} if skin else {})
     chunks, maths = [], []
     toc = "".join(f'<li><span class="n">{n}</span><a href="#s{n}">{t}</a><span class="f">{f}</span></li>'
                   for n, (t, f, _) in enumerate(sections))
@@ -157,22 +175,25 @@ def page_html(meta, sections, base, labels, skin=None):
              + (f'<div class="for">{meta["for"]}</div>' if meta.get("for") else "")
              + f'<div class="toc" id="toc"><div class="t">{labels["contents"]}</div><ol>{toc}</ol></div></div>')
     for n, (title, function, content) in enumerate(sections):
-        md, m = prepare(content, base, labels)
+        md, m = prepare(content, base, labels, lay)
         shift = len(maths)
         md = re.sub(r"@@M(\d+)@@", lambda x: f"@@M{int(x.group(1)) + shift}@@", md)
         maths += m
+        cheat = meta.get("cheat") == str(n)
+        # in compact density the sections follow each other; these keep their page break
+        brk = " brk brk-after" if cheat else (" brk" if BREAK_KEPT.search(title) else "")
         chunks.append({"n": n, "title": title, "function": function, "md": md,
-                       "cls": "cheat" if meta.get("cheat") == str(n) else ""})
+                       "cls": "cheat" if cheat else "", "brk": brk})
     data = json.dumps({"S": chunks, "M": maths, "label": labels["section"]}).replace("</", "<\\/")
     return f"""<!doctype html><html lang="{meta.get("lang", "en")}"><head><meta charset="utf-8"><title>{meta.get("title", "")}</title>
 {cdn_assets.katex_tags()}
 {cdn_assets.tag("marked.js")}
-<style>{skins.css(skin)}</style></head><body>{cover}<div id="c"></div>
+<style>{layout.stylesheet(lay)}</style></head><body>{cover}<div id="c"></div>
 <script>
 const D = {data}, S = D.S, M = D.M;
 window.err = 0;
 const k = h => h.replace(/@@M(\\d+)@@/g, (_, n) => {{ try {{ return katex.renderToString(M[n][0], {{displayMode: M[n][1], throwOnError: true}}); }} catch (e) {{ window.err++; return '<b style="color:red">' + M[n][0] + '</b>'; }} }});
-document.getElementById("c").innerHTML = S.map(s => `<section class="sec" id="s${{s.n}}"><div class="marker">@@SEC${{s.n}}@@</div><div class="num">${{D.label}} ${{s.n}}</div><h1>${{s.title}}</h1>` +
+document.getElementById("c").innerHTML = S.map(s => `<section class="sec${{s.brk}}" id="s${{s.n}}"><div class="marker">@@SEC${{s.n}}@@</div><div class="num">${{D.label}} ${{s.n}}</div><h1>${{s.title}}</h1>` +
   (s.function ? `<p class="function">${{s.function}}</p>` : "") + `<div class="${{s.cls}}">${{k(marked.parse(s.md))}}</div></section>`).join("");
 const slug = t => t.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 document.querySelectorAll("h2,h3").forEach(h => {{ if (!h.id) h.id = slug(h.textContent); }});
@@ -197,10 +218,13 @@ def launch_browser(p):
         return p.chromium.launch()
 
 
-def render(md_path, pdf_path, skin=None):
+def render(md_path, pdf_path, skin=None, options=None, browser=None):
     """Render md_path to pdf_path. Returns (exit code, info dict).
 
-    skin: name of a skin of ../skins/; None takes `skin:` from the header, else `clean`."""
+    skin: name of a skin of ../skins/; None takes `skin:` from the header, else the profile's, else
+    `basic`. options: the layout chosen on the command line (profile, support, size, density,
+    writing), which wins over the header. browser: a Playwright browser to reuse (one is launched
+    otherwise)."""
     md_path, pdf_path = pathlib.Path(md_path), pathlib.Path(pdf_path)
     if not md_path.is_file():
         print(f"error: source not found: {md_path}")
@@ -214,37 +238,55 @@ def render(md_path, pdf_path, skin=None):
         print("error: no section found (a section starts with a line `# Title`)")
         return 2, {}
     try:
-        skin = skins.resolve(skin or meta.get("skin"))
-    except skins.SkinError as e:
+        lay = layout.resolve(meta, dict(options or {}, skin=skin))
+    except (layout.LayoutError, skins.SkinError) as e:
         print(f"error: {e}")
         return 2, {}
+    skin = lay["skin"]
     labels = load_labels(meta.get("lang", "en"))
     tmp = pathlib.Path(tempfile.mkdtemp())
     try:
-        (tmp / "c.html").write_text(page_html(meta, sections, md_path.resolve().parent, labels, skin), encoding="utf-8")
+        (tmp / "c.html").write_text(page_html(meta, sections, md_path.resolve().parent, labels, skin, lay),
+                                    encoding="utf-8")
         raw = tmp / "raw.pdf"
-        from playwright.sync_api import sync_playwright
-        with sync_playwright() as p:
-            browser = launch_browser(p)
-            pg = browser.new_page()
-            pg.goto((tmp / "c.html").as_uri(), wait_until="networkidle")
-            pg.wait_for_function("window.ready === true", timeout=30000)
-            err, broken, images = pg.evaluate("window.err"), pg.evaluate("window.broken"), pg.evaluate("window.images")
-            if err or broken or images:
-                print(f"FAILED: {err} formula(s) in error; internal links without target: {broken}; missing images: {images}")
-                browser.close()
-                return 1, {}
-            pg.pdf(path=str(raw), format="A4", print_background=True, prefer_css_page_size=True, tagged=True, outline=True)
-            browser.close()
-        code, info = finish(raw, pdf_path, meta, sections, labels, skin)
+        if browser is not None:
+            problem = print_page(browser, tmp / "c.html", raw)
+        else:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                own = launch_browser(p)
+                try:
+                    problem = print_page(own, tmp / "c.html", raw)
+                finally:
+                    own.close()
+        if problem:
+            print(problem)
+            return 1, {}
+        code, info = finish(raw, pdf_path, meta, sections, labels, skin, lay)
         if code == 0:
             info["skin"] = skin
+            info["layout"] = dict(lay["settings"], profile=lay["profile"])
         return code, info
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def finish(raw, pdf_path, meta, sections, labels, skin=None):
+def print_page(browser, html_path, raw):
+    """Print the HTML page to raw (PDF); return an error message, or '' when all is well."""
+    pg = browser.new_page()
+    try:
+        pg.goto(html_path.as_uri(), wait_until="networkidle")
+        pg.wait_for_function("window.ready === true", timeout=30000)
+        err, broken, images = pg.evaluate("window.err"), pg.evaluate("window.broken"), pg.evaluate("window.images")
+        if err or broken or images:
+            return f"FAILED: {err} formula(s) in error; internal links without target: {broken}; missing images: {images}"
+        pg.pdf(path=str(raw), format="A4", print_background=True, prefer_css_page_size=True, tagged=True, outline=True)
+        return ""
+    finally:
+        pg.close()
+
+
+def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
     import fitz
     doc = fitz.open(raw)
     start = {}
@@ -265,7 +307,8 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None):
     for n, title, a, b in bounds:
         for j, i in enumerate(range(a, b)):
             page = doc[i]
-            for r in page.search_for(f"@@SEC{n}@@"):
+            # every marker of the page: in compact density several sections may start on one page
+            for r in (r for m in range(len(sections)) for r in page.search_for(f"@@SEC{m}@@")):
                 page.add_redact_annot(r, fill=False)  # no white patch on a tinted page
             links = page.get_links()
             page.apply_redactions(images=0, graphics=0)
@@ -275,14 +318,15 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None):
                 for l in links:
                     page.insert_link(l)
             w, h = page.rect.width, page.rect.height
+            x0 = layout.footer_inset(lay)
             if foot["page"] != (1.0, 1.0, 1.0):  # tinted sheet: fill the margins too, under the content
                 page.draw_rect(page.rect, color=None, fill=foot["page"], overlay=False)
             left = meta.get("footer", "") if n < 0 else f"{word} {n} · {title}"
             right = f"{word} {n} - {page_word} {j + 1}/{b - a}" if n >= 0 else f"{page_word} {j + 1}/{b - a}"
-            page.draw_line((42, h - 40), (w - 42, h - 38), color=rule, width=0.5)
-            page.insert_text((42, h - 27), left, fontsize=fs, fontname="helv", color=grey)
+            page.draw_line((x0, h - 40), (w - x0, h - 38), color=rule, width=0.5)
+            page.insert_text((x0, h - 27), left, fontsize=fs, fontname="helv", color=grey)
             tw = fitz.get_text_length(right, fontname="helv", fontsize=fs)
-            page.insert_text((w - 42 - tw, h - 26), right, fontsize=fs, fontname="helv", color=blue)
+            page.insert_text((w - x0 - tw, h - 26), right, fontsize=fs, fontname="helv", color=blue)
             if n >= 0:
                 back = labels["back_to_contents"]
                 bw = fitz.get_text_length(back, fontname="helv", fontsize=fs)
@@ -565,6 +609,67 @@ A ____ to fill in. Back to [section 0](#s0).
 """
 
 
+def layout_checks(d, src):
+    """The layout settings: measure in every combination, compact shorter than airy, tablet page,
+    priority of the settings, invalid values."""
+    import contextlib
+    import io
+    import itertools
+    import fitz
+    from playwright.sync_api import sync_playwright
+    bad, pages = [], {}
+    with sync_playwright() as p:
+        browser = launch_browser(p)
+        try:
+            for skin, sup, size, den in itertools.product(skins.available(), layout.AXES["support"],
+                                                          layout.AXES["size"], layout.AXES["density"]):
+                pdf = d / "grid.pdf"
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code, info = render(src, pdf, skin, {"support": sup, "size": size, "density": den}, browser)
+                tag = f"{skin}/{sup}/{size}/{den}"
+                if code != 0:
+                    bad.append(f"layout {tag}: render failed with code {code}")
+                    continue
+                pages[(skin, sup, size, den)] = info["pages"]
+                measure = line_measure(pdf)
+                if not 45 <= measure <= 70:
+                    bad.append(f"layout {tag}: {measure:.0f} characters per line, outside 45-70")
+                doc = fitz.open(pdf)
+                if "@@" in "".join(pg.get_text() for pg in doc):
+                    bad.append(f"layout {tag}: raw marker left in the text")
+                if sup == "tablet" and size == "12" and den == "standard":
+                    w, h = doc[0].rect.width / 72 * 25.4, doc[0].rect.height / 72 * 25.4
+                    if abs(w - 180) > 1 or abs(h - 240) > 1:
+                        bad.append(f"layout {tag}: tablet page {w:.0f} x {h:.0f} mm, want 180 x 240")
+                    left = min(b[0] for b in doc[0].get_text("blocks")) / 72 * 25.4
+                    if left > 12:
+                        bad.append(f"layout {tag}: the cover starts {left:.0f} mm from the edge (print margin left)")
+            # priority: the option beats the header, which beats the profile
+            head = src.read_text(encoding="utf-8").replace("lang: en", "lang: en\nprofile: pupil\nsize: 14", 1)
+            prio = d / "prio.md"
+            prio.write_text(head, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, info = render(prio, d / "prio.pdf", None, {"density": "compact"}, browser)
+            want = {"support": "paper", "size": "14", "density": "compact", "writing": "normal", "profile": "pupil"}
+            if code != 0 or info.get("layout") != want or info.get("skin") != "basic":
+                bad.append(f"layout priority: got {info.get('layout')} in {info.get('skin')}")
+            for meta_line, opt in (("density: dense", {}), ("", {"size": "11"}), ("profile: kid", {})):
+                wrong = d / "wrong.md"
+                wrong.write_text(src.read_text(encoding="utf-8").replace("lang: en", "lang: en\n" + meta_line, 1),
+                                 encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    code, _ = render(wrong, d / "wrong.pdf", None, opt, browser)
+                if code != 2 or "admitted" not in out.getvalue():
+                    bad.append(f"layout: invalid {meta_line or opt} gave code {code} without the admitted values")
+        finally:
+            browser.close()
+    for skin in skins.available():
+        airy, compact = pages.get((skin, "paper", "12", "airy")), pages.get((skin, "paper", "12", "compact"))
+        if airy and compact and not compact < airy:
+            bad.append(f"layout {skin}: compact ({compact} pages) not shorter than airy ({airy})")
+    return bad
+
+
 def autotest():
     import fitz
     bad = []
@@ -643,6 +748,7 @@ def autotest():
         code, _ = render(src, d / "nope.pdf", "nope")
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
+        bad += layout_checks(d, src)
     page = page_html({"title": "t"}, [("s", "", "x")], pathlib.Path("."), load_labels("en"))
     if not cdn_assets.offline_dir():
         bad += cdn_assets.check_page_sri(page)
@@ -663,7 +769,8 @@ def main():
         skin, args = skins.pop_skin_arg(args)
         if skin:
             skins.resolve(skin)
-    except (cdn_assets.AssetError, skins.SkinError) as e:
+        options, args = layout.pop_layout_args(args)
+    except (cdn_assets.AssetError, skins.SkinError, layout.LayoutError) as e:
         print(f"error: {e}")
         return 2
     if args == ["--autotest"]:
@@ -675,7 +782,7 @@ def main():
         if cdn_assets.offline_dir():
             for note in cdn_assets.check_offline():
                 print("note:", note)
-        return render(args[0], args[1], skin)[0]
+        return render(args[0], args[1], skin, options)[0]
     except cdn_assets.AssetError as e:
         print(f"error: {e}")
         return 2

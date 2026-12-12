@@ -1,4 +1,4 @@
-"""Render the skins showcase: one PDF per skin, then one sheet per skin with the same two pages side by side.
+"""Render the skins showcase and the layout explorer of the fictional course.
 
 Run from anywhere:  python3 build_showcase.py
 Writes next to this file:
@@ -6,6 +6,8 @@ Writes next to this file:
     Skins_showcase_<skin>.pdf         showcase.md rendered with each skin
     Skins_showcase.pdf                one landscape sheet per skin: the first page of section 0 (the notion)
                                       and the first page of section 1 (the question), side by side
+    Layout_explorer.html              build_layout_explorer.py on showcase.md, for a fictional learner
+                                      (13 years old, no particular need, printed course)
 Needs what render_pdf.py needs (Playwright, PyMuPDF)."""
 import os
 import pathlib
@@ -14,10 +16,11 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPTS = pathlib.Path(os.environ["SKILL_DIR"]) / "scripts" if os.environ.get("SKILL_DIR") else HERE.parent.parent / "scripts"
-SKINS = ("clean", "basic", "lisible", "encre")
+SKINS = ("basic", "clean", "lisible", "encre")
+LEARNER = "age=13,struggling=no,dyslexia=no,reading=paper"
 FOR_WHOM = {
-    "clean": "clean (default) - calm, airy, one accent colour; screen or colour print",
-    "basic": "basic - the first prototype's look: Tableau blue titles, tinted boxes with a coloured bar",
+    "basic": "basic (default) - the first prototype's look: Tableau blue titles, tinted boxes with a coloured bar",
+    "clean": "clean - calm, airy, one accent colour; screen or colour print",
     "lisible": "lisible - children, struggling or dyslexic readers: 13 pt Atkinson Hyperlegible, cream sheet, line height 1.5",
     "encre": "encre - black-and-white laser print, adults in training: rules and symbols, no colour fill",
 }
@@ -54,6 +57,8 @@ def main():
     out = HERE / "Skins_showcase.pdf"
     sheets.save(out, garbage=3, deflate=True)
     print(f"written: {out.name} - {len(sheets)} sheets")
+    subprocess.run([sys.executable, str(SCRIPTS / "build_layout_explorer.py"), str(HERE / "showcase.md"),
+                    str(HERE / "Layout_explorer.html"), "--learner", LEARNER], check=True)
 
 
 if __name__ == "__main__":

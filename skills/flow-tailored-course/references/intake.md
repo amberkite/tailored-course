@@ -16,7 +16,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   sent to an outside service.
 - Suggested turn plan: turn 1 = block A; turn 2 = block B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F, F1 to F4 (F4: the skin); turn 6 = F5 (the outputs); turn 7 = recap.
+  turn 5 = block F, F1 to F4 (F4: the layout, skin included); turn 6 = F5 (the outputs); turn 7 = recap.
 
 ## 2. The six blocks (one piece of information, one block)
 
@@ -44,7 +44,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 |---|---|---|---|
 | B1 | Do you have a course document (course, syllabus, guide, regulation extract)? | Avez-vous un document de cours (cours, syllabus, référentiel, extrait de règlement) ? | **yes, here it is**; no, only the course name |
 | B2 | If no document: country, school system and track, school year? (school) | Sans document : pays, système et filière, année ? (scolaire) | free text; "to complete" |
-| B3 | If no document: framework, body, edition, certification targeted? (professional) | Sans document : référentiel, organisme, édition, certification visée ? (pro) | e.g. CEFR level and exam; a cloud certification and its exam guide; a method's founding book |
+| B3 | If no document: framework, body, edition, certification targeted? (professional) | Sans document : référentiel, organisme, édition, certification visée ? (pro) | e.g. the CEFR B2 descriptors and the exam body; a first-aid certificate syllabus; the driving theory test; a cloud certification exam guide; a method's founding book |
 | B4 | (after step 1) Here is the list of notions I found, with sources. Keep, remove, add? | Voici la liste des notions trouvée, avec ses sources. On garde, on retire, on ajoute ? | **keep as is**; edit |
 | B5 | (after step 1b) Here are the prerequisites from earlier years or levels, with sources. The course will test them first and add a catch-up page and cards for each. Keep, remove, add? | Voici les prérequis des années ou niveaux antérieurs, avec leurs sources. Le cours les teste d'abord et ajoute pour chacun une page de rattrapage et des cartes. On garde, on retire, on ajoute ? | **keep as is**; edit; none (the learner masters them) |
 
@@ -77,12 +77,28 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 | F1 | Alone or with a companion? | Seul ou accompagné ? | alone; **with a companion** |
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 | Which skin (look) for the course? Show the four with one line each (labels in `templates/<lang>.json`, key `skins`) and the recommendation below | Quel habillage (skin) pour le cours ? | **recommended**: `lisible` for a child or a struggling or dyslexic reader (D4 "larger and more spaced" also points here); `encre` when it will be printed in black and white (F2 printed on a monochrome laser); `clean` otherwise; `basic` on request (the first prototype's look) |
+| F4 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, keys `layout` and `skins`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile** (see below), then any of skin, `support`, `size`, `density`, `writing` changed one by one |
 | F5 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
-Showcase to show if the user hesitates: `examples/skins/Skins_showcase.pdf` (the same two pages in each skin).
-The choice becomes `skin: <name>` in the header of `course.md` and of the mock-exam sources (or `--skin <name>` at
-render time) and the `"skin"` key of `practice.json` and `simulation.json`.
+**F4, the layout (Goldilocks: a recommendation and a few steps, never a cockpit).** Compute the proposal
+from the answers already given, with `scripts/layout.py`:
+```bash
+python3 "$SKILL_DIR/scripts/layout.py" --recommend "age=<A2>,struggling=<yes|no>,dyslexia=<yes|no>,reading=<paper|tablet>,bw=<yes|no>" --lang <fr|en>
+```
+`struggling=yes` when D4 asks for "larger and more spaced" or the user describes a reader in
+difficulty; `dyslexia=yes` (dyslexia or low vision) only when the user says so, never inferred;
+`reading` from F2 (screen: `tablet`); `bw` from F2 (printed on a monochrome laser); `review=yes` for a
+quick revision of a course already followed. Leave out what is unknown: never guess. Show the profile (label `layout.profiles`), then each setting with its
+value and its reason (`reasons`, one sentence each, sourced in `print.md` §3 to §5), and ask to keep or
+change. The profiles: `struggling-child` (lisible, 14 pt, airy, large zones), `pupil` (basic, 13 pt),
+`adult-paper` (encre, 12 pt, compact), `adult-tablet` (clean, tablet page, 12 pt, small zones),
+`quick-review` (basic, 12 pt, compact, small zones); without any particular need the default is `basic`,
+12 pt, standard. The skins alone, if the user asks: the four lines of `templates/<lang>.json`, key
+`skins`, and `examples/layout/Skins_showcase.pdf` (the same two pages in each skin).
+The choice becomes `profile: <name>` (and each setting changed: `skin:`, `support:`, `size:`,
+`density:`, `writing:`) in the header of `course.md` and of the mock-exam sources (or the options
+`--profile`, `--skin`, `--size`... at render time), and the `"skin"` key of `practice.json` and
+`simulation.json`. For a long course, offer the layout explorer before printing (SKILL.md step 8).
 
 Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if unclear.
 
@@ -98,7 +114,7 @@ Prerequisites (tested first, catch-up page each): ... - source: <programme or fr
 Goal and deadline: <goal> - <date or none> - <time per week>
 Starting point: gaps <...> ; mastered <...> ; draft <yes/no>
 Learner: interests <...> ; goal <...> ; inspiration <...> ; humour <yes/no>
-Conditions: <alone/companion> ; <print/screen> ; cards on <device> ; layout <standard/larger> ; skin <clean/basic/lisible/encre>
+Conditions: <alone/companion> ; <print/screen> ; cards on <device> ; layout <profile, then the settings changed> ; skin <basic/clean/lisible/encre>
 Outputs: <course PDF, deck, mock exam, options>
 To complete: <fields>
 Privacy: these details stay on this machine; exports carry the course only.
@@ -115,7 +131,7 @@ Prérequis (testés d'abord, une page de rattrapage chacun) : ... - source : <se
 But et échéance : <but> - <date ou aucune> - <temps par semaine>
 Point de départ : lacunes <...> ; acquis <...> ; brouillon <oui/non>
 Apprenant : centres d'intérêt <...> ; objectif <...> ; inspiration <...> ; humour <oui/non>
-Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil> ; mise en page <standard/agrandie> ; habillage <clean/basic/lisible/encre>
+Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil> ; mise en page <profil, puis les réglages changés> ; habillage <basic/clean/lisible/encre>
 Sorties : <cours PDF, deck, interro blanche, options>
 À compléter : <champs>
 Confidentialité : ces informations restent sur cette machine ; les exports ne portent que le cours.
@@ -125,5 +141,6 @@ Je produis ce cours ? (oui / modifier ...)
 ## 5. Defaults when the user says "you decide"
 
 Course PDF + deck + mock exam; user's language; "tu" for a minor, "vous" for an adult;
-printed; cards on computer; standard layout; skin `clean` (`lisible` for a struggling child, `encre` for a black-and-white print); humour a little; 3 to 5 notions; no quote if
+printed; cards on computer; the layout `layout.py --recommend` proposes (skin `basic`, 12 pt, standard when
+nothing points elsewhere; `struggling-child` for a struggling child, `encre` for a black-and-white print); humour a little; 3 to 5 notions; no quote if
 no inspiring person is named (a sure classic author may be used instead).

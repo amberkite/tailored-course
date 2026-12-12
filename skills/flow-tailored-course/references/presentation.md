@@ -86,14 +86,16 @@ Synthesis from the principles above; their relative frequency is not measured by
 ## 6. The four skins
 
 One stylesheet per skin in `skins/<name>.css` (tokens as CSS variables, then the rules), chosen by
-`skin:` in the course header or `--skin <name>` (the option wins). Every skin keeps every feature and
+`skin:` in the course header or `--skin <name>` (the option wins), or set by a layout profile
+(`print.md` §5). The default is `basic` since 0.4.0 (`clean` before). How much fits on a page
+(support, size, density, writing) is a separate choice, the layout: `print.md` §5 and `scripts/layout.py`. Every skin keeps every feature and
 a text column of 45 to 70 characters per line in A4 single column (`print.md` §4), measured by the
 renderer's autotest on the text extracted from the PDF.
 
 | Skin | For whom | What it sets |
 |---|---|---|
-| `clean` (default) | most learners; screen or colour print | SF Pro or the system sans-serif, 12 pt, line height 1.47, one action blue, light grey panels |
-| `basic` | those who prefer the first prototype's look | Helvetica 12 pt, Tableau blue titles, an orange bar on question titles, tinted boxes with a 4 px coloured bar, bordered tables |
+| `clean` | the screen (profile `adult-tablet`), or a colour print | SF Pro or the system sans-serif, 12 pt, line height 1.47, one action blue, light grey panels |
+| `basic` (default) | no particular need (profiles `pupil`, `quick-review`); the first prototype's look | Helvetica 12 pt, Tableau blue titles, an orange bar on question titles, tinted boxes with a 4 px coloured bar, bordered tables |
 | `lisible` | children, struggling readers, readers with dyslexia | Atkinson Hyperlegible 13 pt, line height 1.5, slightly wider letter and word spacing, cream sheet, bold as the only emphasis (no italics, no underline), left-aligned, space between paragraphs, larger bold headings |
 | `encre` | black-and-white print on a monochrome laser; adults in training | Helvetica 12 pt, line height 1.3, black ink and greys only, no colour fill, boxes drawn with one line style per type and a monochrome symbol, figures printed in greys |
 

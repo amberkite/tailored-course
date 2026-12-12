@@ -43,15 +43,45 @@ texte de 45 à 70 caractères par ligne.
 
 | Habillage | Pour qui |
 |---|---|
-| `clean` (par défaut) | la plupart des apprenants ; sobre, une couleur d'accent, écran ou impression couleur |
-| `basic` | ceux qui préfèrent l'aspect du premier prototype : titres bleus, encadrés teintés |
+| `basic` (par défaut) | sans besoin particulier : titres bleus, encadrés teintés avec une barre de couleur (l'aspect du premier prototype) |
+| `clean` | sobre, une couleur d'accent ; fait pour l'écran, ou une impression couleur |
 | `lisible` | enfant, lecteur en difficulté ou dyslexique : Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5, d'après le guide de style de la British Dyslexia Association |
 | `encre` | impression noir et blanc sur laser, adulte en formation : filets et pictogrammes, aucun aplat de couleur |
 
-Les quatre côte à côte : `examples/skins/Skins_showcase.pdf`. Les pages d'entraînement, Explore et
+Les quatre côte à côte : `examples/layout/Skins_showcase.pdf`. Les pages d'entraînement, Explore et
 vidéo prennent la même police et les mêmes couleurs. Toute page HTML est déterministe et autonome :
 sans IA, sans clé, sans réseau à l'exécution hormis KaTeX épinglé, et un même JSON donne toujours la
 même page.
+
+## Mise en page : combien tient sur une page
+
+Quatre réglages, indépendants de l'habillage, trois crans au plus chacun (ni trop, ni trop peu) :
+
+| Réglage | Valeurs (défaut en gras) | Ce qu'il change |
+|---|---|---|
+| `support` | **`paper`** (A4), `tablet` | une page écran de 180 x 240 mm (4:3 portrait), marges minces, liens et sommaire inchangés |
+| `size` | **`12`**, `13`, `14` | taille en points du texte courant ; titres et notes suivent |
+| `density` | `airy` (aérée), **`standard`**, `compact` | interligne 1,5 / 1,4 / 1,3 et espace entre les blocs ; en compact les sections s'enchaînent (couverture, aide-mémoire et corrigé gardent leur saut de page) |
+| `writing` | `small`, **`normal`**, `large` | zones de réponse 0,75 / 1 / 1,5 fois plus hautes, lignes plus espacées |
+
+Les marges ne sont pas un réglage : la colonne de texte suit la taille et le support pour qu'une ligne
+tienne 45 à 70 caractères. Cinq profils posent tout, habillage compris : `struggling-child` (lisible,
+14, aérée, grandes zones), `pupil` (basic, 13, standard, normales), `adult-paper` (encre, 12, compacte,
+normales), `adult-tablet` (clean, tablette, 12, standard, petites), `quick-review` (basic, 12, compacte,
+petites). Écrire `profile: pupil` (et tout réglage à forcer) dans l'en-tête du cours, ou passer
+`--profile`, `--support`, `--size`, `--density`, `--writing` au rendu : option, puis en-tête, puis profil,
+puis défaut. L'accueil recommande un profil avec une raison par réglage (`scripts/layout.py`, sources
+dans `references/print.md`). Un réglage non posé garde la valeur de l'habillage : un ancien cours se
+rend comme avant.
+
+Pour voir l'effet sur un vrai cours avant de l'imprimer, construire l'explorateur de mise en page : une
+page HTML qui remet le cours en pages dans le navigateur (Paged.js, licence MIT) à chaque changement de
+profil, d'habillage ou de réglage, montre toutes les pages et le nombre de pages par rapport à la mise en
+page standard, avec le conseil de chaque réglage. Ce nombre est une estimation : le PDF fait foi.
+```bash
+python3 scripts/build_layout_explorer.py Components/course.md Explorateur_mise_en_page.html --learner "age=13"
+```
+Exemple : `examples/layout/Layout_explorer.html`.
 
 ## Installation
 
@@ -72,6 +102,7 @@ alors vérifiées contre les mêmes empreintes et intégrées à la sortie.
 Vérifier l'installation :
 ```bash
 python3 scripts/render_pdf.py --autotest
+python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
 
@@ -87,15 +118,16 @@ rien avant votre « oui ».
 
 Exemple professionnel :
 
-> Je prépare une certification en gestion de projet. Fais-moi un cours sur le contenu du
-> projet et la maîtrise des modifications, avec une interro blanche au format de l'examen.
+> Je prépare une certification cloud. Fais-moi un cours sur le stockage et le réseau, avec
+> une interro blanche au format de l'examen.
 
 ## Exemple complet
 
 `examples/fractions-fr/` est une livraison complète et fictive (un cours en français sur l'addition des fractions
 pour « Léa, 13 ans ») : trois notions, des figures dessinées avec `scripts/svg_kit.py`, des prérequis sourcés
 sur un programme inventé, toutes les sorties, `Components/` et son zip. Son README donne les commandes pour le
-refaire.
+refaire. `examples/ddd-en/` est un exemple professionnel en anglais (domain-driven design), et
+`examples/layout/` montre les quatre habillages et l'explorateur de mise en page.
 
 ## Confidentialité
 

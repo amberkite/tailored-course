@@ -43,14 +43,43 @@ characters per line.
 
 | Skin | For whom |
 |---|---|
-| `clean` (default) | most learners; calm, one accent colour, screen or colour print |
-| `basic` | those who prefer the first prototype's look: blue titles, tinted boxes |
+| `basic` (default) | no particular need: blue titles, tinted boxes with a coloured bar (the first prototype's look) |
+| `clean` | calm, one accent colour; made for the screen, or a colour print |
 | `lisible` | children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5, after the British Dyslexia Association style guide |
 | `encre` | black-and-white laser print, adults in training: rules and symbols, no colour fill |
 
-See them side by side: `examples/skins/Skins_showcase.pdf`. The practice, Explore and video pages
+See them side by side: `examples/layout/Skins_showcase.pdf`. The practice, Explore and video pages
 take the same font and colours. Every HTML page is deterministic and self-contained: no AI, no key,
 no network at run time besides the pinned KaTeX, and the same JSON always gives the same page.
+
+## Layout: how much fits on a page
+
+Four settings, orthogonal to the skin, three steps at most each (not too much, not too little):
+
+| Setting | Values (default in bold) | What it changes |
+|---|---|---|
+| `support` | **`paper`** (A4), `tablet` | a 180 x 240 mm screen page (4:3 portrait), thin margins, links and contents unchanged |
+| `size` | **`12`**, `13`, `14` | point size of the running text; headings and notes follow |
+| `density` | `airy`, **`standard`**, `compact` | line height 1.5 / 1.4 / 1.3 and space between blocks; in compact the sections follow each other (cover, cheat sheet and answer key keep their page break) |
+| `writing` | `small`, **`normal`**, `large` | answer zones 0.75 / 1 / 1.5 times as high, with wider ruling |
+
+Margins are not a setting: the text column follows the size and the support so that a line holds 45
+to 70 characters. Five profiles set everything, skin included: `struggling-child` (lisible, 14, airy,
+large), `pupil` (basic, 13, standard, normal), `adult-paper` (encre, 12, compact, normal),
+`adult-tablet` (clean, tablet, 12, standard, small), `quick-review` (basic, 12, compact, small). Write
+`profile: pupil` (and any setting to override) in the course header, or pass `--profile`, `--support`,
+`--size`, `--density`, `--writing` to the renderer: option, then header, then profile, then default.
+The intake recommends a profile with one reason per setting (`scripts/layout.py`, sources in
+`references/print.md`). An unset setting keeps the skin's own value, so older courses render as before.
+
+To see the effect on a real course before printing it, build the layout explorer: one HTML page that
+paginates the course live in the browser (Paged.js, MIT) at each change of profile, skin or setting,
+shows every page and the page count compared with the standard layout, with the advice of each setting.
+The count is an estimate; the PDF is the reference.
+```bash
+python3 scripts/build_layout_explorer.py Components/course.md Layout_explorer.html --learner "age=13"
+```
+Example: `examples/layout/Layout_explorer.html`.
 
 ## Install
 
@@ -71,6 +100,7 @@ and embedded in the output.
 Check the install:
 ```bash
 python3 scripts/render_pdf.py --autotest
+python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
 
@@ -84,15 +114,15 @@ who the learner is, how), shows a one-page recap, and produces nothing before yo
 
 Professional example:
 
-> I am preparing a project management certification. Build me a course on scope and change
-> control, with a mock exam in the real exam's format.
+> I am preparing a cloud certification. Build me a course on storage and networking, with a
+> mock exam in the real exam's format.
 
 ## Complete example
 
 `examples/fractions-fr/` is a complete, fictional delivery (a French course on adding fractions for "Léa, 13"):
 three notions, figures drawn with `scripts/svg_kit.py`, prerequisites with a made-up programme as source, every
 output, `Components/` and its zip. Its README gives the commands to rebuild it. `examples/ddd-en/` is a
-professional example in English (domain-driven design), and `examples/skins/` shows the four skins.
+professional example in English (domain-driven design), and `examples/layout/` shows the four skins and the layout explorer.
 
 ## Privacy
 

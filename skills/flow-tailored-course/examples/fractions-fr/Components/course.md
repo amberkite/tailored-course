@@ -6,6 +6,7 @@ footer: Additionner des fractions · cours sur mesure pour Léa
 hero: figures/hero.svg
 lang: fr
 cheat: 8
+skin: clean
 ---
 # Comment fonctionne ce cours
 *S'orienter : pourquoi ce cours est construit ainsi, et avec quels outils*

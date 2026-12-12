@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""The two JavaScript libraries of the skill (KaTeX and marked), pinned and checked.
+"""The JavaScript libraries of the skill (KaTeX, marked, Paged.js), pinned and checked.
 
 Self-contained helper (standard library only), imported by render_pdf.py, build_practice_html.py,
-build_simulation_html.py and export_video_storyboard.py, so that the whole skill uses ONE version
-of each library and ONE integrity hash.
+build_simulation_html.py, export_video_storyboard.py and build_layout_explorer.py, so that the whole
+skill uses ONE version of each library and ONE integrity hash. Paged.js (MIT licence, 0.4.3) is used
+by the layout explorer only, to paginate the course in the browser.
 
 Online (default): the page loads the library from the jsDelivr CDN with a Subresource Integrity
 attribute (`integrity="sha384-..."`, `crossorigin="anonymous"`). The browser refuses a script or a
@@ -18,14 +19,16 @@ so the output stays a single file and never touches the network. Folder layout:
     <folder>/katex.min.css
     <folder>/katex.min.js
     <folder>/marked.min.js
+    <folder>/paged.min.js             (the layout explorer only)
     <folder>/fonts/KaTeX_*.woff2      (optional but needed for correct maths glyphs)
 
 How to get them once (needs npm; the files are those served by the CDN):
-    npm pack katex@0.16.11 marked@12.0.2
+    npm pack katex@0.16.11 marked@12.0.2 pagedjs@0.4.3
     mkdir -p assets/fonts
     tar -xzf katex-0.16.11.tgz   package/dist/katex.min.css package/dist/katex.min.js package/dist/fonts
     tar -xzf marked-12.0.2.tgz   package/marked.min.js
     cp package/dist/katex.min.* assets/ && cp package/dist/fonts/*.woff2 assets/fonts/ && cp package/marked.min.js assets/
+    tar -xzf pagedjs-0.4.3.tgz   package/dist/paged.min.js && cp package/dist/paged.min.js assets/
 
 Usage:
     python3 cdn_assets.py --autotest
@@ -43,6 +46,7 @@ from pathlib import Path
 
 KATEX_VERSION = "0.16.11"
 MARKED_VERSION = "12.0.2"
+PAGED_VERSION = "0.4.3"
 CDN = "https://cdn.jsdelivr.net/npm/"
 ENV_VAR = "FLOW_TAILORED_COURSE_ASSETS"
 
@@ -54,7 +58,12 @@ LIBS = {
                  "sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg", "katex.min.js"),
     "marked.js": (f"marked@{MARKED_VERSION}/marked.min.js",
                   "sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi", "marked.min.js"),
+    # Paged.js (MIT): the UMD build, which exposes `PagedModule` and does not paginate on its own.
+    "paged.js": (f"pagedjs@{PAGED_VERSION}/dist/paged.min.js",
+                 "sha384-SwZmajT9Dz2Y0WjQKp5vcmM0ubuG+svDcvAxhp7Pz/7qIbtBr00fqHx3Uug3yYZe", "paged.min.js"),
 }
+# What every offline folder must hold; Paged.js is required only by the page that uses it.
+CORE = ("katex.css", "katex.js", "marked.js")
 # Prefix any page built by the skill may load from (used by the generators' own static checks).
 CDN_PREFIX = CDN
 
@@ -114,8 +123,9 @@ def _local_bytes(folder, name):
         raise AssetError(f"offline folder {folder}: missing {LIBS[name][2]}")
     data = path.read_bytes()
     if sri(data) != LIBS[name][1]:
+        version = LIBS[name][0].split("/", 1)[0]
         raise AssetError(f"offline folder {folder}: {LIBS[name][2]} is not the pinned version "
-                         f"({'katex ' + KATEX_VERSION if name.startswith('katex') else 'marked ' + MARKED_VERSION}); "
+                         f"({version}); "
                          "refusing it (its sha384 differs)")
     return data
 
@@ -133,12 +143,15 @@ def _inline_fonts(css, folder):
     return pattern.sub(embed, css)
 
 
-def check_offline(folder=None):
-    """Verify the offline folder; return the list of notes (non-fatal). Raise AssetError if unusable."""
+def check_offline(folder=None, names=CORE):
+    """Verify the offline folder; return the list of notes (non-fatal). Raise AssetError if unusable.
+
+    names: the libraries the page needs (KaTeX and marked by default; add "paged.js" for the
+    layout explorer)."""
     folder = folder or offline_dir()
     if not folder or not folder.is_dir():
         raise AssetError(f"offline folder not found: {folder}")
-    for name in LIBS:
+    for name in names:
         _local_bytes(folder, name)
     notes = []
     if not list((folder / "fonts").glob("KaTeX_*.woff2")):
@@ -203,6 +216,9 @@ def autotest():
             bad.append("check_page_sri misses a bare CDN script")
         if len(set(re.findall(r"katex@([0-9.]+)", page))) != 1:
             bad.append("more than one KaTeX version")
+        paged = tag("paged.js")
+        if f"pagedjs@{PAGED_VERSION}/" not in paged or check_page_sri(paged):
+            bad.append("Paged.js tag: not pinned or without integrity")
         # 2. argument handling
         rest = pop_offline_arg(["a", "--offline-assets", "/x", "b", "--offline-assets=/y", "c"])
         if rest != ["a", "b", "c"] or offline_dir() != Path("/y").resolve():
@@ -218,6 +234,12 @@ def autotest():
                 pass
             for name, (_, _, local) in LIBS.items():
                 (d / local).write_text("/* not the real file */", encoding="utf-8")
+            try:
+                check_offline(d)
+                bad.append("altered offline folder accepted")
+            except AssetError as e:
+                if "paged" in str(e):
+                    bad.append("Paged.js checked although the page does not need it")
             try:
                 set_offline(d)
                 tag("katex.js")

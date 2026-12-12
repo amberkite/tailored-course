@@ -6,6 +6,7 @@ footer: Strategic DDD · tailored course · after E. Evans, DDD Reference (2015)
 hero: figures/hero.svg
 lang: en
 cheat: 8
+skin: clean
 ---
 # How this course works
 *Find your way: why this course is built like this, and with which tools*

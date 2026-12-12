@@ -16,7 +16,11 @@ A font shipped with the skill is written `url("font:<file>.woff2")`: it is read 
 ../assets/fonts/ and embedded in the page (base64), so it works offline and never touches a CDN.
 
 Choice of the skin: `--skin <name>` on the command line wins over `skin:` in the source
-(course header or JSON), which wins over the default, `clean`.
+(course header or JSON), which wins over the skin of a layout profile (layout.py), which wins over
+the default, `basic` (since 0.4.0; `clean` before).
+
+`clean` is also the base look of the HTML templates: html_override("clean") is empty, so a page
+built with `clean` stays byte for byte what it was before skins existed.
 
 Usage:
     python3 skins.py --list
@@ -32,7 +36,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SKINS_DIR = HERE.parent / "skins"
 FONTS_DIR = HERE.parent / "assets" / "fonts"
-DEFAULT = "clean"
+DEFAULT = "basic"
+HTML_BASE = "clean"  # the look the HTML templates are written in: no override needed
 REQUIRED = ("footer-accent", "footer-text", "footer-rule", "footer-size", "page-bg", "app-font", "app-ink",
             "app-muted", "app-accent", "app-panel", "app-line", "app-bg")
 FONT_URL = re.compile(r'url\("font:([A-Za-z0-9._-]+\.woff2)"\)')
@@ -111,9 +116,10 @@ def html_override(name=None, kind="page"):
 
     kind="page" (practice and Explore pages, light background) maps the tokens onto their CSS
     variables; kind="video" (dark slideshow made for a screen) takes the font and the accent only.
-    The default skin returns '' so the pages of `clean` stay byte for byte what they were."""
+    `clean`, the look the templates are written in, returns '' so its pages stay byte for byte
+    what they were."""
     name = resolve(name)
-    if name == DEFAULT:
+    if name == HTML_BASE:
         return ""
     t = tokens(name)
     faces = font_faces(name)
@@ -161,7 +167,7 @@ def autotest():
                 bad.append(f"{n}: font left unembedded")
             if re.search(r"https?://", text):
                 bad.append(f"{n}: the skin loads something from the network")
-            if n != DEFAULT and "<style" not in html_override(n):
+            if n != HTML_BASE and "<style" not in html_override(n):
                 bad.append(f"{n}: no HTML override")
         except SkinError as e:
             bad.append(str(e))
@@ -171,13 +177,15 @@ def autotest():
         missing = [n for n in names + ["question", "recommend"] if n not in labels]
         if missing:
             bad.append(f"{tpl.name}: no intake label for {', '.join(missing)}")
-    if html_override(DEFAULT) != "":
-        bad.append("the default skin must not change the HTML outputs")
+    if html_override(HTML_BASE) != "":
+        bad.append("the base skin (clean) must not change the HTML outputs")
+    if resolve(None) != "basic":
+        bad.append("the default skin must be basic")
     try:
         resolve("nope")
         bad.append("an unknown skin was accepted")
     except SkinError as e:
-        if "clean" not in str(e):
+        if "basic" not in str(e) or "clean" not in str(e):
             bad.append("the error on an unknown skin does not list the skins")
     if pop_skin_arg(["a", "--skin", "encre", "b"]) != ("encre", ["a", "b"]):
         bad.append("pop_skin_arg")

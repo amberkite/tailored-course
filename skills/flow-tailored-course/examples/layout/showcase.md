@@ -1,4 +1,4 @@
-kicker: Tailored course · Skins showcase
+kicker: Tailored course · Skins and layout showcase
 title: Reading a slope
 subtitle: How steep is a line, and what does the number mean?
 for: <b>Showcase</b> of the four skins of the skill. The same short course, rendered once per skin: cover, contents, a notion with its figure, every box type, a formula, a table, a question with sub-questions and answer zones, and part of a guided cheat sheet.

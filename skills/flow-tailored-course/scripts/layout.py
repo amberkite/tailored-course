@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""The layout settings of a course PDF: support, size, density, writing, and the five profiles.
+
+Self-contained helper (standard library only), imported by render_pdf.py and
+build_layout_explorer.py. A layout setting is orthogonal to the skin (skins.py): the skin decides
+the look (font, colours, boxes), the four settings decide how much fits on a page.
+
+    support   paper (A4, default) | tablet (a 4:3 portrait screen page, 180 x 240 mm, thin margins,
+              no print margins; links and contents unchanged)
+    size      12 (default) | 13 | 14   point size of the running text; headings and notes follow
+    density   airy | standard (default) | compact
+              line height 1.5 / 1.4 / 1.3 and the space between blocks; in compact the sections
+              follow each other instead of each opening a new page (the cover and contents, the
+              cheat sheet and the answer key keep their page break)
+    writing   small | normal (default) | large
+              answer zones (`<!-- zone: N -->`) 0.75 / 1 / 1.5 times as high, wider ruling
+
+Margins are not a setting: the text column is computed from the size and the support so that a
+line holds 45 to 70 characters (references/print.md §4, aiming at about 62).
+
+Profiles set everything, skin included:
+    struggling-child  lisible, paper, 14, airy, large
+    pupil             basic, paper, 13, standard, normal
+    adult-paper       encre, paper, 12, compact, normal
+    adult-tablet      clean, tablet, 12, standard, small
+    quick-review      basic, paper, 12, compact, small
+
+Priority, axis by axis: command-line option > explicit key of the course header > profile >
+default. An axis that nothing sets keeps the skin's own value (12 pt and its own spacing; 13 pt
+in `lisible`), so a course without any layout key renders exactly as before 0.4.0.
+An invalid value is a usage error (exit 2) that lists the admitted values.
+
+recommend(learner) proposes a profile, adjusted settings and one reason per setting, sourced in
+references/print.md (labels in templates/<lang>.json, key `layout`).
+
+Usage:
+    python3 layout.py --list
+    python3 layout.py --recommend "age=9,struggling=yes" [--lang fr]
+    python3 layout.py --autotest
+
+Exit codes: 0 success, 1 failed autotest, 2 usage error.
+"""
+import json
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import skins  # noqa: E402
+
+TEMPLATES = HERE.parent / "templates"
+AXES = {
+    "support": ("paper", "tablet"),
+    "size": ("12", "13", "14"),
+    "density": ("airy", "standard", "compact"),
+    "writing": ("small", "normal", "large"),
+}
+DEFAULTS = {"support": "paper", "size": "12", "density": "standard", "writing": "normal"}
+PROFILES = {
+    "struggling-child": {"skin": "lisible", "support": "paper", "size": "14", "density": "airy", "writing": "large"},
+    "pupil": {"skin": "basic", "support": "paper", "size": "13", "density": "standard", "writing": "normal"},
+    "adult-paper": {"skin": "encre", "support": "paper", "size": "12", "density": "compact", "writing": "normal"},
+    "adult-tablet": {"skin": "clean", "support": "tablet", "size": "12", "density": "standard", "writing": "small"},
+    "quick-review": {"skin": "basic", "support": "paper", "size": "12", "density": "compact", "writing": "small"},
+}
+LINE_HEIGHT = {"airy": 1.5, "standard": 1.4, "compact": 1.3}
+# Space between blocks: paragraph, list item, box, heading above (em of the running text).
+SPACING = {"airy": (0.75, 0.35, 1.1, 1.6), "standard": (0.45, 0.22, 0.8, 1.3), "compact": (0.22, 0.1, 0.5, 0.9)}
+ZONE_FACTOR = {"small": 0.75, "normal": 1.0, "large": 1.5}
+RULING = {"small": 7.0, "normal": 7.8, "large": 9.6}  # mm between two writing lines
+LEGACY_RULING = 7.8
+PAGE = {"paper": (210.0, 297.0), "tablet": (180.0, 240.0)}
+TABLET_MARGINS = (10.0, 10.0, 15.0)  # top, sides, bottom (the footer lives in the bottom one)
+TARGET_CHARS = 62  # references/print.md §4: 45 to 70, aim 60 to 65
+SOURCES = ("option", "header", "profile", "default")
+
+
+class LayoutError(Exception):
+    """An unknown profile or an invalid value of a setting."""
+
+
+def _norm(axis, value):
+    v = str(value).strip().lower()
+    if axis == "size":
+        v = re.sub(r"\s*pt$", "", v)
+    if v not in AXES[axis]:
+        raise LayoutError(f"invalid {axis} '{value}'; admitted values: {', '.join(AXES[axis])}")
+    return v
+
+
+def check_profile(name):
+    if not name:
+        return None
+    n = str(name).strip().lower()
+    if n not in PROFILES:
+        raise LayoutError(f"unknown profile '{name}'; admitted profiles: {', '.join(PROFILES)}")
+    return n
+
+
+def resolve(meta=None, cli=None):
+    """Settle the skin and the four settings, axis by axis.
+
+    meta: the course header (dict); cli: the command-line choices (dict with any of profile, skin,
+    support, size, density, writing). Returns {"profile", "skin", "settings", "source", "active"}:
+    source[axis] is option, header, profile or default; `active` is False when nothing at all was
+    set, so the renderer leaves the skin untouched."""
+    meta, cli = meta or {}, {k: v for k, v in (cli or {}).items() if v not in (None, "")}
+    profile = check_profile(cli.get("profile") or meta.get("profile"))
+    prof = PROFILES.get(profile, {})
+    settings, source = {}, {}
+    for axis in AXES:
+        for origin, src in (("option", cli), ("header", meta), ("profile", prof)):
+            if src.get(axis) not in (None, ""):
+                settings[axis], source[axis] = _norm(axis, src[axis]), origin
+                break
+        else:
+            settings[axis], source[axis] = DEFAULTS[axis], "default"
+    for origin, src in (("option", cli), ("header", meta), ("profile", prof)):
+        if src.get("skin"):
+            try:
+                skin, source["skin"] = skins.resolve(src["skin"]), origin
+            except skins.SkinError as e:
+                raise LayoutError(str(e))
+            break
+    else:
+        skin, source["skin"] = skins.resolve(None), "default"
+    active = any(source[a] != "default" for a in AXES)
+    return {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active}
+
+
+def pop_layout_args(argv):
+    """Remove --profile, --support, --size, --density, --writing (with a value, or `--x=value`)."""
+    names = ("profile",) + tuple(AXES)
+    found, rest, i = {}, [], 0
+    while i < len(argv):
+        a = argv[i]
+        key = a[2:].split("=", 1)[0] if a.startswith("--") else None
+        if key in names:
+            if "=" in a:
+                found[key], i = a.split("=", 1)[1], i + 1
+            else:
+                if i + 1 >= len(argv):
+                    raise LayoutError(f"--{key} needs a value")
+                found[key], i = argv[i + 1], i + 2
+            if key == "profile":
+                check_profile(found[key])
+            else:
+                _norm(key, found[key])
+            continue
+        rest.append(a)
+        i += 1
+    return found, rest
+
+
+# ---- what the settings do to the page -------------------------------------------------------------
+
+def _skin_facts(skin):
+    raw = skins._raw(skin)
+    size = float(re.search(r"body\s*\{[^}]*?font-size:\s*([\d.]+)pt", raw).group(1))
+    m = re.search(r"@page\s*\{[^}]*margin:\s*([\d.]+)mm\s+([\d.]+)mm(?:\s+([\d.]+)mm)?", raw)
+    margins = (float(m.group(1)), float(m.group(2)), float(m.group(3) or m.group(1)))
+    char = re.search(r"--layout-char\s*:\s*([\d.]+)", raw)
+    width = re.search(r"\.sec > div:not\(\.cheat\):not\(\.marker\)\s*\{\s*max-width:\s*([\d.]+)mm", raw)
+    zone = re.search(r"\.zone\s*\{[^}]*repeating-linear-gradient\((#[0-9a-fA-F]+) 0 [\d.]+mm, (#[0-9a-fA-F]+) ", raw)
+    cover = re.search(r"\.cover\s*\{[^}]*min-height:\s*([\d.]+)mm", raw)
+    return {"size": size, "margins": margins, "char": float(char.group(1)) if char else 0.178,
+            "width": float(width.group(1)) if width else 134.0,
+            "zone": zone.groups() if zone else ("#fff", "#e4e4e4"),
+            "cover": float(cover.group(1)) if cover else 250.0}
+
+
+def text_size(lay):
+    """Point size of the running text under this layout."""
+    f = _skin_facts(lay["skin"])
+    return float(lay["settings"]["size"]) if lay["source"]["size"] != "default" else f["size"]
+
+
+def column_mm(lay):
+    """Width of the text column (mm) and the width available between the page margins."""
+    f = _skin_facts(lay["skin"])
+    support = lay["settings"]["support"]
+    side = TABLET_MARGINS[1] if support == "tablet" else f["margins"][1]
+    avail = PAGE[support][0] - 2 * side
+    if lay["source"]["size"] == "default" and support == "paper":
+        return f["width"], avail
+    return round(min(avail, TARGET_CHARS * f["char"] * text_size(lay)), 1), avail
+
+
+def zone_mm(lines, lay):
+    """Height (mm) of an answer zone of `lines` lines: a whole number of writing lines."""
+    if not lay or lay["source"]["writing"] == "default":
+        return int(lines) * LEGACY_RULING
+    w = lay["settings"]["writing"]
+    pitch = RULING[w]
+    n = max(1, round(int(lines) * ZONE_FACTOR[w] * LEGACY_RULING / pitch))
+    return round(n * pitch, 2)
+
+
+def footer_inset(lay):
+    """Distance (pt) from the page side to the footer drawn by PyMuPDF."""
+    return 28.0 if lay and lay["settings"]["support"] == "tablet" else 42.0
+
+
+def _scale_fonts(css_text, ratio):
+    return re.sub(r"font-size:\s*([\d.]+)pt", lambda m: f"font-size: {float(m.group(1)) * ratio:.2f}pt", css_text)
+
+
+LAYOUT_MARK = "\n/* layout (scripts/layout.py) */\n"
+
+
+def stylesheet(lay):
+    """The skin's stylesheet with the layout applied (the skin alone when nothing is set)."""
+    base = skins.css(lay["skin"])
+    if not lay["active"]:
+        return base
+    ratio, out = rules(lay)
+    if ratio is not None:
+        base = _scale_fonts(base, ratio)
+    return base + LAYOUT_MARK + "\n".join(out) + "\n"
+
+
+def rules(lay):
+    """What a layout adds to the skin: (font ratio or None, the CSS lines appended).
+
+    stylesheet() = the skin, its `font-size: Xpt` multiplied by the ratio (2 decimals), then
+    LAYOUT_MARK and these lines. The layout explorer rebuilds the stylesheet in the browser from
+    these two parts; its autotest checks that it gets this function's text, byte for byte."""
+    f, s, src = _skin_facts(lay["skin"]), lay["settings"], lay["source"]
+    out = []
+    ratio = float(s["size"]) / f["size"] if src["size"] != "default" else None
+    if src["support"] != "default" and s["support"] == "tablet":
+        w, h = PAGE["tablet"]
+        top, side, bottom = TABLET_MARGINS
+        out.append(f"@page {{ size: {w:g}mm {h:g}mm; margin: {top:g}mm {side:g}mm {bottom:g}mm; }}")
+        out.append(f".cover {{ min-height: {h - top - bottom - 8:g}mm; }}")
+        out.append(".cover img.hero { max-height: 52mm; } figure img { max-height: 70mm; }")
+    if src["size"] != "default" or src["support"] != "default":
+        col, avail = column_mm(lay)
+        ext = max(0.0, round((avail - col) / 2, 1))
+        out.append(".sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {"
+                   f" max-width: {col:g}mm; margin-left: auto; margin-right: auto; }}")
+        out.append(f".cover .for {{ max-width: {col:g}mm; }}")
+        out.append(f".sec > div:not(.cheat) > table {{ width: calc(100% + 2 * {ext:g}mm); margin-left: -{ext:g}mm;"
+                   f" margin-right: -{ext:g}mm; }}")
+    if src["density"] != "default":
+        d = s["density"]
+        p, li, box, head = SPACING[d]
+        out.append(f"body {{ line-height: {LINE_HEIGHT[d]}; }}")
+        out.append(f"p {{ margin: {p * 0.5:g}em 0 {p:g}em; }} li {{ margin: {li:g}em 0; }}")
+        out.append(f".callout {{ margin: {box:g}em 0; }} h2 {{ margin-top: {head:g}em; }} h3 {{ margin-top: {head * 0.75:g}em; }}")
+        if d == "compact":
+            out.append("section.sec { break-before: auto; margin-top: 9mm; }"
+                       " section.sec:first-of-type, section.sec.brk, section.sec.brk-after + section.sec"
+                       " { break-before: page; margin-top: 0; }")
+    if src["writing"] != "default":
+        pitch = RULING[s["writing"]]
+        paper, line = f["zone"]
+        out.append(f".zone {{ background-image: repeating-linear-gradient({paper} 0 {pitch - 0.3:g}mm,"
+                   f" {line} {pitch - 0.3:g}mm {pitch:g}mm); }}")
+    return ratio, out
+
+
+# ---- advice ---------------------------------------------------------------------------------------
+
+def labels(lang):
+    path = TEMPLATES / f"{lang}.json"
+    if not path.is_file():
+        path = TEMPLATES / "en.json"
+    return json.loads(path.read_text(encoding="utf-8"))["layout"]
+
+
+def _yes(v):
+    return str(v).strip().lower() in ("1", "yes", "y", "true", "oui", "o")
+
+
+def parse_learner(text):
+    """'age=9,struggling=yes,reading=tablet' -> dict."""
+    out = {}
+    for part in filter(None, (p.strip() for p in (text or "").split(","))):
+        if "=" not in part:
+            raise LayoutError(f"learner field without '=': {part}")
+        k, v = (x.strip() for x in part.split("=", 1))
+        out[k.lower()] = v
+    return out
+
+
+def recommend(learner=None, lang="en"):
+    """Propose a profile, the settings and one reason per setting for a learner.
+
+    learner keys (all optional): age (number), struggling (yes/no), dyslexia (yes/no, dyslexia or
+    low vision), reading (paper | tablet), bw (yes/no: printed in black and white), review (yes/no:
+    a quick revision of a course already followed).
+    Returns {"profile", "skin", "settings", "reasons": {skin, support, size, density, writing}}."""
+    L = (learner or {})
+    lab = labels(lang)["reasons"]
+    age = None
+    if str(L.get("age", "")).strip():
+        try:
+            age = int(float(str(L["age"]).strip()))
+        except ValueError:
+            raise LayoutError(f"age must be a number: {L['age']}")
+    struggling, dys = _yes(L.get("struggling", "")), _yes(L.get("dyslexia", ""))
+    reading = str(L.get("reading", "paper")).strip().lower() or "paper"
+    if reading not in AXES["support"]:
+        raise LayoutError(f"invalid reading '{reading}'; admitted values: {', '.join(AXES['support'])}")
+    bw, review = _yes(L.get("bw", "")), _yes(L.get("review", ""))
+    child = age is not None and age < 16
+    if dys or (struggling and (age is None or age <= 12)):
+        profile = "struggling-child"
+    elif reading == "tablet":
+        profile = "adult-tablet"
+    elif child:
+        profile = "pupil"
+    elif review:
+        profile = "quick-review"
+    elif age is not None or bw:
+        profile = "adult-paper"
+    else:
+        profile = None
+    base = dict(PROFILES[profile]) if profile else {"skin": skins.DEFAULT, **DEFAULTS}
+    reasons = {}
+    # adjustments, each with its reason
+    if profile == "adult-tablet" and child:
+        base.update(size="13", writing="normal")
+    if profile == "pupil" and struggling:
+        base.update(size="14", density="airy")
+    if bw and base["skin"] not in ("encre", "lisible"):
+        base["skin"] = "encre"
+    if profile == "adult-paper" and not bw and "bw" in L:
+        base["skin"] = skins.DEFAULT
+    # reasons
+    reasons["skin"] = lab["skin_" + base["skin"]]
+    reasons["support"] = lab["support_" + base["support"]]
+    reasons["size"] = lab["size_" + base["size"]]
+    reasons["density"] = lab["density_" + base["density"]]
+    reasons["writing"] = lab["writing_" + base["writing"]]
+    settings = {a: base[a] for a in AXES}
+    return {"profile": profile, "skin": base["skin"], "settings": settings, "reasons": reasons}
+
+
+# ---- checks ---------------------------------------------------------------------------------------
+
+def autotest():
+    bad = []
+    # priority: option > header > profile > default, axis by axis
+    lay = resolve({"profile": "pupil", "density": "compact"}, {"size": "14"})
+    want = {"support": ("paper", "profile"), "size": ("14", "option"), "density": ("compact", "header"),
+            "writing": ("normal", "profile")}
+    for a, (v, o) in want.items():
+        if (lay["settings"][a], lay["source"][a]) != (v, o):
+            bad.append(f"priority {a}: got {lay['settings'][a]} from {lay['source'][a]}, want {v} from {o}")
+    if lay["skin"] != "basic" or lay["source"]["skin"] != "profile":
+        bad.append("the profile must set the skin")
+    if resolve({"profile": "pupil", "skin": "encre"})["skin"] != "encre":
+        bad.append("an explicit skin must win over the profile")
+    if resolve({"skin": "encre"}, {"skin": "lisible"})["skin"] != "lisible":
+        bad.append("the option must win over the header skin")
+    if resolve({"profile": "struggling-child"}, {"profile": "adult-tablet"})["settings"]["support"] != "tablet":
+        bad.append("the option profile must win over the header profile")
+    none = resolve({}, {})
+    if none["active"] or none["skin"] != "basic" or none["settings"] != DEFAULTS:
+        bad.append("nothing set: inactive layout, skin basic and the defaults expected")
+    if stylesheet(none) != skins.css("basic"):
+        bad.append("nothing set must leave the skin's stylesheet untouched")
+    if resolve({"size": "13 pt"})["settings"]["size"] != "13":
+        bad.append("size '13 pt' not accepted")
+    for meta, word in (({"size": "11"}, "12, 13, 14"), ({"density": "dense"}, "airy, standard, compact"),
+                       ({"support": "phone"}, "paper, tablet"), ({"writing": "huge"}, "small, normal, large"),
+                       ({"profile": "kid"}, "struggling-child")):
+        try:
+            resolve(meta)
+            bad.append(f"invalid value accepted: {meta}")
+        except LayoutError as e:
+            if word not in str(e):
+                bad.append(f"the error on {meta} does not list the admitted values")
+    found, rest = pop_layout_args(["a.md", "--size", "14", "--density=compact", "b.pdf"])
+    if found != {"size": "14", "density": "compact"} or rest != ["a.md", "b.pdf"]:
+        bad.append("pop_layout_args")
+    try:
+        pop_layout_args(["--writing", "huge"])
+        bad.append("pop_layout_args accepted an invalid value")
+    except LayoutError:
+        pass
+    # zones: same height as before when writing is not set; scaled otherwise
+    if zone_mm(3, none) != 3 * 7.8 or zone_mm(4, resolve({"writing": "normal"})) != 4 * 7.8:
+        bad.append("zone height changed for writing normal")
+    if not zone_mm(4, resolve({"writing": "small"})) < 4 * 7.8 < zone_mm(4, resolve({"writing": "large"})):
+        bad.append("zone heights do not follow small < normal < large")
+    # column: inside the page, narrower than the available width at 12 pt
+    for skin in skins.available():
+        for sup in AXES["support"]:
+            for size in AXES["size"]:
+                col, avail = column_mm(resolve({"skin": skin, "support": sup, "size": size}))
+                if not 80 <= col <= avail:
+                    bad.append(f"column {skin}/{sup}/{size}: {col} mm outside 80-{avail}")
+    tab = stylesheet(resolve({"support": "tablet"}))
+    if "size: 180mm 240mm" not in tab or "margin: 10mm 10mm 15mm" not in tab:
+        bad.append("tablet page size or margins")
+    if "break-before: auto" not in stylesheet(resolve({"density": "compact"})):
+        bad.append("compact must chain the sections")
+    big = stylesheet(resolve({"skin": "clean", "size": "14"}))
+    if "font-size: 14.00pt" not in big or "font-size: 30.33pt" not in big:
+        bad.append("size 14 must scale the running text and the headings")
+    # advice
+    for lang in ("fr", "en"):
+        lab = labels(lang)
+        for key in ("title", "profiles", "axes", "values", "reasons", "explorer"):
+            if key not in lab:
+                bad.append(f"{lang}.json: layout.{key} missing")
+        for p in PROFILES:
+            if p not in lab.get("profiles", {}):
+                bad.append(f"{lang}.json: no label for profile {p}")
+        for a, vals in AXES.items():
+            for v in vals:
+                if v not in lab.get("values", {}).get(a, {}):
+                    bad.append(f"{lang}.json: no label for {a}={v}")
+                if f"{a}_{v}" not in lab.get("reasons", {}):
+                    bad.append(f"{lang}.json: no reason for {a}={v}")
+        for s in skins.available():
+            if f"skin_{s}" not in lab.get("reasons", {}):
+                bad.append(f"{lang}.json: no reason for skin {s}")
+    cases = [({"age": "9", "struggling": "yes"}, "struggling-child"), ({"dyslexia": "yes", "age": "35"}, "struggling-child"),
+             ({"age": "13"}, "pupil"), ({"age": "40", "bw": "yes"}, "adult-paper"),
+             ({"age": "40", "reading": "tablet"}, "adult-tablet"), ({"age": "30", "review": "yes"}, "quick-review"),
+             ({}, None)]
+    for learner, want_p in cases:
+        r = recommend(learner, "fr")
+        if r["profile"] != want_p:
+            bad.append(f"recommend {learner}: {r['profile']}, want {want_p}")
+        if set(r["reasons"]) != {"skin", *AXES} or not all(r["reasons"].values()):
+            bad.append(f"recommend {learner}: one reason per setting expected")
+        if any(x in "".join(r["reasons"].values()) for x in ("\u2014", "\u2013")):
+            bad.append("a reason holds a long dash")
+    r = recommend({"age": "14", "struggling": "yes"})
+    if r["settings"]["size"] != "14" or r["settings"]["density"] != "airy":
+        bad.append("a struggling teenager must get 14 pt, airy")
+    if recommend({"age": "12", "reading": "paper", "bw": "yes"})["skin"] != "encre":
+        bad.append("a black-and-white print must get encre")
+    if recommend({})["settings"] != DEFAULTS:
+        bad.append("no information: the defaults")
+    if bad:
+        print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
+        return 1
+    print(f"autotest: ok ({len(PROFILES)} profiles, {len(skins.available())} skins)")
+    return 0
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    args = sys.argv[1:]
+    if args == ["--autotest"]:
+        return autotest()
+    if args == ["--list"]:
+        for p, v in PROFILES.items():
+            print(f"{p:17} " + ", ".join(f"{k} {x}" for k, x in v.items()))
+        for a, vals in AXES.items():
+            print(f"{a:8} {' | '.join(vals)} (default {DEFAULTS[a]})")
+        return 0
+    if args and args[0] == "--recommend" and len(args) in (2, 4):
+        lang = args[3] if len(args) == 4 and args[2] == "--lang" else "en"
+        try:
+            print(json.dumps(recommend(parse_learner(args[1]), lang), ensure_ascii=False, indent=1))
+        except LayoutError as e:
+            print(f"error: {e}")
+            return 2
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -102,7 +102,7 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 ## 4. Video (storyboards and slideshows)
 
 - **When**: a notion is a **process** that unfolds in time (cutting a fraction into parts, a
-  change request moving through approvals, a regulation's applicability tree). For a static
+  first-aid sequence from the scene to the handover, a sentence built word by word). For a static
   idea, the course figure is enough.
 - **How**:
   `python3 "$SKILL_DIR/scripts/export_video_storyboard.py" Components/course.md video/ [--notion N]`.
@@ -134,7 +134,9 @@ one-time fetch of two open-source libraries, KaTeX (formulas) and marked (Markdo
 jsDelivr CDN. Every `<script>` and `<link>` that loads them carries `integrity="sha384-..."` and
 `crossorigin="anonymous"`: the browser refuses a file whose bytes differ from the pinned hash, so an
 altered script never runs next to the course. One version of each is used by all scripts
-(`scripts/cdn_assets.py`: KaTeX 0.16.11, marked 12.0.2).
+(`scripts/cdn_assets.py`: KaTeX 0.16.11, marked 12.0.2). The layout explorer
+(`scripts/build_layout_explorer.py`) also loads Paged.js 0.4.3 (MIT licence), pinned the same way, to
+paginate the course in the browser; offline, add `paged.min.js` to the folder.
 
 To work without the network, download the files once (steps and folder layout in the header of
 `scripts/cdn_assets.py`) and pass the folder with `--offline-assets <folder>` to `render_pdf.py`,

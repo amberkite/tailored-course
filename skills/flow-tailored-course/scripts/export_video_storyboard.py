@@ -8,8 +8,8 @@ Usage:
     export_video_storyboard.py <course.md> <out_dir> [--notion N] [--skin <name>] [--offline-assets <folder>] [--autotest]
 
 --skin <name> (or `skin:` in the course header; the option wins) gives the slideshows the font and
-the accent colour of a skin of ../skins/; the stage stays dark, made for a screen. clean, the
-default, leaves the slideshows as they are.
+the accent colour of a skin of ../skins/ (default basic); the stage stays dark, made for a screen.
+clean, the look the slideshows are written in, leaves them as they are.
 
 For every notion (a "## Notion ..." heading, also "## Concept/Idea/Lesson ...")
 of the course, writes into <out_dir>:
@@ -679,8 +679,11 @@ Not a notion.
                 errs.append("README of a French course must be in French")
         if "speechSynthesis" not in h1:
             errs.append("html lacks read-aloud")
-        if 'id="skin-' in h1:
-            errs.append("the default skin must leave the slideshow unchanged")
+        if 'id="skin-%s"' % skins.DEFAULT not in h1:
+            errs.append("the default skin was not applied to the slideshow")
+        export(td / "course.md", td / "out-base", skin=skins.HTML_BASE)
+        if 'id="skin-' in (td / "out-base" / "notion-01.html").read_text(encoding="utf-8"):
+            errs.append("the base skin (clean) must leave the slideshow unchanged")
         export(td / "course.md", td / "out-lisible", skin="lisible")
         hl = (td / "out-lisible" / "notion-01.html").read_text(encoding="utf-8")
         if 'id="skin-lisible"' not in hl or "Atkinson Hyperlegible" not in hl:
@@ -705,7 +708,7 @@ def main():
     ap.add_argument("out_dir", nargs="?")
     ap.add_argument("--notion", type=int, help="export only notion N (1-based)")
     ap.add_argument("--autotest", action="store_true")
-    ap.add_argument("--skin", metavar="NAME", help="skin of ../skins/ (wins over `skin:` in the course; default clean)")
+    ap.add_argument("--skin", metavar="NAME", help="skin of ../skins/ (wins over `skin:` in the course; default basic)")
     ap.add_argument("--offline-assets", metavar="FOLDER",
                     help="local copies of KaTeX, inlined in each slideshow (default: CDN with integrity hash)")
     a = ap.parse_args()

@@ -11,7 +11,7 @@ Usage:
     build_simulation_html.py --autotest
 
 --skin <name> gives the page the colours and font of a skin of ../skins/
-(clean, the default, basic, lisible, encre); it wins over the "skin" key of
+(basic, the default, clean, lisible, encre); it wins over the "skin" key of
 sim.json. An unknown skin stops with exit 2 (option) or 1 (key), listing the
 skins. The widget drawings keep their own palette.
 
@@ -39,7 +39,7 @@ sim.json
 --------
 {
   "title": "...", "lang": "fr" | "en",
-  "skin": "clean" | "basic" | "lisible" | "encre"      # optional, default clean
+  "skin": "clean" | "basic" | "lisible" | "encre"      # optional, default basic
   "simulations": [{
     "id": "s1", "notion": "what the simulation is about",
     "widget": "function-plot" | "fraction-bars" | "geometry" | "projectile"
@@ -3013,10 +3013,14 @@ def determinism_checks(tmp, spec_path):
     build(spec_path, b)
     if a.read_bytes() != b.read_bytes():
         problems.append("two builds of the same JSON differ")
-    if 'id="skin-' in a.read_text(encoding="utf-8"):
-        problems.append("the default skin changed the page")
+    if 'id="skin-%s"' % skins.DEFAULT not in a.read_text(encoding="utf-8"):
+        problems.append("the default skin (%s) was not applied" % skins.DEFAULT)
+    base = Path(tmp) / "base.html"
+    build(spec_path, base, skins.HTML_BASE)
+    if 'id="skin-' in base.read_text(encoding="utf-8"):
+        problems.append("the base skin (clean) changed the page")
     for name in skins.available():
-        if name == skins.DEFAULT:
+        if name == skins.HTML_BASE:
             continue
         out = Path(tmp) / ("skin-%s.html" % name)
         code, msg = build(spec_path, out, name)
@@ -3077,7 +3081,7 @@ def main(argv=None):
                     help="local copies of KaTeX, inlined in the page (default: CDN with integrity hash); "
                          "env FLOW_TAILORED_COURSE_ASSETS does the same")
     ap.add_argument("--skin", metavar="NAME",
-                    help="page colours and font: %s (default clean); wins over the \"skin\" key of sim.json"
+                    help="page colours and font: %s (default basic); wins over the \"skin\" key of sim.json"
                          % ", ".join(skins.available()))
     args = ap.parse_args(argv)
     if args.skin:

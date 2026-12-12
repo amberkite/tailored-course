@@ -96,3 +96,8 @@ a { color: var(--accent); text-decoration: none; font-weight: 700; border: none;
 :root { --footer-accent:#1d4f91; --footer-text:#3a3a3a; --footer-rule:#c9bd96; --footer-size:10; --page-bg:#fbf5e4;
         --app-font:"Atkinson Hyperlegible", Verdana, Arial, sans-serif;
         --app-ink:#1c1c1c; --app-muted:#4a4a4a; --app-accent:#1d4f91; --app-panel:#fffdf6; --app-line:#c9bd96; --app-bg:#fbf5e4; }
+
+/* Token read by scripts/layout.py: mm of text column per point of type size and per character,
+   measured on the renderer's autotest course (2026-12-12). The column of a layout is
+   62 characters x this value x the size, capped by the page (references/print.md §4). */
+:root { --layout-char:0.177; }

@@ -1,34 +1,136 @@
 {
-  "render": {
-    "contents": "Contents",
-    "section": "Section",
-    "page": "page",
-    "back_to_contents": "Back to contents",
-    "ratings": {
-      "again": "Again",
-      "hard": "Hard",
-      "good": "Good",
-      "easy": "Easy"
-    },
-    "callouts": {
-      "tip": "Tip",
-      "question": "Question",
-      "info": "Going further",
-      "warning": "Warning",
-      "danger": "Pitfall",
-      "abstract": "Key takeaway",
-      "example": "Example",
-      "quote": "Quote",
-      "feynman": "Explain it in your own words",
-      "companion": "For the person helping"
-    }
+ "render": {
+  "contents": "Contents",
+  "section": "Section",
+  "page": "page",
+  "back_to_contents": "Back to contents",
+  "ratings": {
+   "again": "Again",
+   "hard": "Hard",
+   "good": "Good",
+   "easy": "Easy"
   },
-  "skins": {
-    "question": "Which skin for the course?",
-    "clean": "clean (default): calm and airy, one accent colour; screen or colour print",
-    "basic": "basic: the look of the first prototype, blue titles, tinted boxes with a coloured bar",
-    "lisible": "lisible: child, struggling or dyslexic reader; Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5",
-    "encre": "encre: black-and-white laser print, adult in training; rules and symbols, no colour fill",
-    "recommend": "Recommended for this learner: {skin}"
+  "callouts": {
+   "tip": "Tip",
+   "question": "Question",
+   "info": "Going further",
+   "warning": "Warning",
+   "danger": "Pitfall",
+   "abstract": "Key takeaway",
+   "example": "Example",
+   "quote": "Quote",
+   "feynman": "Explain it in your own words",
+   "companion": "For the person helping"
   }
+ },
+ "skins": {
+  "question": "Which skin for the course?",
+  "clean": "clean: calm and airy, one accent colour; screen or colour print",
+  "basic": "basic (default): blue titles, tinted boxes with a coloured bar, the look of the first prototype",
+  "lisible": "lisible: child, struggling or dyslexic reader; Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5",
+  "encre": "encre: black-and-white laser print, adult in training; rules and symbols, no colour fill",
+  "recommend": "Recommended for this learner: {skin}"
+ },
+ "layout": {
+  "title": "Layout",
+  "question": "Which layout for the course? I suggest a profile, which you can adjust setting by setting.",
+  "recommend": "Recommended for this learner: {profile}",
+  "goldilocks": "Not too much, not too little: four settings, three steps at most each. Past a threshold, larger is not more legible, and each step adds pages.",
+  "profiles": {
+   "struggling-child": "Struggling child: lisible, 14 pt, airy, large writing zones",
+   "pupil": "Pupil: basic, 13 pt, standard",
+   "adult-paper": "Adult, paper: encre (black and white), 12 pt, compact",
+   "adult-tablet": "Adult, tablet: clean, screen page, 12 pt, small zones",
+   "quick-review": "Quick review: basic, 12 pt, compact, small zones"
+  },
+  "axes": {
+   "support": "Support",
+   "size": "Text size",
+   "density": "Density",
+   "writing": "Writing zones"
+  },
+  "values": {
+   "support": {
+    "paper": "A4 paper",
+    "tablet": "Tablet"
+   },
+   "size": {
+    "12": "12 pt",
+    "13": "13 pt",
+    "14": "14 pt"
+   },
+   "density": {
+    "airy": "Airy",
+    "standard": "Standard",
+    "compact": "Compact"
+   },
+   "writing": {
+    "small": "Small",
+    "normal": "Normal",
+    "large": "Large"
+   }
+  },
+  "describe": {
+   "support": {
+    "paper": "Printed A4, print margins.",
+    "tablet": "A 4:3 screen page of 180 x 240 mm, thin margins, links and contents unchanged."
+   },
+   "size": {
+    "12": "The minimum for running text.",
+    "13": "One step of comfort for a young reader.",
+    "14": "The useful maximum: beyond it, pages are added without better reading."
+   },
+   "density": {
+    "airy": "Line height 1.5, space between blocks.",
+    "standard": "Line height 1.4.",
+    "compact": "Line height 1.3; sections follow each other without a page break (except cover, cheat sheet, answer key)."
+   },
+   "writing": {
+    "small": "Zones 0.75 times as high, closer lines: little to write, or answers written elsewhere.",
+    "normal": "Zones as high as the course planned.",
+    "large": "Zones 1.5 times as high, wider lines for a child's handwriting."
+   }
+  },
+  "reasons": {
+   "skin_basic": "basic: the default skin, for no particular need.",
+   "skin_clean": "clean: calm, one accent colour, made for the screen.",
+   "skin_lisible": "lisible: a legible font, cream sheet, bold as the only emphasis, after the British Dyslexia Association style guide (references/print.md §3 and §4).",
+   "skin_encre": "encre: no information carried by colour alone, for a black-and-white laser print.",
+   "support_paper": "Paper: the course is read and written on in print.",
+   "support_tablet": "Tablet: a page the size of the screen saves zooming; a design choice of the skill, no study cited.",
+   "size_12": "12 pt: the minimum for running text; past the critical print size, larger type no longer speeds reading (Legge and Bigelow 2011, references/print.md §3).",
+   "size_13": "13 pt: one step of comfort for a young reader, inside the 12-14 pt range of the BDA guide (references/print.md §3).",
+   "size_14": "14 pt: for a struggling, dyslexic or low-vision reader; no more, as larger no longer helps (Legge and Bigelow 2011; BDA; references/print.md §3).",
+   "density_airy": "Airy: line height 1.5, what the BDA guide asks for dyslexic readers (references/print.md §4).",
+   "density_standard": "Standard: line height 1.4, the middle of the 1.3-1.5 range (references/print.md §4).",
+   "density_compact": "Compact: line height 1.3, the low end of the range, for a confident reader; fewer pages (references/print.md §4).",
+   "writing_small": "Small zones: an adult writes small, or answers elsewhere; a design choice, no study cited.",
+   "writing_normal": "Normal zones: the height the course planned for each answer.",
+   "writing_large": "Large zones: a child writes larger; a design choice, no study cited."
+  },
+  "explorer": {
+   "heading": "Layout explorer",
+   "intro": "The same course, paginated in this page at each change. Pick a profile, then adjust. The page count is an estimate: the PDF rendered by the skill is the reference.",
+   "profiles": "Profiles",
+   "skin": "Skin",
+   "advice": "Advice:",
+   "pages": "{n} pages",
+   "delta": "{k} compared with standard",
+   "same": "as many as standard",
+   "standard": "standard",
+   "standard_is": "Standard: {skin}, A4, 12 pt, standard, normal zones ({n} pages).",
+   "recommended": "recommended",
+   "computing": "Paginating...",
+   "computed": "Paginated in {s} s.",
+   "failed": "Pagination failed: {e}",
+   "loading": "Preparing the course...",
+   "all_pages": "All pages",
+   "page": "Page {i} of {n}",
+   "previous": "Previous page",
+   "next": "Next page",
+   "copy": "Copy",
+   "copied": "Copied",
+   "command": "Write in the course header:"
+  }
+ }
 }

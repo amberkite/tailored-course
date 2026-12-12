@@ -10,7 +10,8 @@ Usage:
     build_practice_html.py --autotest
 
 --skin <name> (or a top-level "skin" key; the option wins) gives the page the colours and font of
-a skin of ../skins/ (clean, the default, leaves the page as it is). An unknown skin is an error.
+a skin of ../skins/ (default basic; clean, the look the page is written in, leaves it as it is).
+An unknown skin is an error.
 
 Deterministic and self-contained: the page runs without AI, key or network (the pinned KaTeX
 from the CDN with an integrity hash, or --offline-assets), and the same JSON gives the same file,
@@ -929,7 +930,7 @@ def autotest():
             code_s, msg_s = build(example, sk, name)
             if code_s:
                 problems.append("skin %s: %s" % (name, msg_s))
-            elif name != skins.DEFAULT and ('id="skin-%s"' % name) not in sk.read_text(encoding="utf-8"):
+            elif name != skins.HTML_BASE and ('id="skin-%s"' % name) not in sk.read_text(encoding="utf-8"):
                 problems.append("skin %s: not applied" % name)
         if build(example, Path(tmp) / "nope.html", "nope")[0] != 1:
             problems.append("an unknown skin was accepted")
@@ -960,7 +961,7 @@ def main(argv=None):
     ap.add_argument("practice", nargs="?", help="practice.json")
     ap.add_argument("out", nargs="?", help="output .html")
     ap.add_argument("--autotest", action="store_true", help="build the bundled example and check it")
-    ap.add_argument("--skin", metavar="NAME", help="skin of ../skins/ (wins over the \"skin\" key; default clean)")
+    ap.add_argument("--skin", metavar="NAME", help="skin of ../skins/ (wins over the \"skin\" key; default basic)")
     ap.add_argument("--offline-assets", metavar="FOLDER",
                     help="local copies of KaTeX, inlined in the page (default: CDN with integrity hash); "
                          "env FLOW_TAILORED_COURSE_ASSETS does the same")
