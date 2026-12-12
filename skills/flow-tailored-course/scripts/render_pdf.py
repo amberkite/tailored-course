@@ -165,7 +165,7 @@ def prepare(md, base, labels, lay=None):
     return md, maths
 
 
-BREAK_KEPT = re.compile(r"corrig|answer key|answers|solutions", re.I)
+BREAK_KEPT = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)
 
 
 def page_html(meta, sections, base, labels, skin=None, lay=None):
