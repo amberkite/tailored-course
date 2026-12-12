@@ -49,6 +49,9 @@ Ask your agent for flashcards, an Anki deck or help memorising a chapter. The ag
 
 ## Install the Python dependencies
 
+To get the skill itself, the simplest way is the zip of the latest release: see
+**[Install](../../docs/install.md)** (every agent, macOS, Windows, Linux, common problems).
+
 <details open>
 <summary><b>Install and check</b></summary>
 

@@ -25,16 +25,19 @@ Each skill has its own README in English and French, with install steps and an e
 
 ## Quick start in 3 steps
 
-1. **Install the skills.** In Claude Code, the plugin (other agents: [Use with your agent](docs/agents.md)):
-   ```
-   /plugin marketplace add amberkite/tailored-course
-   /plugin install tailored-learning@tailored-course
-   ```
-2. **Install the Python dependencies** of the skill:
-   `pip install -r skills/flow-tailored-course/requirements.txt`, then `playwright install chromium`
-   (Windows: `py -m pip install -r skills\flow-tailored-course\requirements.txt`, then `py -m playwright install chromium`).
+1. **Download and unzip.** Take `tailored-learning-<version>.zip` (both skills) or one skill's zip from the
+   [latest release](https://github.com/amberkite/tailored-course/releases/latest), and unzip it into your
+   agent's skills folder, for example `~/.claude/skills/` for Claude Code (every agent: [Install](docs/install.md#3-unzip-where-your-agent-looks)).
+   Claude.ai: upload the skill's zip as it is. Claude Code also has a plugin:
+   `/plugin marketplace add amberkite/tailored-course` then `/plugin install tailored-learning@tailored-course`.
+2. **Install the Python packages**, in the skill folder: `python3 -m pip install -r requirements.txt`, then
+   `python3 -m playwright install chromium` for `flow-tailored-course`
+   (Windows: `py -m pip install -r requirements.txt`, then `py -m playwright install chromium`).
 3. **Ask your agent** in plain words, for example: *"My daughter is 13. She adds numerators and
    denominators when adding fractions. She loves horses. Can you make her a course?"*
+
+Every path (zip, plugin, install script, git clone), the prerequisites per system, how to check the
+install and the common problems: **[Install](docs/install.md)**.
 
 > [!TIP]
 > Nothing is produced before you say yes: the skill first asks a few grouped questions, then
@@ -126,54 +129,13 @@ Install paths, commands and limits, agent by agent: **[Use with your agent](docs
 | Gemini CLI | yes | `sh scripts/install.sh --agent gemini` |
 | Cursor | yes | `sh scripts/install.sh --agent cursor` |
 | GitHub Copilot | yes | `sh scripts/install.sh --agent copilot` |
-| Claude.ai | yes, by upload | zip the skill folder and upload it ([steps](docs/agents.md)) |
+| Claude.ai | yes, by upload | upload the skill's release zip ([steps](docs/install.md)) |
 | Claude API | yes, by upload | `POST /v1/skills` with the skill's files ([steps](docs/agents.md)) |
 | Any other agent | no | copy the folder and point to it from `AGENTS.md` |
 
 Support is read from each agent's official documentation on 2026-12-12
 ([sources](docs/compatibility-sources.md)): it reflects their documentation, not a live test of
 each agent. Tried one? Tell us in an issue.
-
-## Install
-
-<details>
-<summary><b>As a Claude Code plugin</b></summary>
-
-<br>
-
-```
-/plugin marketplace add amberkite/tailored-course
-/plugin install tailored-learning@tailored-course
-```
-
-The plugin exposes both skills from this repository. Python dependencies still need
-`pip install -r skills/<name>/requirements.txt`.
-
-</details>
-
-<details>
-<summary><b>By hand, for any agent</b></summary>
-
-<br>
-
-1. Copy or link the skill folder into your agent's skills folder: `sh scripts/install.sh --agent <name>`
-   (`claude`, `opencode`, `codex`, `gemini`, `cursor`, `copilot`, `generic`; `--dry-run` to preview).
-   Folders per agent: [Use with your agent](docs/agents.md).
-2. Install its Python dependencies: `pip install -r skills/<name>/requirements.txt`.
-3. Follow the "Install" section of the skill's README (some skills need a headless browser:
-   `playwright install chromium`).
-
-</details>
-
-<details>
-<summary><b>On Claude.ai</b></summary>
-
-<br>
-
-Turn on code execution, zip the skill folder, then upload it: Plugins, Add, Upload plugin (older
-layout: Customize, Skills, Upload a skill). Details and limits: [Use with your agent](docs/agents.md).
-
-</details>
 
 ## Principles
 

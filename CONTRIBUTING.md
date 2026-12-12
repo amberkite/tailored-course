@@ -42,6 +42,23 @@ flowchart LR
 > [!TIP]
 > A self-test takes seconds. Run it before you push: a red CI costs a round trip.
 
+## Build the release zips locally
+
+The zips attached to each release are built by `scripts/package.py` (standard library only, macOS,
+Linux and Windows). To build and check them as CI does:
+
+```bash
+python3 scripts/package.py --autotest      # self-test, no network
+python3 scripts/package.py --check         # build into dist/, then unzip and test each zip
+```
+
+Windows: `py scripts\package.py --check`. The first build downloads KaTeX, marked and Paged.js once
+into `dist/.cache/` and checks them against the pinned hashes; without network, use `--no-offline`.
+`--skill <name>` builds one skill, `--out <folder>` writes elsewhere. Two builds of the same tree give
+the same bytes: compare `dist/SHA256SUMS`. `dist/` is ignored by git. When a release is published,
+the `release-assets` workflow builds, checks, scans with gitleaks and attaches the zips and
+`SHA256SUMS` to it. What users do with them: [docs/install.md](docs/install.md).
+
 <details>
 <summary><b>Documentation conventions</b></summary>
 

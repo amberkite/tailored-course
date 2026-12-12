@@ -12,6 +12,11 @@ dossier par skill, un `SKILL.md` limité aux champs standard de l'en-tête, puis
 > (sources : [compatibility-sources.md](compatibility-sources.md), en anglais). Ils n'ont **pas** été
 > essayés dans une session réelle de chaque agent. Si quelque chose diffère chez vous, ouvrez une issue.
 
+> [!TIP]
+> Vous voulez seulement installer ? **[Installer](install.fr.md)** est le chemin court : télécharger le
+> zip de la dernière release, le dézipper dans le dossier ci-dessous, installer les paquets Python.
+> Cette page garde le détail et les sources, agent par agent.
+
 ## Ce qu'il faut pour tout agent
 
 - **Python 3.10 ou plus** et `pip`. La CI tourne sous Python 3.11.
@@ -39,8 +44,8 @@ l'un manque.
 | **Gemini CLI** | oui | `~/.gemini/skills/` ou `~/.agents/skills/` | `.gemini/skills/` ou `.agents/skills/` | `gemini skills install https://github.com/amberkite/tailored-course.git --path skills/flow-tailored-course` (options documentées, cette combinaison non essayée), ou `sh scripts/install.sh --agent gemini` | Activation par défaut des skills : non vérifiée. |
 | **Cursor** | oui | `~/.cursor/skills/` ou `~/.agents/skills/` | `.cursor/skills/` ou `.agents/skills/` (lit aussi `.claude/skills/`) | `sh scripts/install.sh --agent cursor` | Faits lus sur la page vers laquelle `cursor.com/docs/skills` redirige (voir les sources). |
 | **GitHub Copilot** (mode agent de VS Code, Copilot CLI, agent cloud) | oui | `~/.copilot/skills/` ou `~/.agents/skills/` | `.github/skills/` (aussi `.claude/skills/`, `.agents/skills/`) | `sh scripts/install.sh --agent copilot` | Les emplacements dépendent de la surface (doc GitHub) ; les paquets Python doivent être installés là où l'agent tourne. Les skills personnelles n'atteignent l'agent cloud que par le dossier `.copilot/skills` d'un dépôt de dotfiles, jamais dans les sessions GitHub Actions ([source](compatibility-sources.md)). |
-| **Claude.ai** | oui, par téléversement | - | - | Zipper le dossier de la skill (`cd skills && zip -r flow-tailored-course.zip flow-tailored-course` ; Windows : `Compress-Archive -Path flow-tailored-course -DestinationPath flow-tailored-course.zip`), puis Plugins, Add, Upload plugin (ancienne présentation : Customize, Skills, +, Create skill, Upload a skill). L'exécution de code doit être activée. | Installation des paquets Python et de Chromium dans le bac à sable, accès réseau : non vérifiés. |
-| **API Claude** | oui, par téléversement | - | - | `POST /v1/skills` avec les fichiers du dossier, puis `container.skills` et l'outil d'exécution de code dans l'API Messages | 20 skills par requête, envoi de moins de 30 Mo (`flow-tailored-course` pèse 7,3 Mo). Paquets et réseau du conteneur : non vérifiés. |
+| **Claude.ai** | oui, par téléversement | - | - | Téléverser le zip de release de la skill (`flow-tailored-course-<version>.zip`, [Installer](install.fr.md)), ou zipper vous-même le dossier de la skill (`cd skills && zip -r flow-tailored-course.zip flow-tailored-course` ; Windows : `Compress-Archive -Path flow-tailored-course -DestinationPath flow-tailored-course.zip`), puis Plugins, Add, Upload plugin (ancienne présentation : Customize, Skills, +, Create skill, Upload a skill). L'exécution de code doit être activée. | Installation des paquets Python et de Chromium dans le bac à sable, accès réseau : non vérifiés. |
+| **API Claude** | oui, par téléversement | - | - | `POST /v1/skills` avec les fichiers du dossier, puis `container.skills` et l'outil d'exécution de code dans l'API Messages | 20 skills par requête, envoi de moins de 30 Mo (`flow-tailored-course` pèse 7,3 Mo avec ses exemples ; son zip de release, sans eux, fait moins de 1 Mo). Paquets et réseau du conteneur : non vérifiés. |
 | **Tout autre agent** | non | - | - | Copier le dossier et le signaler dans `AGENTS.md`, ci-dessous | Marche si l'agent lit `AGENTS.md` (ou un fichier que vous lui donnez) et dispose d'un shell. |
 
 <details>

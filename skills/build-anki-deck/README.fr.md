@@ -49,6 +49,9 @@ Demandez à votre agent des flashcards, un deck Anki ou de l'aide pour mémorise
 
 ## Installer les dépendances Python
 
+Pour obtenir la skill elle-même, le plus simple est le zip de la dernière release : voir
+**[Installer](../../docs/install.fr.md)** (tous les agents, macOS, Windows, Linux, problèmes fréquents).
+
 <details open>
 <summary><b>Installer et vérifier</b></summary>
 
