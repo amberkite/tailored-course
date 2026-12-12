@@ -23,7 +23,7 @@ compatibility: >-
   pinned CDN libraries unless --offline-assets is used.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.4.0'
+  version: '0.4.1'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -31,7 +31,7 @@ metadata:
   depends-on: ''
   io-consumes: 'document-source'
   io-produces: 'pdf-imprimable, deck-anki, html-autonome'
-  requires-python: 'playwright, PyMuPDF, genanki, sympy'
+  python-packages: 'playwright; PyMuPDF; genanki; sympy'
 ---
 
 # flow-tailored-course - a course built for one learner
@@ -50,7 +50,7 @@ Two audiences, one engine:
 Throughout, the person who learns is **the learner**; the person who helps is **the
 companion** (parent, tutor, manager, mentor).
 
-`SKILL_DIR` below is the folder that holds this file.
+`SKILL_DIR` below is the folder that holds this file. Commands are written for a POSIX shell with `python3`; on Windows (PowerShell) use `py` instead of `python3`, and `$env:SKILL_DIR` or the full path for `"$SKILL_DIR"`.
 
 **Any agent.** This skill follows the open Agent Skills format and names no tool of a particular
 agent. It needs only to read files and run shell commands (`python3`). Where a step names a
