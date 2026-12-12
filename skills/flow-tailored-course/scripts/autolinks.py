@@ -343,11 +343,11 @@ class Course:
             self.notes.append("note: items written more than once outside the answer key (links go to the "
                               "first one): " + ", ".join(twice))
         alone = [o["name"] for k, o in self.answer_of.items() if k not in self.statement and k[0] != "quiz"]
-        if alone:
+        # Only in a course that pairs some statement with its answer: a file of answers alone (a mock
+        # exam's answer key) or of statements alone (a mock exam) is a normal document, not a slip.
+        paired = any(k in self.statement for k in self.answer_of if k[0] != "quiz")
+        if alone and paired:
             self.notes.append("note: answers without a statement in this course: " + ", ".join(alone))
-        if not any(self.answer) and any(o["key"][0] in vocab.answered for o in self.occ):
-            self.notes.append("note: numbered items but no answer-key section (a section title with one of: "
-                              "answer key, answers, solutions, corrigé, correctif), so no statement-answer links")
         self.used = set()  # id() of the label occurrences a link points to
         # shortcut reference links, `[text]` with a definition `[text]: url`, are protected as well
         defs = sorted({re.sub(r"\s+", " ", m.group(1).strip()) for ls in self.lines for line in ls
@@ -809,8 +809,9 @@ def edge_checks(en):
         bad.append(f"edge: links without target {dead_links(out)}, or not idempotent")
     notes = []
     apply({"lang": "en"}, [("Practice", "", "### Exercise 1\nText.\n")], en, notes=notes)
-    if not any("no answer-key section" in n for n in notes):
-        bad.append(f"edge: no note for a course without answer key: {notes}")
+    apply({"lang": "en"}, [("Answer key", "", "**Exercise 1.** Text.\n")], en, notes=notes)
+    if notes:
+        bad.append(f"edge: a file of statements alone or of answers alone printed a note: {notes}")
     dup = [("A", "", "<!-- anchor: x -->**Q1.** a\n\n<!-- anchor: x -->b\n\n`<!-- anchor: x -->`\n")]
     if anchor_notes(dup) != ["note: anchor 'x' is written 2 times; links go to the first one"]:
         bad.append(f"edge: anchor notes {anchor_notes(dup)}")

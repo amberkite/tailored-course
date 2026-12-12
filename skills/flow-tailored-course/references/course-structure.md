@@ -180,8 +180,8 @@ says `autolinks: no`, and then the PDF is what it was without them):
   gets `← statement` (`← énoncé`), right after the label or on the line after the heading.
   `**Quiz.**` in the answer key links back to the quiz heading. So write the answer under the same
   label: `**Exercise 3.**`, `**Q2.**`. The render prints a `note:` line (never an error) for an item
-  written twice outside the answer key (links go to the first), an answer without statement, and
-  numbered items in a course without answer key.
+  written twice outside the answer key (links go to the first) and, in a course that pairs other
+  statements with their answers, for an answer without statement.
 - **Mentions.** In running text, "exercise 3", "Q2", "notions 1 and 3" link to the item, unless the
   number is followed by another number (`Q1 2026`) or a word of `not_before` (English "times", "x";
   French "fois", "x"). Never in a heading, a link (inline, reference-style, or with its text over two

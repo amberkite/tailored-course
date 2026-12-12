@@ -11,7 +11,7 @@
 - `autolinks: no` in the header turns it all off: the Typst PDF of `examples/layout/showcase.md` with the key is byte for byte the one of 0.7.2, in the four skins. The rewrite is idempotent.
 - The French answer key "Le correctif" (the title of the skeleton and of the fractions example) is now recognised by `BREAK_KEPT`, which matched "Corrigé" but not "correctif": in compact density it starts on a new page, as the English "Answer key" already did.
 - Typst: DejaVu Sans Mono (embedded in Typst) follows Noto Emoji in the font list, for the arrows that Atkinson Hyperlegible lacks (`lisible`).
-- Measured on the public examples with Typst (2026-12-13): the DDD course goes from 58 to 125 internal links, and from 35 to 36 pages in `basic` and 47 to 48 in `lisible` (`clean` 40 and `encre` 33 unchanged); the fractions course from 56 to 112 links, with the same page counts in the four skins. The mock exams are unchanged (rendered alone, they print the notes "no answer-key section" or "answers without a statement"). The committed example PDFs are not re-rendered.
+- Measured on the public examples with Typst (2026-12-13): the DDD course goes from 58 to 125 internal links, and from 35 to 36 pages in `basic` and 47 to 48 in `lisible` (`clean` 40 and `encre` 33 unchanged); the fractions course from 56 to 112 links, with the same page counts in the four skins. The mock exams are unchanged. The committed example PDFs are not re-rendered.
 - The autotests of both renderers render a course with the new links in each engine, check the count of links and that each one has a target, and check that `autolinks: no` leaves only the link written by hand.
 
 ## 0.7.2 - 2026-12-13

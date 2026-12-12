@@ -312,7 +312,7 @@ question and its answer in the answer key are linked both ways (write the answer
 label, `**Exercise 3.**`, `**Q2.**`), a mention such as "exercise 3" or "Q2" links to the item, and the
 terms of a `<!-- links: term = target ; ... -->` marker link to their heading or item. A pair
 without `=` or an unknown target stops the render (exit 1, the pair named); a `note:` line (an item
-written twice, an answer without statement, no answer key) does not. `autolinks: no` in the header
+written twice, an answer without statement) does not. `autolinks: no` in the header
 turns it off. What stays by hand: `references/course-structure.md` §8.
 **Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
 offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
