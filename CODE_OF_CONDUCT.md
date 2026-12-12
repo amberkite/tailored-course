@@ -1,3 +1,4 @@
+<p align="center"><b>English</b> · <a href="CODE_OF_CONDUCT.fr.md">Français</a></p>
 
 # Contributor Covenant Code of Conduct
 
@@ -82,6 +83,3 @@ For answers to common questions about this code of conduct, see the FAQ at [http
 [Mozilla CoC]: https://github.com/mozilla/diversity
 [FAQ]: https://www.contributor-covenant.org/faq
 [translations]: https://www.contributor-covenant.org/translations
-
-
-Ce code de conduite est le Contributor Covenant 2.1, texte officiel en anglais. Pour signaler un comportement, utiliser le signalement privé de GitHub (« Report a vulnerability », onglet Security du dépôt) en indiquant qu'il s'agit d'une question de conduite.
