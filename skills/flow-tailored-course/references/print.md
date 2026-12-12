@@ -1,0 +1,61 @@
+# Print - four evidence-based rules for courses on paper
+
+Researched 2026-12-12. Each rule gives what to do, why, the sources and the level of evidence: **A** meta-analysis, **B** experimental study, **C** expert or official guide. Most typography research was run on screens; where a rule rests on screen studies, it says so. Complements `presentation.md`.
+
+## 1. Put labels inside the figure, cut decoration
+
+**Do:** write each label and short explanation inside the figure, next to the part it names, not in a legend below or on another page. Remove decorative images, anecdotes and colours that carry no meaning.
+
+**Why:** when text and figure are apart, the learner holds one in memory while searching the other (split attention). Interesting but irrelevant details pull attention away from the content.
+
+**Sources:**
+- Chandler, P. & Sweller, J. (1991). Cognitive load theory and the format of instruction. *Cognition and Instruction*, 8(4), 293-332. Six experiments; integrated format beats separated format. **B**
+- Ginns, P. (2006). Integrating information: A meta-analysis of the spatial contiguity and temporal contiguity effects. *Learning and Instruction*, 16(6), 511-525. 50 independent studies. **A**
+- Rey, G. D. (2012). A review of research and a meta-analysis of the seductive detail effect. *Educational Research Review*, 7(3), 216-237. 39 effects; small to medium harm on retention, medium on transfer. **A**
+
+**For the generator:** figure labels live in the SVG (`svg_kit.py`), never only in the caption; one figure per idea; no stock illustration.
+
+## 2. Worked example, then faded example, then full problem
+
+**Do:** for each new skill, print a fully worked example, then the same kind of problem with one step blank, then two steps blank, then a full problem. For learners who already know the field, shorten the worked part.
+
+**Why:** a novice learns more from studying a solution than from struggling alone; removing steps one at a time moves them to independent work. For experts the same help becomes redundant and can hurt (expertise reversal).
+
+**Sources:**
+- Atkinson, R. K., Derry, S. J., Renkl, A. & Wortham, D. (2000). Learning from examples: Instructional principles from the worked examples research. *Review of Educational Research*, 70(2), 181-214. **B** (review)
+- Renkl, A. & Atkinson, R. K. (2003). Structuring the transition from example study to problem solving in cognitive skill acquisition: A cognitive load perspective. *Educational Psychologist*, 38(1), 15-22. **B**
+- Barbieri, C. A., Miller-Cotto, D., Clerjuste, S. N. & Chawla, K. (2023). A meta-analysis of the worked examples effect on mathematics performance. *Educational Psychology Review*, 35, art. 11. Mean g = 0.48. **A**
+- Kalyuga, S., Ayres, P., Chandler, P. & Sweller, J. (2003). The expertise reversal effect. *Educational Psychologist*, 38(1), 23-31. **B**
+
+**For the generator:** every notion with a procedure follows the sequence solved, faded, full; the intake level (novice, partial, advanced) sets how much is solved.
+
+## 3. Body text 12 pt minimum, 13-14 pt for struggling readers
+
+**Do:** set body text at 12 pt at least; 13 to 14 pt for young children, struggling or dyslexic readers; nothing under 10 pt, captions and footers included. Do not go larger "to be safe".
+
+**Why:** reading speed rises until a critical print size, then stays flat; larger type adds pages without helping, and children read no better in much larger type.
+
+**Sources:**
+- Legge, G. E. & Bigelow, C. A. (2011). Does print size matter for reading? A review of findings from vision science and typography. *Journal of Vision*, 11(5):8. **B** (review)
+- Katzir, T., Hershko, S. & Halamish, V. (2013). Study of print size in 2nd and 5th graders, *PLoS ONE*. Exact title and whether the reading was on screen or paper not confirmed. **B**
+- British Dyslexia Association, Dyslexia Style Guide: 12-14 pt. The guide page could not be read (404); figures from secondary sources. **C**
+
+**For the generator:** `clean` and `encre` at 10.5-12 pt are for adults and confident readers; the `lisible` skin sets 13-14 pt.
+
+## 4. 45-70 characters per line, line spacing 1.3-1.5, left-aligned
+
+**Do:** keep lines between 45 and 70 characters, spaces included; set line spacing at 1.3 to 1.5 times the type size (1.5 for dyslexic readers); align left, ragged right, no justification (or justification only with hyphenation).
+
+**Why:** long lines make the eye lose the start of the next line; justification creates uneven gaps ("rivers") that slow struggling readers.
+
+**Sources:**
+- Butterick, M. *Practical Typography*: 45-90 characters per line, line spacing 120-145 %, justify only with hyphenation. **C**
+- British Dyslexia Association, Dyslexia Style Guide (via secondary sources): line spacing at least 1.5, left-aligned, not justified. **C**
+- Rello, L., Pielot, M. & Marcos, M.-C. (2016). Make it big! The effect of font size and line spacing on online readability. *CHI 2016*, 3637-3648. Line spacing matters little except at extremes; screen study. **B**
+
+**For the generator:** A4 single column at 12 pt runs past 70 characters: use wider margins or a narrower text column; check the measure in each skin.
+
+## Not retained
+
+- "Dyslexia fonts" (OpenDyslexic, Dyslexie): no benefit (Azzarello et al., 2026, *Annals of Dyslexia*, meta-analysis of 15 studies, g = -0.04; Wery & Diliberto, 2017). The apparent gain comes from wider spacing (Marinus et al., 2016). Do not recommend them.
+- Atkinson Hyperlegible has no independent study: present it as a legibility choice, not a proven effect.

@@ -1,0 +1,96 @@
+/* Skin "lisible": for children, struggling readers and readers with dyslexia.
+   After the British Dyslexia Association Dyslexia Style Guide (2023; see references/presentation.md §6):
+   a sans-serif font (Atkinson Hyperlegible, Braille Institute, SIL Open Font License, shipped in
+   assets/fonts/ and embedded), 13 pt body text, line height 1.5, slightly wider letter and word spacing,
+   a cream page instead of white, emphasis in bold only (no italics, no underline), left-aligned and
+   never justified, space between paragraphs, headings larger and bold. */
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-style: normal;
+             src: url("font:AtkinsonHyperlegible-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-style: normal;
+             src: url("font:AtkinsonHyperlegible-Bold.woff2") format("woff2"); }
+@page { size: A4; margin: 18mm 18mm 21mm; }
+:root { --ink:#1c1c1c; --accent:#1d4f91; --page:#fbf5e4; --panel:#fffdf6; --line:#d8cda9; --grey:#4a4a4a;
+        --green:#1d6b2c; --orange:#8a4b00; --red:#a01d1d; --violet:#5b3591; --brown:#6b4231; --cyan:#0b5f69; }
+/* The sheet colour, margins included, is painted by render_pdf.py from --page-bg. */
+body { font-family: "Atkinson Hyperlegible", Verdana, Arial, sans-serif; font-size: 13pt; line-height: 1.5;
+       letter-spacing: 0.02em; word-spacing: 0.12em; color: var(--ink); text-align: left; hyphens: none; }
+em, i, cite, .callout.quote { font-style: normal; }
+em, i { font-weight: 700; }
+u, ins { text-decoration: none; font-weight: 700; }
+.cover { min-height: 245mm; display: flex; flex-direction: column; justify-content: center; }
+.cover img.hero { width: 100%; max-height: 62mm; object-fit: contain; margin-bottom: 14px; }
+.cover .kicker { color: var(--accent); font-weight: 700; font-size: 12pt; }
+.cover h1.title { font-size: 32pt; font-weight: 700; line-height: 1.15; margin: 4px 0 8px; color: var(--ink); border: none; }
+.cover .sub { font-size: 16pt; color: var(--grey); margin-bottom: 16px; }
+.cover .for { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 0 0 14px; }
+.toc { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+.toc .t { font-weight: 700; font-size: 15pt; margin-bottom: 6px; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 12pt; }
+.toc li:last-child { border-bottom: none; }
+.toc li .n { font-weight: 700; color: var(--accent); width: 20px; }
+.toc li a { color: var(--ink); border: none; font-weight: 700; }
+.toc li .f { color: var(--grey); margin-left: auto; font-size: 10.5pt; text-align: right; }
+section.sec { break-before: page; }
+.sec .num { color: var(--accent); font-weight: 700; font-size: 12pt; }
+h1 { font-size: 24pt; font-weight: 700; line-height: 1.2; margin: 2px 0 6px; color: var(--ink); }
+.sec .function { color: var(--grey); font-size: 13pt; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--line); }
+h2 { font-size: 17pt; font-weight: 700; margin: 22px 0 8px; break-after: avoid; }
+h3 { font-size: 15pt; font-weight: 700; margin: 16px 0 6px; break-after: avoid; }
+h3.qh { font-size: 15pt; margin: 20px 0 8px; padding-left: 10px; border-left: 5px solid var(--accent); }
+div.keep, div.qblock { break-inside: avoid; }
+ul.subq { list-style: none; padding-left: 0; margin: 8px 0 0; }
+ul.subq > li { margin: 14px 0 0; break-after: avoid; }
+p { margin: 0 0 10px; }
+li { margin: 6px 0; }
+strong, b { font-weight: 700; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 12pt; break-inside: avoid; background: var(--panel); }
+th { text-align: left; font-weight: 700; padding: 6px 9px; border-bottom: 2px solid var(--ink); }
+td { padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+figure { margin: 12px auto 14px; text-align: center; break-inside: avoid; }
+figure img { max-width: 90%; max-height: 82mm; background: #fff; border-radius: 8px; padding: 4px; }
+figcaption { font-size: 12pt; color: var(--grey); margin-top: 6px; }
+.callout { background: var(--panel); border-left: 6px solid var(--accent); border-radius: 10px; padding: 10px 16px; margin: 12px 0; break-inside: avoid; }
+.callout .ct { font-weight: 700; font-size: 13.5pt; margin-bottom: 4px; }
+.callout .ct::before { margin-right: 8px; }
+.callout.tip { border-color: var(--green); background: #eaf4e6; } .callout.tip .ct { color: var(--green); } .callout.tip .ct::before { content: "🧭"; }
+.callout.question { border-color: var(--violet); background: #efe9f6; } .callout.question .ct { color: var(--violet); } .callout.question .ct::before { content: "🤔"; }
+.callout.info { border-color: var(--brown); background: #f4ece3; } .callout.info .ct { color: var(--brown); } .callout.info .ct::before { content: "🔗"; }
+.callout.warning { border-color: var(--orange); background: #fbecd2; } .callout.warning .ct { color: var(--orange); } .callout.warning .ct::before { content: "⚠️"; }
+.callout.danger { border-color: var(--red); background: #f8e1dc; } .callout.danger .ct { color: var(--red); } .callout.danger .ct::before { content: "⛔"; }
+.callout.abstract { border-color: var(--accent); background: #e5edf6; } .callout.abstract .ct { color: var(--accent); } .callout.abstract .ct::before { content: "📌"; }
+.callout.example { border-color: var(--cyan); background: #e3f1f0; } .callout.example .ct { color: var(--cyan); } .callout.example .ct::before { content: "✏️"; }
+.callout.quote { border-color: var(--grey); background: #f1ede2; } .callout.quote .ct { color: var(--ink); } .callout.quote .ct::before { content: "💬"; }
+.callout.feynman { border-color: var(--accent); background: #e5edf6; } .callout.feynman .ct { color: var(--accent); } .callout.feynman .ct::before { content: "🗣️"; }
+.callout.companion { border-color: var(--grey); background: #efebe0; } .callout.companion .ct { color: var(--grey); } .callout.companion .ct::before { content: "👪"; }
+.callout table { background: transparent; }
+.callout table td, .callout table th { background: transparent; }
+.zone { border: 1.5px solid #b9ae8c; border-radius: 10px; margin: 6px 0 14px; break-inside: avoid; background-color: #fff;
+  background-image: repeating-linear-gradient(#fff 0 7.4mm, #cfc7ad 7.4mm 7.8mm); }
+.callout .zone { margin: 6px 0 2px; }
+.blank { display: inline-block; min-width: 44mm; border-bottom: 1.5px solid #555; height: 1.2em; vertical-align: baseline; margin: 0 3px; }
+.callout ol, .callout ul { margin: 6px 0; padding-left: 22px; }
+.callout ol li { padding: 3px 0; }
+.ratings { white-space: nowrap; font-size: 10.5pt; }
+.chip { display: inline-block; border: 1.5px solid; border-radius: 9999px; padding: 0 8px; margin-left: 4px; font-weight: 700; background: #fff; }
+.chip.r { color: var(--red); } .chip.o { color: var(--orange); } .chip.g { color: var(--green); } .chip.b { color: var(--accent); }
+.pagebreak { break-after: page; column-span: all; height: 0; }
+a { color: var(--accent); text-decoration: none; font-weight: 700; border: none; }
+.cheat { columns: 2; column-gap: 8mm; font-size: 12pt; line-height: 1.4; }
+.cheat .callout { break-inside: avoid; margin: 0 0 8px; padding: 8px 12px; }
+.cheat .callout .ct { font-size: 12pt; }
+.cheat h2 { column-span: all; }
+.cheat figure img { max-height: 42mm; }
+.marker { font-size: 2px; color: var(--page); line-height: 2px; height: 2px; overflow: hidden;
+          font-family: Helvetica, Arial, sans-serif; letter-spacing: 0; word-spacing: 0; }
+.katex { font-size: 1.08em; }
+
+/* Measure: 45 to 70 characters per line of running text (references/print.md §4). The text column is
+   narrower than the page; the cheat sheet keeps the full width for its two columns. */
+.cover, .sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {
+  max-width: 156mm; margin-left: auto; margin-right: auto; }
+
+/* Tokens read by scripts/skins.py (footer drawn by PyMuPDF; HTML outputs). */
+:root { --footer-accent:#1d4f91; --footer-text:#3a3a3a; --footer-rule:#c9bd96; --footer-size:10; --page-bg:#fbf5e4;
+        --app-font:"Atkinson Hyperlegible", Verdana, Arial, sans-serif;
+        --app-ink:#1c1c1c; --app-muted:#4a4a4a; --app-accent:#1d4f91; --app-panel:#fffdf6; --app-line:#c9bd96; --app-bg:#fbf5e4; }

@@ -1,0 +1,82 @@
+
+/* Theme "clean": ink #1d1d1f, a single action blue #0066cc, light grey panels #f5f5f7, hairlines #e0e0e0,
+   radii 11 and 18 px, no shadow. Secondary grey #6e6e73 keeps 4.5:1 contrast (WCAG 1.4.3). */
+@page { size: A4; margin: 18mm 18mm 20mm; }
+:root { --ink:#1d1d1f; --blue:#0066cc; --panel:#f5f5f7; --line:#e0e0e0; --grey:#6e6e73;
+        --green:#1e7a1e; --orange:#a3520a; --red:#b0201f; --violet:#6b3fa0; --brown:#7a4a3a; --olive:#5d5e0f; --cyan:#0b6e79; }
+body { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, Helvetica, sans-serif;
+       font-size: 12pt; line-height: 1.47; color: var(--ink); text-align: left; letter-spacing: -0.01em; }
+h1, h2, h3, .title, .kicker { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter, Helvetica, sans-serif; }
+.cover { min-height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+.cover img.hero { width: 100%; max-height: 66mm; object-fit: contain; margin-bottom: 14px; }
+.cover .kicker { color: var(--blue); font-weight: 600; font-size: 11pt; }
+.cover h1.title { font-size: 38pt; font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; margin: 4px 0 6px; color: var(--ink); border: none; }
+.cover .sub { font-size: 17pt; color: var(--grey); margin-bottom: 18px; letter-spacing: -0.015em; }
+.cover .for { background: var(--panel); border-radius: 18px; padding: 12px 18px; margin: 0 0 14px; }
+.toc { background: var(--panel); border-radius: 18px; padding: 12px 18px; }
+.toc .t { font-weight: 600; font-size: 13pt; margin-bottom: 6px; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 11pt; }
+.toc li:last-child { border-bottom: none; }
+.toc li .n { font-weight: 600; color: var(--blue); width: 18px; }
+.toc li a { color: var(--ink); border: none; font-weight: 600; }
+.toc li .f { color: var(--grey); margin-left: auto; font-size: 9.5pt; text-align: right; }
+section.sec { break-before: page; }
+.sec .num { font-family: "SF Pro Display", -apple-system, sans-serif; color: var(--blue); font-weight: 600; font-size: 11pt; }
+h1 { font-size: 26pt; font-weight: 700; letter-spacing: -0.022em; line-height: 1.1; margin: 2px 0 4px; color: var(--ink); }
+.sec .function { color: var(--grey); font-size: 12pt; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+h2 { font-size: 15pt; font-weight: 600; letter-spacing: -0.015em; margin: 20px 0 6px; break-after: avoid; }
+h3 { font-size: 12.5pt; font-weight: 600; margin: 14px 0 4px; break-after: avoid; }
+h3.qh { font-size: 13pt; margin: 20px 0 6px; padding-left: 9px; border-left: 3px solid var(--blue); }
+div.keep, div.qblock { break-inside: avoid; }
+ul.subq { list-style: none; padding-left: 0; margin: 8px 0 0; }
+ul.subq > li { margin: 12px 0 0; break-after: avoid; }
+p, li { margin: 5px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 10.5pt; break-inside: avoid; }
+th { text-align: left; font-weight: 600; color: var(--grey); font-size: 9.5pt; padding: 5px 8px; border-bottom: 1.5px solid var(--ink); }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+figure { margin: 10px auto 12px; text-align: center; break-inside: avoid; }
+figure img { max-width: 86%; max-height: 82mm; }
+figcaption { font-size: 10pt; color: var(--grey); margin-top: 4px; }
+.callout { background: var(--panel); border-radius: 14px; padding: 9px 14px; margin: 10px 0; break-inside: avoid; }
+.callout .ct { font-family: "SF Pro Display", -apple-system, sans-serif; font-weight: 600; margin-bottom: 3px; }
+.callout .ct::before { margin-right: 7px; }
+.callout.tip .ct { color: var(--green); } .callout.tip .ct::before { content: "🧭"; }
+.callout.question .ct { color: var(--violet); } .callout.question .ct::before { content: "🤔"; }
+.callout.info .ct { color: var(--brown); } .callout.info .ct::before { content: "🔗"; }
+.callout.warning { background: #fff6e8; } .callout.warning .ct { color: var(--orange); } .callout.warning .ct::before { content: "⚠️"; }
+.callout.danger { background: #fdeeee; } .callout.danger .ct { color: var(--red); } .callout.danger .ct::before { content: "⛔"; }
+.callout.abstract .ct { color: var(--blue); } .callout.abstract .ct::before { content: "📌"; }
+.callout.example .ct { color: var(--cyan); } .callout.example .ct::before { content: "✏️"; }
+.callout.quote .ct { color: var(--ink); } .callout.quote .ct::before { content: "💬"; }
+.callout.feynman { background: #eef5fc; } .callout.feynman .ct { color: var(--blue); } .callout.feynman .ct::before { content: "🗣️"; }
+.callout.companion .ct { color: var(--grey); } .callout.companion .ct::before { content: "👪"; }
+.callout table td, .callout table th { background: transparent; }
+.zone { border: 1px solid #d2d2d7; border-radius: 11px; margin: 4px 0 12px; break-inside: avoid;
+  background-image: repeating-linear-gradient(#fff 0 7.5mm, #ececf0 7.5mm 7.8mm); }
+.blank { display: inline-block; min-width: 42mm; border-bottom: 1px solid #86868b; height: 1.1em; vertical-align: baseline; margin: 0 2px; }
+.callout .zone { background-color: #fff; margin: 6px 0 2px; }
+.callout ol, .callout ul { margin: 4px 0; padding-left: 20px; }
+.callout ol li { padding: 3px 0; }
+.ratings { white-space: nowrap; font-size: 9pt; }
+.chip { display: inline-block; border: 1.2px solid; border-radius: 9999px; padding: 0 7px; margin-left: 4px; font-weight: 600; }
+.chip.r { color: var(--red); } .chip.o { color: var(--orange); } .chip.g { color: var(--green); } .chip.b { color: var(--blue); }
+.pagebreak { break-after: page; column-span: all; height: 0; }
+a { color: var(--blue); text-decoration: none; border-bottom: 1px solid rgba(0,102,204,.35); }
+.cheat { columns: 2; column-gap: 7mm; font-size: 10.5pt; }
+.cheat .callout { break-inside: avoid; margin: 0 0 6px; padding: 7px 11px; }
+.cheat h2 { column-span: all; }
+.cheat figure img { max-height: 42mm; }
+.marker { font-size: 2px; color: #fff; line-height: 2px; height: 2px; overflow: hidden; }
+.katex { font-size: 1.04em; }
+
+/* Measure: 45 to 70 characters per line of running text (references/print.md §4). The text column is
+   narrower than the page; the cheat sheet keeps the full width for its two columns. */
+.cover, .sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {
+  max-width: 134mm; margin-left: auto; margin-right: auto; }
+
+/* Tokens read by scripts/skins.py: the footer that PyMuPDF draws (colours, size in pt) and the
+   HTML outputs (practice, Explore, video slideshow). Every skin declares the same set. */
+:root { --footer-accent:#0066cc; --footer-text:rgb(43% 43% 45%); --footer-rule:rgb(88% 88% 88%); --footer-size:9; --page-bg:#ffffff;
+        --app-font:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        --app-ink:#1d1d1f; --app-muted:#515154; --app-accent:#0066cc; --app-panel:#f5f5f7; --app-line:#c7c7cc; --app-bg:#ffffff; }

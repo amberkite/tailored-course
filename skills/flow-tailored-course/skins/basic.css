@@ -1,0 +1,88 @@
+/* Skin "basic": the look of the first prototype of this skill, kept for those who prefer it.
+   Helvetica 10.5 pt, Tableau blue #1f77b4 for titles and links, an orange bar on question titles,
+   boxes with a 4 px coloured left border on a light tint, bordered tables with a grey header,
+   14 mm margins. Denser than `clean`: more text per page. */
+@page { size: A4; margin: 14mm 14mm 16mm; }
+:root { --ink:#222; --blue:#1f77b4; --orange:#ff7f0e; --grey:#666; --line:#ccc;
+        --green:#2ca02c; --red:#d62728; --violet:#9467bd; --brown:#8c564b; --pink:#d63384; --cyan:#17becf; --olive:#8a8b16; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; line-height: 1.45; color: var(--ink); text-align: left; }
+.cover { min-height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+.cover img.hero { width: 100%; max-height: 66mm; object-fit: contain; margin-bottom: 12px; }
+.cover .kicker { color: var(--grey); font-weight: bold; font-size: 10pt; }
+.cover h1.title { font-size: 28pt; font-weight: bold; color: var(--blue); line-height: 1.1; margin: 4px 0 6px;
+                  border-bottom: 3px solid var(--blue); padding-bottom: 6px; }
+.cover .sub { font-size: 14pt; color: #444; margin-bottom: 14px; }
+.cover .for { border-left: 4px solid var(--blue); background: #eef5fb; padding: 6px 12px; margin: 0 0 14px; }
+.toc { border: 1px solid #ddd; border-radius: 6px; padding: 8px 14px; font-size: 9.8pt; }
+.toc .t { font-weight: bold; color: var(--blue); margin-bottom: 4px; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li { display: flex; gap: 8px; padding: 2px 0; }
+.toc li .n { font-weight: bold; color: var(--blue); width: 16px; }
+.toc li a { color: var(--blue); border: none; }
+.toc li .f { color: #7f7f7f; margin-left: auto; font-size: 9pt; text-align: right; }
+section.sec { break-before: page; }
+.sec .num { color: var(--orange); font-weight: bold; font-size: 10pt; }
+h1 { font-size: 19pt; color: var(--blue); border-bottom: 3px solid var(--blue); padding-bottom: 4px; margin: 0 0 4px; }
+.sec .function { color: #555; font-size: 10.5pt; margin: 0 0 12px; }
+h2 { font-size: 15pt; color: var(--blue); margin: 18px 0 6px; break-after: avoid; }
+h3 { font-size: 12pt; color: #333; border-left: 4px solid var(--orange); padding-left: 8px; margin: 16px 0 6px; break-after: avoid; }
+h3.qh { font-size: 12pt; }
+h4 { font-size: 11pt; color: #444; margin: 12px 0 4px; break-after: avoid; }
+h3 + p, h4 + p { break-after: avoid; }
+div.keep, div.qblock { break-inside: avoid; }
+ul.subq { list-style: none; padding-left: 0; margin: 6px 0 0; }
+ul.subq > li { margin: 10px 0 0; break-after: avoid; }
+p, li { margin: 4px 0; }
+hr { border: none; border-top: 1px solid #ddd; margin: 12px 0; }
+table { border-collapse: collapse; margin: 8px 0 10px; font-size: 9.8pt; break-inside: avoid; width: 100%; }
+td, th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: middle; }
+th { background: #f1f1f1; }
+figure { margin: 6px auto 10px; text-align: center; break-inside: avoid; }
+figure img { max-width: 72%; max-height: 82mm; }
+figcaption { font-size: 9pt; color: var(--grey); margin-top: 3px; }
+.callout { border-left: 4px solid var(--blue); background: #eef5fb; padding: 6px 12px; margin: 10px 0; break-inside: avoid; }
+.callout .ct { font-weight: bold; margin-bottom: 2px; }
+.callout .ct::before { margin-right: 6px; }
+.callout.warning { border-color: var(--orange); background: #fff3e6; }
+.callout.tip { border-color: var(--green); background: #eef8ee; }
+.callout.question { border-color: var(--violet); background: #f5f0fb; }
+.callout.example { border-color: var(--cyan); background: #eefafb; }
+.callout.quote { border-color: var(--pink); background: #fdf0f7; font-style: italic; }
+.callout.abstract { border-color: var(--blue); background: #eef5fb; }
+.callout.info { border-color: var(--brown); background: #f7f1ee; }
+.callout.danger { border-color: var(--red); background: #fdeeee; }
+.callout.feynman { border-color: var(--olive); background: #f8f8e8; }
+.callout.companion { border-color: #7f7f7f; background: #f4f4f4; }
+.callout.tip .ct::before { content: "🧭"; } .callout.question .ct::before { content: "🤔"; }
+.callout.info .ct::before { content: "🔗"; } .callout.warning .ct::before { content: "⚠️"; }
+.callout.danger .ct::before { content: "⛔"; } .callout.abstract .ct::before { content: "📌"; }
+.callout.example .ct::before { content: "✏️"; } .callout.quote .ct::before { content: "💬"; }
+.callout.feynman .ct::before { content: "🗣️"; } .callout.companion .ct::before { content: "👪"; }
+.callout table td, .callout table th { background: transparent; }
+.zone { border: 1px solid #ccc; border-radius: 4px; margin: 4px 0 10px; break-inside: avoid;
+  background-image: repeating-linear-gradient(#fff 0 7.5mm, #e4e4e4 7.5mm 7.8mm); }
+.callout .zone { background-color: #fff; margin: 6px 0 2px; }
+.blank { display: inline-block; min-width: 40mm; border-bottom: 1px solid #888; height: 1.1em; vertical-align: baseline; margin: 0 2px; }
+.callout ol, .callout ul { margin: 4px 0; padding-left: 20px; }
+.ratings { white-space: nowrap; font-size: 8.5pt; }
+.chip { display: inline-block; border: 1px solid; border-radius: 3px; padding: 0 5px; margin-left: 4px; font-weight: bold; }
+.chip.r { color: #c01f20; } .chip.o { color: #b85a00; } .chip.g { color: #23801f; } .chip.b { color: var(--blue); }
+.pagebreak { break-after: page; column-span: all; height: 0; }
+a { color: var(--blue); text-decoration: none; border-bottom: 1px dotted var(--blue); }
+.cheat { columns: 2; column-gap: 6mm; font-size: 10pt; }
+.cheat .callout { break-inside: avoid; margin: 0 0 6px; padding: 5px 10px; }
+.cheat h2 { column-span: all; }
+.cheat figure img { max-height: 42mm; max-width: 90%; }
+.marker { font-size: 2px; color: #fff; line-height: 2px; height: 2px; overflow: hidden; }
+.katex { font-size: 1.04em; }
+.katex-display { margin: 6px 0; }
+
+/* Measure: 45 to 70 characters per line of running text (references/print.md §4). The text column is
+   narrower than the page; the cheat sheet keeps the full width for its two columns. */
+.cover, .sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {
+  max-width: 134mm; margin-left: auto; margin-right: auto; }
+
+/* Tokens read by scripts/skins.py (footer drawn by PyMuPDF; HTML outputs). */
+:root { --footer-accent:#1f77b4; --footer-text:#555555; --footer-rule:#dddddd; --footer-size:9; --page-bg:#ffffff;
+        --app-font:Helvetica, Arial, sans-serif;
+        --app-ink:#222222; --app-muted:#555555; --app-accent:#1f77b4; --app-panel:#eef5fb; --app-line:#cccccc; --app-bg:#ffffff; }

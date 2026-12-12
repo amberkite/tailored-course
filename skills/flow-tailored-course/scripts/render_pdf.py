@@ -2,19 +2,26 @@
 """Render a course written in Markdown to an A4 PDF, one pagination per section.
 
 Self-contained script: standard library, Playwright and PyMuPDF only, plus `cdn_assets.py`
-(KaTeX and marked, pinned) from the same folder. It imports nothing from any other skill or project.
+(KaTeX and marked, pinned) and `skins.py` (the stylesheets of ../skins/) from the same skill.
+It imports nothing from any other skill or project.
 
 Usage:
-    python3 render_pdf.py <source.md> <output.pdf> [--offline-assets <folder>]
+    python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--offline-assets <folder>]
     python3 render_pdf.py --autotest
+
+--skin <name> picks the look: clean (default), basic, lisible, encre (one file per skin in
+../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
+skin is a usage error (exit 2) that lists the available skins.
 
 --offline-assets <folder> (or the environment variable FLOW_TAILORED_COURSE_ASSETS) loads local
 copies of KaTeX and marked instead of the CDN; see cdn_assets.py for the folder and its checks.
+The fonts of a skin (Atkinson Hyperlegible for `lisible`) ship in ../assets/fonts/ and are always
+embedded: they never need the network.
 
 Source format:
     A header of `key: value` lines up to the first `---` line, then one section per `# ` title.
     Header keys: title, subtitle, kicker, for, footer, hero, lang (fr|en, default en),
-    cheat (index of the section laid out in two columns).
+    cheat (index of the section laid out in two columns), skin (see --skin).
     The first italic line of a section is its function (shown under the title).
 
 Markers:
@@ -53,81 +60,11 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cdn_assets  # noqa: E402  (pinned KaTeX and marked, integrity hashes, offline copies)
+import skins  # noqa: E402  (the stylesheets of ../skins/, footer colours, embedded fonts)
 
 TEMPLATES = HERE.parent / "templates"
 
-CSS = r"""
-/* Theme "clean": ink #1d1d1f, a single action blue #0066cc, light grey panels #f5f5f7, hairlines #e0e0e0,
-   radii 11 and 18 px, no shadow. Secondary grey #6e6e73 keeps 4.5:1 contrast (WCAG 1.4.3). */
-@page { size: A4; margin: 18mm 18mm 20mm; }
-:root { --ink:#1d1d1f; --blue:#0066cc; --panel:#f5f5f7; --line:#e0e0e0; --grey:#6e6e73;
-        --green:#1e7a1e; --orange:#a3520a; --red:#b0201f; --violet:#6b3fa0; --brown:#7a4a3a; --olive:#5d5e0f; --cyan:#0b6e79; }
-body { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, Helvetica, sans-serif;
-       font-size: 12pt; line-height: 1.47; color: var(--ink); text-align: left; letter-spacing: -0.01em; }
-h1, h2, h3, .title, .kicker { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter, Helvetica, sans-serif; }
-.cover { min-height: 250mm; display: flex; flex-direction: column; justify-content: center; }
-.cover img.hero { width: 100%; max-height: 66mm; object-fit: contain; margin-bottom: 14px; }
-.cover .kicker { color: var(--blue); font-weight: 600; font-size: 11pt; }
-.cover h1.title { font-size: 38pt; font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; margin: 4px 0 6px; color: var(--ink); border: none; }
-.cover .sub { font-size: 17pt; color: var(--grey); margin-bottom: 18px; letter-spacing: -0.015em; }
-.cover .for { background: var(--panel); border-radius: 18px; padding: 12px 18px; margin: 0 0 14px; }
-.toc { background: var(--panel); border-radius: 18px; padding: 12px 18px; }
-.toc .t { font-weight: 600; font-size: 13pt; margin-bottom: 6px; }
-.toc ol { margin: 0; padding: 0; list-style: none; }
-.toc li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 11pt; }
-.toc li:last-child { border-bottom: none; }
-.toc li .n { font-weight: 600; color: var(--blue); width: 18px; }
-.toc li a { color: var(--ink); border: none; font-weight: 600; }
-.toc li .f { color: var(--grey); margin-left: auto; font-size: 9.5pt; text-align: right; }
-section.sec { break-before: page; }
-.sec .num { font-family: "SF Pro Display", -apple-system, sans-serif; color: var(--blue); font-weight: 600; font-size: 11pt; }
-h1 { font-size: 26pt; font-weight: 700; letter-spacing: -0.022em; line-height: 1.1; margin: 2px 0 4px; color: var(--ink); }
-.sec .function { color: var(--grey); font-size: 12pt; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-h2 { font-size: 15pt; font-weight: 600; letter-spacing: -0.015em; margin: 20px 0 6px; break-after: avoid; }
-h3 { font-size: 12.5pt; font-weight: 600; margin: 14px 0 4px; break-after: avoid; }
-h3.qh { font-size: 13pt; margin: 20px 0 6px; padding-left: 9px; border-left: 3px solid var(--blue); }
-div.keep, div.qblock { break-inside: avoid; }
-ul.subq { list-style: none; padding-left: 0; margin: 8px 0 0; }
-ul.subq > li { margin: 12px 0 0; break-after: avoid; }
-p, li { margin: 5px 0; }
-table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 10.5pt; break-inside: avoid; }
-th { text-align: left; font-weight: 600; color: var(--grey); font-size: 9.5pt; padding: 5px 8px; border-bottom: 1.5px solid var(--ink); }
-td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-figure { margin: 10px auto 12px; text-align: center; break-inside: avoid; }
-figure img { max-width: 86%; max-height: 82mm; }
-figcaption { font-size: 10pt; color: var(--grey); margin-top: 4px; }
-.callout { background: var(--panel); border-radius: 14px; padding: 9px 14px; margin: 10px 0; break-inside: avoid; }
-.callout .ct { font-family: "SF Pro Display", -apple-system, sans-serif; font-weight: 600; margin-bottom: 3px; }
-.callout .ct::before { margin-right: 7px; }
-.callout.tip .ct { color: var(--green); } .callout.tip .ct::before { content: "🧭"; }
-.callout.question .ct { color: var(--violet); } .callout.question .ct::before { content: "🤔"; }
-.callout.info .ct { color: var(--brown); } .callout.info .ct::before { content: "🔗"; }
-.callout.warning { background: #fff6e8; } .callout.warning .ct { color: var(--orange); } .callout.warning .ct::before { content: "⚠️"; }
-.callout.danger { background: #fdeeee; } .callout.danger .ct { color: var(--red); } .callout.danger .ct::before { content: "⛔"; }
-.callout.abstract .ct { color: var(--blue); } .callout.abstract .ct::before { content: "📌"; }
-.callout.example .ct { color: var(--cyan); } .callout.example .ct::before { content: "✏️"; }
-.callout.quote .ct { color: var(--ink); } .callout.quote .ct::before { content: "💬"; }
-.callout.feynman { background: #eef5fc; } .callout.feynman .ct { color: var(--blue); } .callout.feynman .ct::before { content: "🗣️"; }
-.callout.companion .ct { color: var(--grey); } .callout.companion .ct::before { content: "👪"; }
-.callout table td, .callout table th { background: transparent; }
-.zone { border: 1px solid #d2d2d7; border-radius: 11px; margin: 4px 0 12px; break-inside: avoid;
-  background-image: repeating-linear-gradient(#fff 0 7.5mm, #ececf0 7.5mm 7.8mm); }
-.blank { display: inline-block; min-width: 42mm; border-bottom: 1px solid #86868b; height: 1.1em; vertical-align: baseline; margin: 0 2px; }
-.callout .zone { background-color: #fff; margin: 6px 0 2px; }
-.callout ol, .callout ul { margin: 4px 0; padding-left: 20px; }
-.callout ol li { padding: 3px 0; }
-.ratings { white-space: nowrap; font-size: 9pt; }
-.chip { display: inline-block; border: 1.2px solid; border-radius: 9999px; padding: 0 7px; margin-left: 4px; font-weight: 600; }
-.chip.r { color: var(--red); } .chip.o { color: var(--orange); } .chip.g { color: var(--green); } .chip.b { color: var(--blue); }
-.pagebreak { break-after: page; column-span: all; height: 0; }
-a { color: var(--blue); text-decoration: none; border-bottom: 1px solid rgba(0,102,204,.35); }
-.cheat { columns: 2; column-gap: 7mm; font-size: 10.5pt; }
-.cheat .callout { break-inside: avoid; margin: 0 0 6px; padding: 7px 11px; }
-.cheat h2 { column-span: all; }
-.cheat figure img { max-height: 42mm; }
-.marker { font-size: 2px; color: #fff; line-height: 2px; height: 2px; overflow: hidden; }
-.katex { font-size: 1.04em; }
-"""
+# The look of the page lives in ../skins/<name>.css (see skins.py); `clean` is the default.
 
 CALLOUT_ALIASES = {"parent": "companion"}
 
@@ -210,7 +147,7 @@ def prepare(md, base, labels):
     return md, maths
 
 
-def page_html(meta, sections, base, labels):
+def page_html(meta, sections, base, labels, skin=None):
     chunks, maths = [], []
     toc = "".join(f'<li><span class="n">{n}</span><a href="#s{n}">{t}</a><span class="f">{f}</span></li>'
                   for n, (t, f, _) in enumerate(sections))
@@ -230,7 +167,7 @@ def page_html(meta, sections, base, labels):
     return f"""<!doctype html><html lang="{meta.get("lang", "en")}"><head><meta charset="utf-8"><title>{meta.get("title", "")}</title>
 {cdn_assets.katex_tags()}
 {cdn_assets.tag("marked.js")}
-<style>{CSS}</style></head><body>{cover}<div id="c"></div>
+<style>{skins.css(skin)}</style></head><body>{cover}<div id="c"></div>
 <script>
 const D = {data}, S = D.S, M = D.M;
 window.err = 0;
@@ -260,8 +197,10 @@ def launch_browser(p):
         return p.chromium.launch()
 
 
-def render(md_path, pdf_path):
-    """Render md_path to pdf_path. Returns (exit code, info dict)."""
+def render(md_path, pdf_path, skin=None):
+    """Render md_path to pdf_path. Returns (exit code, info dict).
+
+    skin: name of a skin of ../skins/; None takes `skin:` from the header, else `clean`."""
     md_path, pdf_path = pathlib.Path(md_path), pathlib.Path(pdf_path)
     if not md_path.is_file():
         print(f"error: source not found: {md_path}")
@@ -274,10 +213,15 @@ def render(md_path, pdf_path):
     if not sections:
         print("error: no section found (a section starts with a line `# Title`)")
         return 2, {}
+    try:
+        skin = skins.resolve(skin or meta.get("skin"))
+    except skins.SkinError as e:
+        print(f"error: {e}")
+        return 2, {}
     labels = load_labels(meta.get("lang", "en"))
     tmp = pathlib.Path(tempfile.mkdtemp())
     try:
-        (tmp / "c.html").write_text(page_html(meta, sections, md_path.resolve().parent, labels), encoding="utf-8")
+        (tmp / "c.html").write_text(page_html(meta, sections, md_path.resolve().parent, labels, skin), encoding="utf-8")
         raw = tmp / "raw.pdf"
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
@@ -292,12 +236,15 @@ def render(md_path, pdf_path):
                 return 1, {}
             pg.pdf(path=str(raw), format="A4", print_background=True, prefer_css_page_size=True, tagged=True, outline=True)
             browser.close()
-        return finish(raw, pdf_path, meta, sections, labels)
+        code, info = finish(raw, pdf_path, meta, sections, labels, skin)
+        if code == 0:
+            info["skin"] = skin
+        return code, info
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def finish(raw, pdf_path, meta, sections, labels):
+def finish(raw, pdf_path, meta, sections, labels, skin=None):
     import fitz
     doc = fitz.open(raw)
     start = {}
@@ -312,13 +259,14 @@ def finish(raw, pdf_path, meta, sections, labels):
     bounds = [(-1, labels["contents"], 0, start[0])] + [
         (n, sections[n][0], start[n], start.get(n + 1, len(doc))) for n in range(len(sections))]
     toc = [[1, labels["contents"], 1]] + [[1, f"{n}. {t}", a + 1] for n, t, a, _ in bounds if n >= 0]
-    blue, grey = (0, 0.4, 0.8), (0.43, 0.43, 0.45)
+    foot = skins.footer(skin)
+    blue, grey, rule, fs = foot["accent"], foot["text"], foot["rule"], foot["size"]
     word, page_word = labels["section"], labels["page"]
     for n, title, a, b in bounds:
         for j, i in enumerate(range(a, b)):
             page = doc[i]
             for r in page.search_for(f"@@SEC{n}@@"):
-                page.add_redact_annot(r)
+                page.add_redact_annot(r, fill=False)  # no white patch on a tinted page
             links = page.get_links()
             page.apply_redactions(images=0, graphics=0)
             if len(page.get_links()) < len(links):  # redaction drops links: put them back
@@ -327,17 +275,19 @@ def finish(raw, pdf_path, meta, sections, labels):
                 for l in links:
                     page.insert_link(l)
             w, h = page.rect.width, page.rect.height
+            if foot["page"] != (1.0, 1.0, 1.0):  # tinted sheet: fill the margins too, under the content
+                page.draw_rect(page.rect, color=None, fill=foot["page"], overlay=False)
             left = meta.get("footer", "") if n < 0 else f"{word} {n} · {title}"
             right = f"{word} {n} - {page_word} {j + 1}/{b - a}" if n >= 0 else f"{page_word} {j + 1}/{b - a}"
-            page.draw_line((42, h - 40), (w - 42, h - 38), color=(0.88, 0.88, 0.88), width=0.5)
-            page.insert_text((42, h - 27), left, fontsize=9, fontname="helv", color=grey)
-            tw = fitz.get_text_length(right, fontname="helv", fontsize=9)
-            page.insert_text((w - 42 - tw, h - 26), right, fontsize=9, fontname="helv", color=blue)
+            page.draw_line((42, h - 40), (w - 42, h - 38), color=rule, width=0.5)
+            page.insert_text((42, h - 27), left, fontsize=fs, fontname="helv", color=grey)
+            tw = fitz.get_text_length(right, fontname="helv", fontsize=fs)
+            page.insert_text((w - 42 - tw, h - 26), right, fontsize=fs, fontname="helv", color=blue)
             if n >= 0:
                 back = labels["back_to_contents"]
-                bw = fitz.get_text_length(back, fontname="helv", fontsize=9)
+                bw = fitz.get_text_length(back, fontname="helv", fontsize=fs)
                 x = w / 2 - bw / 2 + 25
-                page.insert_text((x, h - 26), back, fontsize=9, fontname="helv", color=blue)
+                page.insert_text((x, h - 26), back, fontsize=fs, fontname="helv", color=blue)
                 page.insert_link({"kind": fitz.LINK_GOTO, "page": 0, "from": fitz.Rect(x - 2, h - 35, x + bw + 2, h - 22)})
     doc.set_toc(toc)
     # Neutral, reproducible metadata: no browser build, no operating system, no creation time.
@@ -569,7 +519,10 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
         args = cdn_assets.pop_offline_arg(sys.argv[1:])
-    except cdn_assets.AssetError as e:
+        skin, args = skins.pop_skin_arg(args)
+        if skin:
+            skins.resolve(skin)
+    except (cdn_assets.AssetError, skins.SkinError) as e:
         print(f"error: {e}")
         return 2
     if args == ["--autotest"]:
@@ -581,7 +534,7 @@ def main():
         if cdn_assets.offline_dir():
             for note in cdn_assets.check_offline():
                 print("note:", note)
-        return render(args[0], args[1])[0]
+        return render(args[0], args[1], skin)[0]
     except cdn_assets.AssetError as e:
         print(f"error: {e}")
         return 2
