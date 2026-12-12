@@ -25,6 +25,8 @@ jobs:
               (cd "$(dirname "$(dirname "$s")")" && python3 "scripts/$(basename "$s")" --autotest)
             fi
           done
+      - name: Installer self-test
+        run: sh scripts/install.sh --autotest
   gitleaks:
     runs-on: ubuntu-latest
     steps:
