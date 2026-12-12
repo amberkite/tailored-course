@@ -541,37 +541,37 @@ def autotest():
         repo = d / "repo"
         (repo / "scripts").mkdir(parents=True)
         (repo / ".claude-plugin").mkdir()
-        (repo / ".claude-plugin" / "plugin.json").write_text('{"name": "bundle", "version": "1.2.3"}')
-        (repo / "scripts" / "INSTALL.zip.md").write_text("# {{SKILL}} {{VERSION}}\r\n", encoding="utf-8")
+        (repo / ".claude-plugin" / "plugin.json").write_text('{"name": "bundle", "version": "1.2.3"}', newline="")
+        (repo / "scripts" / "INSTALL.zip.md").write_text("# {{SKILL}} {{VERSION}}\r\n", encoding="utf-8", newline="")
         shutil.copy(SCRIPTS / "check_frontmatter.py", repo / "scripts" / "check_frontmatter.py")
         for name, version in (("alpha-one", "0.1.0"), ("beta-two", "2.0.1")):
             s = repo / "skills" / name
             for sub in ("scripts/__pycache__", "examples/big", "references"):
                 (s / sub).mkdir(parents=True)
             (s / "SKILL.md").write_text(f"---\nname: {name}\ndescription: test\nmetadata:\n"
-                                        f"  version: '{version}'\n---\n# x\r\n", encoding="utf-8")
-            (s / "LICENSE").write_text("MIT\n")
-            (s / "requirements.txt").write_text("x\n")
-            (s / "README.md").write_text("readme\n")
-            (s / "README.fr.md").write_text("lisez-moi\n")
-            (s / "references" / "README.md").write_text("kept: not at the root\n")
+                                        f"  version: '{version}'\n---\n# x\r\n", encoding="utf-8", newline="")
+            (s / "LICENSE").write_text("MIT\n", newline="")
+            (s / "requirements.txt").write_text("x\n", newline="")
+            (s / "README.md").write_text("readme\n", newline="")
+            (s / "README.fr.md").write_text("lisez-moi\n", newline="")
+            (s / "references" / "README.md").write_text("kept: not at the root\n", newline="")
             (s / ".DS_Store").write_bytes(b"\0")
             (s / "scripts" / "__pycache__" / "x.pyc").write_bytes(b"\0")
-            (s / "scripts" / "tool.py").write_text("print('ok')\r\n", encoding="utf-8")
+            (s / "scripts" / "tool.py").write_text("print('ok')\r\n", encoding="utf-8", newline="")
             (s / "examples" / "big" / "course.pdf").write_bytes(b"%PDF" + b"\0" * 1000)
             (s / "assets").mkdir()
             (s / "assets" / "font.woff2").write_bytes(b"\r\n\0binary")
         # 1. versions, names
         if read_version(repo / "skills" / "beta-two") != "2.0.1":
             bad.append("metadata.version not read")
-        (repo / "skills" / "beta-two" / "SKILL.md").write_text("---\nname: other\ndescription: t\n---\n")
+        (repo / "skills" / "beta-two" / "SKILL.md").write_text("---\nname: other\ndescription: t\n---\n", newline="")
         try:
             read_version(repo / "skills" / "beta-two")
             bad.append("a SKILL.md without version or with another name was accepted")
         except ValueError:
             pass
         (repo / "skills" / "beta-two" / "SKILL.md").write_text(
-            "---\nname: beta-two\ndescription: test\nmetadata:\n  version: '2.0.1'\n---\n# x\n")
+            "---\nname: beta-two\ndescription: test\nmetadata:\n  version: '2.0.1'\n---\n# x\n", newline="")
         # 2. two builds give the same bytes; contents filtered; fixed dates and modes
         out1, out2 = d / "o1", d / "o2"
         z1 = build(repo, out1, offline=False, quiet=True)
