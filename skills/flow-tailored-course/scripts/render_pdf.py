@@ -308,7 +308,7 @@ def line_measure(pdf_path):
     """Mean number of characters of the full lines of running text (references/print.md §4).
 
     Running text = the most frequent font size; a full line reaches at least 85 % of the widest
-    line at that size (the last line of a paragraph is shorter and left out)."""
+    line at that size, the 90th percentile width (the last line of a paragraph is shorter and left out)."""
     import collections
     import fitz
     lines, sizes = [], collections.Counter()
@@ -325,8 +325,9 @@ def line_measure(pdf_path):
         return 0.0
     body = sizes.most_common(1)[0][0]
     at_size = [x for x in lines if x[0] == body]
-    widest = max(x[2] for x in at_size)
-    full = [n for _, n, w in at_size if w > 0.85 * widest]
+    widths = sorted(x[2] for x in at_size)
+    widest = widths[int(0.9 * (len(widths) - 1))]  # 90th percentile: one wide stray line does not decide
+    full = [n for _, n, w in at_size if 0.85 * widest < w <= 1.02 * widest]
     return sum(full) / len(full) if full else 0.0
 
 

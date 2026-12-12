@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.3.0 - 2026-12-12
+**Skins: the user chooses the look of the course.**
+- Four skins, one stylesheet each in `skins/<name>.css` (tokens as CSS variables, then the rules), loaded by the new
+  `scripts/skins.py`: `clean` (default, the look of 0.2.3), `basic` (the first prototype's look, transposed from its
+  stylesheet: Helvetica, Tableau blue titles, an orange bar on question titles, tinted boxes with a 4 px coloured bar,
+  bordered tables), `lisible` (children, struggling or dyslexic readers, after the British Dyslexia Association
+  *Dyslexia Style Guide* 2023: Atkinson Hyperlegible 13 pt, line height 1.5, wider letter and word spacing, cream
+  sheet margins included, bold as the only emphasis, left-aligned) and `encre` (black-and-white laser print: no colour
+  fill, boxes drawn with one line style per type and a monochrome symbol, figures printed in greys).
+- Choice: `skin:` in the course header, or `--skin <name>` (the option wins); an unknown skin stops with exit 2 and
+  the list of skins. The footer drawn by PyMuPDF takes the skin's colours and size (`--footer-*` tokens), and a tinted
+  sheet is painted under the content (`--page-bg`).
+- Atkinson Hyperlegible (Braille Institute, SIL Open Font License 1.1) ships in `assets/fonts/` with its `OFL.txt` and
+  is embedded in the outputs: no network needed, offline mode included.
+- Every feature works in every skin (zones, typed boxes, pagination per section, cheat sheet, questions kept on one
+  page, cover, contents). The `render_pdf.py` autotest renders a course with every feature in each skin and checks
+  text, links (no dead link) and the line length.
+- **Print rules (`references/print.md`, written in another session) applied to the four skins**: running text 12 pt
+  at least (13 pt in `lisible`), line height 1.3 to 1.5, left-aligned, 45 to 70 characters per line. A4 single column
+  ran to about 84 characters in `clean`: the text column is now 134 mm (156 mm in `lisible`), centred; the cover, the
+  tables and the cheat sheet keep the full width. `basic` and `encre` go from 10.5 to 12 pt for running text, as the
+  rule asks (`encre` stays dense through line height 1.3 and tighter spacing). New `line_measure()` in
+  `render_pdf.py`, checked at 45 to 70 by the autotest. **Consequence: `clean` is no longer the 0.2.3 page.** Before
+  the measure rule it was checked identical pixel for pixel to 0.2.3 on the six example PDFs; with the rule, the
+  `fractions-fr` course goes from 25 to 27 pages, `ddd-en` from 36 to 38, its mock exam from 7 to 8 (the others keep
+  their page count).
+- The practice page, the Explore page and the video slideshows take the skin's font and colours (`--skin`, or a
+  `"skin"` key in the JSON, or `skin:` in the course for the video). `clean` adds nothing to them.
+  Limits: the widget drawings and the SVG figures keep their own palette (the `encre` skin prints the course figures
+  in greys; the video stage stays dark).
+- Intake: new question F4 (the skin, with a recommendation: a struggling child `lisible`, a black-and-white print
+  `encre`, otherwise `clean`), labels in `templates/fr.json` and `en.json` (key `skins`); outputs move to F5. SKILL.md,
+  `references/presentation.md` §6 (skins, sources, font licence), README.md and README.fr.md updated.
+- Showcase: `examples/skins/` (source `showcase.md`, `Skins_showcase_<skin>.pdf`, `Skins_showcase.pdf` with one sheet
+  per skin, `build_showcase.py`, README).
+
+**HTML pages: deterministic, no AI, no network at run time.**
+- New `scripts/page_guard.py`: the practice and Explore builders refuse a page whose own code holds randomness
+  (`Math.random`, `crypto.getRandomValues`), a network call (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`,
+  `EventSource`, dynamic `import(`) or an AI service; the course data is not checked, so a course about AI may name one.
+  The pinned KaTeX from the CDN with its integrity hash, or `--offline-assets`, stays allowed. Autotests: a trapped page
+  is refused, and two builds of the same JSON are identical byte for byte.
+- `build_practice_html.py`: generated numbers come from a seeded generator (mulberry32; seed from `course_id` or the
+  title, the set number and the item), no longer `Math.random`. The same page shows the same exercises at every
+  opening; "New set" / "Nouvelle série" moves to the next set (kept in page memory). Browser autotest: same numbers on
+  reopening, new numbers in set 2, set 2 the same at every opening.
+- Rule written in SKILL.md and `references/optional-outputs.md`.
+
+**Explore: compare runs.**
+- `build_simulation_html.py` takes `--skin <name>` or a `"skin"` key in sim.json (the option wins): the page gets the
+  skin's colours and font, the widget drawings keep their palette, and `clean` leaves the page byte-identical.
+- Compare runs: function-plot, fraction-bars, geometry, projectile, pendulum and circuit-ohm can pin up to 3 runs
+  ("Pin this run" / "Figer cet essai"). Each run is drawn pale with its own colour and dash pattern and labelled with
+  its settings. A difference line compares the last pinned run with the current one (for example "Period: 2.02 s →
+  4.03 s (+100 %)"), and a table of the runs has a caption and headers. "Clear runs" removes the pins, and "Back to
+  starting values" restores the spec values. The pendulum gains a θ(t) trace. Autotest: pin at L = 1, set L = 4, the
+  period shows +100 %, the table has 2 rows, both resets empty what they should.
+- Missions can ask for control of variables ("pin a run, change one setting only, compare"), documented in
+  `references/optional-outputs.md` §3 and shown in `examples/simulation-physics-en.json` and the `fractions-fr` example.
+- Example PDFs, practice and Explore pages, video slideshows and Components zips regenerated.
+
 ## 0.2.3 - 2026-12-12
 - **render_pdf.py**: a question never splits across pages. Each `###` Question, Exercise/Exercice or Quiz block (title, case, sub-questions, zones) is kept on one page, and each answer zone stays with the line before it. Found on Q4 of the `fractions-fr` mock exam, where the case box sat at the bottom of a page and the question on the next.
 - Example PDFs re-rendered.

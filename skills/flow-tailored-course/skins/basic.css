@@ -78,9 +78,11 @@ a { color: var(--blue); text-decoration: none; border-bottom: 1px dotted var(--b
 .katex-display { margin: 6px 0; }
 
 /* Measure: 45 to 70 characters per line of running text (references/print.md §4). The text column is
-   narrower than the page; the cheat sheet keeps the full width for its two columns. */
-.cover, .sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {
+   narrower than the page; the cover, the tables and the cheat sheet keep the full width. */
+.sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {
   max-width: 134mm; margin-left: auto; margin-right: auto; }
+.cover .for { max-width: 134mm; }
+.sec > div:not(.cheat) > table { width: calc(100% + 2 * 24mm); margin-left: -24mm; margin-right: -24mm; }
 
 /* Tokens read by scripts/skins.py (footer drawn by PyMuPDF; HTML outputs). */
 :root { --footer-accent:#1f77b4; --footer-text:#555555; --footer-rule:#dddddd; --footer-size:9; --page-bg:#ffffff;
