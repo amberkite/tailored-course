@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
 # flow-tailored-course
 
 A Claude skill that builds a course for **one** learner: a struggling child or teenager, or
@@ -6,22 +8,44 @@ alone (it then looks up the official programme or reference framework), asks a s
 dialogue, and produces a course that starts from what this learner does not know yet and
 speaks about what they like.
 
-*Lire en français : [README.fr.md](README.fr.md).*
+```mermaid
+flowchart LR
+    A["Intake<br/>who, what, why, by when"] --> B["Prerequisites<br/>tested first, catch-up pages"]
+    B --> C["Course PDF"]
+    B --> D["Anki deck"]
+    B --> E["Mock exam<br/>and answer key"]
+    C --> F{"Options"}
+    D --> F
+    E --> F
+    F --> G["NotebookLM pack"]
+    F --> H["HTML practice"]
+    F --> I["Guided simulations"]
+    F --> J["Video storyboards"]
+```
 
 ## What you get
 
-| Output | Use |
-|---|---|
-| `<YYMMDD>_<Subject>_Course.pdf` | learn and measure oneself; each section paginated on its own, internal links, bookmarks, tagged PDF |
-| `<YYMMDD>_<Subject>_Deck.apkg` | remember over time with Anki; stable identifiers, so an updated deck keeps progress |
-| `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; separate answer key |
-| `notebooklm/` (option) | one source per section worth listening to (notions, answer key, thesaurus by default), without any learner profile |
-| `<YYMMDD>_<Subject>_Practice.html` (option) | a single-file practice page with instant feedback |
-| `<YYMMDD>_<Subject>_Explore.html` (option) | one file with the guided simulations (predict, manipulate, explain) of the notions whose parameters vary |
-| `video/` (option) | per notion, a storyboard (JSON, Markdown) and a playable HTML slideshow with subtitles |
-| `Components/` and its zip | everything needed to rebuild or fix the course |
+| | Output | Use |
+|---|---|---|
+| 📘 | `<YYMMDD>_<Subject>_Course.pdf` | learn and measure oneself; each section paginated on its own, internal links, bookmarks, tagged PDF |
+| 🃏 | `<YYMMDD>_<Subject>_Deck.apkg` | remember over time with Anki; stable identifiers, so an updated deck keeps progress |
+| 📝 | `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; separate answer key |
+| 🎧 | `notebooklm/` (option) | one source per section worth listening to (notions, answer key, thesaurus by default), without any learner profile |
+| ✍️ | `<YYMMDD>_<Subject>_Practice.html` (option) | a single-file practice page with instant feedback |
+| 🔬 | `<YYMMDD>_<Subject>_Explore.html` (option) | one file with the guided simulations (predict, manipulate, explain) of the notions whose parameters vary |
+| 🎬 | `video/` (option) | per notion, a storyboard (JSON, Markdown) and a playable HTML slideshow with subtitles |
+| 📦 | `Components/` and its zip | everything needed to rebuild or fix the course |
 
 The recommended minimum is course + deck + mock exam.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="../../docs/assets/course-cover.png" alt="Course cover and contents, fractions example in French"><br><sub>Cover and contents</sub></td>
+    <td align="center" width="25%"><img src="../../docs/assets/course-notion.png" alt="A notion page with an explanatory figure and a worked example"><br><sub>A notion and its figure</sub></td>
+    <td align="center" width="25%"><img src="../../docs/assets/mock-exam-question.png" alt="A mock-exam question with a case box and answer zones"><br><sub>A mock-exam question</sub></td>
+    <td align="center" width="25%"><img src="../../docs/assets/course-cheat-sheet.png" alt="The guided cheat sheet with hints, fractions example in French"><br><sub>The guided cheat sheet</sub></td>
+  </tr>
+</table>
 
 The course has nine sections: how this course works (the science, one principle per line,
 and Anki with its free options), entry self-assessment on the four Anki ratings, the notions
@@ -48,7 +72,11 @@ characters per line.
 | `lisible` | children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5, after the British Dyslexia Association style guide |
 | `encre` | black-and-white laser print, adults in training: rules and symbols, no colour fill |
 
-See them side by side: `examples/layout/Skins_showcase.pdf`. The practice, Explore and video pages
+See them side by side: [`examples/layout/Skins_showcase.pdf`](examples/layout/Skins_showcase.pdf).
+
+<img src="../../docs/assets/skins-showcase.png" alt="The same course pages in the four skins">
+
+The practice, Explore and video pages
 take the same font and colours. Every HTML page is deterministic and self-contained: no AI, no key,
 no network at run time besides the pinned KaTeX, and the same JSON always gives the same page.
 
@@ -79,9 +107,14 @@ The count is an estimate; the PDF is the reference.
 ```bash
 python3 scripts/build_layout_explorer.py Components/course.md Layout_explorer.html --learner "age=13"
 ```
-Example: `examples/layout/Layout_explorer.html`.
+Example: [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explorer.html).
+
+<img src="../../docs/assets/layout-explorer.png" alt="The layout explorer: profiles and settings on the left, the paginated course and its page count on the right">
 
 ## Install
+
+<details open>
+<summary><b>Install and check</b></summary>
 
 ```bash
 cp -R flow-tailored-course ~/.claude/skills/
@@ -104,6 +137,11 @@ python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
 
+</details>
+
+> [!TIP]
+> Rendering happens on your machine: nothing about the learner is uploaded.
+
 ## Example request
 
 > My daughter is 13. She adds numerators and denominators when adding fractions. She loves horses and baking and wants to become a vet.
@@ -124,7 +162,27 @@ three notions, figures drawn with `scripts/svg_kit.py`, prerequisites with a mad
 output, `Components/` and its zip. Its README gives the commands to rebuild it. `examples/ddd-en/` is a
 professional example in English (domain-driven design), and `examples/layout/` shows the four skins and the layout explorer.
 
+| Example | Language | Learner |
+|---|---|---|
+| [`examples/fractions-fr/`](examples/fractions-fr/README.md) | French | a fictional pupil, 13 |
+| [`examples/ddd-en/`](examples/ddd-en/README.md) | English | a fictional adult in training |
+| [`examples/layout/`](examples/layout/README.md) | English | none: skins and layout |
+
+<details>
+<summary><b>A guided simulation: the pendulum, with pinned runs</b></summary>
+
+<br>
+
+Built from [`examples/simulation-physics-en.json`](examples/simulation-physics-en.json) with `scripts/build_simulation_html.py`. Pin a run, change one setting, compare: pinned runs stay drawn and the table gives the change.
+
+<img src="../../docs/assets/simulation-pendulum.png" alt="Pendulum simulation with two pinned runs and a table comparing them" width="560">
+
+</details>
+
 ## Privacy
+
+> [!IMPORTANT]
+> The `Components` zip contains the learner profile: share it with care.
 
 The learner's details (name, age, interests, difficulties) stay on your machine, in
 `Components/`. Exports for third-party services (NotebookLM, video tools) carry the course

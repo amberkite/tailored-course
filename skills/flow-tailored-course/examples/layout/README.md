@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
 # Skins and layout showcase
 
 The same short course, "Reading a slope", shown in each skin and in each layout. It holds a cover and its
@@ -6,6 +8,8 @@ pitfall, key takeaway, example, quote, explain it in your own words, for the per
 formula, a table, the four Anki ratings, a question in the mock-exam format (title with points, case box,
 one instruction, sub-questions each with its own answer zone) and part of a guided cheat sheet. The content
 is neutral: no learner, no name.
+
+<img src="../../../../docs/assets/skins-showcase.png" alt="The same course pages in the four skins">
 
 | File | What it is |
 |---|---|
@@ -29,6 +33,8 @@ Every skin keeps a text column of 45 to 70 characters per line (`references/prin
 autotest measures it in every skin, support, size and density.
 
 ## The layout explorer
+
+<img src="../../../../docs/assets/layout-explorer.png" alt="The layout explorer: profiles and settings on the left, the paginated course and its page count on the right">
 
 Built for a fictional learner: 13 years old, no particular need, a printed course. The recommendation is
 then the `pupil` profile (basic, A4, 13 pt, standard, normal zones), marked with a star. The page holds the
