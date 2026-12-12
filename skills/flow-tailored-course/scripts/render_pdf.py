@@ -12,10 +12,11 @@ Usage:
         [--writing small|normal|large] [--offline-assets <folder>] [--engine chromium|typst]
     python3 render_pdf.py --autotest
 
---engine picks the layout engine: chromium (default; this script, Playwright and PyMuPDF) or
-typst (render_typst.py: Typst through the `typst` Python package, no browser; skins with a
-Typst template only, `basic` for now). Chromium stays the default until the Typst engine has
-proved parity on every skin; it is then the fallback.
+--engine picks the layout engine: typst (default since 0.7.0; render_typst.py, Typst through the
+`typst` Python package, no browser, a PDF/UA-1 file) or chromium (the fallback: this script,
+Playwright and PyMuPDF). Every skin has a Typst template; `render_typst.py --parity` compares the
+two engines skin by skin. `--autotest` without `--engine` tests this script (Chromium);
+`--engine typst --autotest` tests render_typst.py.
 
 --skin <name> picks the look: basic (default), clean, lisible, encre (one file per skin in
 ../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
@@ -369,7 +370,11 @@ def line_measure(pdf_path):
             if not line["spans"]:
                 continue
             text = "".join(s["text"] for s in line["spans"])
-            size = round(max(s["size"] for s in line["spans"]), 1)
+            # the size of the line is that of most of its characters (a formula is set a touch larger)
+            weight = collections.Counter()
+            for s in line["spans"]:
+                weight[round(s["size"], 1)] += len(s["text"])
+            size = weight.most_common(1)[0][0]
             sizes[size] += len(text)
             lines.append((size, len(text), line["bbox"][2] - line["bbox"][0]))
     if not sizes:
@@ -779,7 +784,7 @@ def autotest():
 
 
 ENGINES = ("chromium", "typst")
-DEFAULT_ENGINE = "chromium"
+DEFAULT_ENGINE = "typst"
 
 
 def pop_engine_arg(argv):
@@ -811,7 +816,8 @@ def main():
     except ValueError as e:
         print(f"error: {e}")
         return 2
-    if engine == "typst":
+    explicit = any(a == "--engine" or a.startswith("--engine=") for a in sys.argv[1:])
+    if engine == "typst" and not (argv == ["--autotest"] and not explicit):
         import render_typst
         sys.argv = [sys.argv[0]] + argv
         return render_typst.main()
