@@ -76,6 +76,9 @@ TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".css", ".html", ".svg", ".js", 
 # templates (one per skin and the shared module), the Typst packages it loads (with their licences)
 # and the fonts (text, box symbols) with their licences.
 TYPST_NEEDS = ("skins/_common.typ", "skins/basic.typ", "skins/clean.typ", "skins/encre.typ", "skins/lisible.typ",
+               # the generated tokens of each skin: the .typ for Typst, the .css for the stylesheet (both engines)
+               "skins/tokens/basic.typ", "skins/tokens/clean.typ", "skins/tokens/encre.typ", "skins/tokens/lisible.typ",
+               "skins/tokens/basic.css", "skins/tokens/clean.css", "skins/tokens/encre.css", "skins/tokens/lisible.css",
                "assets/typst-packages/preview/cmarker/0.1.8/LICENSE",
                "assets/typst-packages/preview/cmarker/0.1.8/plugin.wasm",
                "assets/typst-packages/preview/mitex/0.2.8/LICENSE",

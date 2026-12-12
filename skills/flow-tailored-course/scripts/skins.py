@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""The skins of the skill: one stylesheet per look, in ../skins/<name>.css.
+"""The skins of the skill: per look, one stylesheet (../skins/<name>.css) and one token file
+(../skins/tokens/<name>.json).
 
 Self-contained helper (standard library only), imported by render_pdf.py, build_practice_html.py,
 build_simulation_html.py and export_video_storyboard.py.
 
-A skin is a CSS file: its tokens are CSS variables, then the rules of the PDF page. Every skin also
-declares, in a `:root` block, the tokens the scripts read:
+A skin is a CSS file, the rules of the PDF page, and a token file, ../skins/tokens/<name>.json
+(W3C Design Tokens): its colours, the font of the HTML outputs and two numbers. The maintainer tool
+tools/tokens (Style Dictionary) turns the tokens into ../skins/tokens/<name>.css, the CSS variables
+put in front of the stylesheet, and ../skins/tokens/<name>.typ, read by the Typst engine; both are
+committed, so the skill needs Python only. Among the tokens, the scripts read:
     --footer-accent, --footer-text, --footer-rule (hex colours), --footer-size (pt)
         the footer that PyMuPDF draws on every page of the PDF;
     --page-bg (hex colour)
@@ -60,7 +64,12 @@ def resolve(name=None):
 
 
 def _raw(name):
-    return (SKINS_DIR / f"{resolve(name)}.css").read_text(encoding="utf-8")
+    """The generated tokens of the skin (tokens/<name>.css), then its stylesheet."""
+    name = resolve(name)
+    generated = SKINS_DIR / "tokens" / f"{name}.css"
+    if not generated.is_file():
+        raise SkinError(f"skin '{name}' has no generated tokens ({generated.name}); run the build of tools/tokens")
+    return generated.read_text(encoding="utf-8") + (SKINS_DIR / f"{name}.css").read_text(encoding="utf-8")
 
 
 def _embed_fonts(css):
@@ -153,6 +162,7 @@ def pop_skin_arg(argv):
 
 
 def autotest():
+    import json
     bad = []
     names = available()
     for want in ("clean", "basic", "lisible", "encre"):
@@ -169,9 +179,19 @@ def autotest():
                 bad.append(f"{n}: the skin loads something from the network")
             if n != HTML_BASE and "<style" not in html_override(n):
                 bad.append(f"{n}: no HTML override")
+            # Every token of tokens/<n>.json is in the generated files (tools/tokens checks the values).
+            src = json.loads((SKINS_DIR / "tokens" / f"{n}.json").read_text(encoding="utf-8"))
+            toks = [k for g in src.values() if isinstance(g, dict) for k in g if not k.startswith("$")]
+            gen_css = (SKINS_DIR / "tokens" / f"{n}.css").read_text(encoding="utf-8")
+            gen_typ = (SKINS_DIR / "tokens" / f"{n}.typ").read_text(encoding="utf-8")
+            lost = [k for k in toks if not re.search(r"[ {]--%s:" % re.escape(k), gen_css)
+                    or (k != "app-font" and f"\n  {k}: " not in gen_typ)]
+            if lost or not toks:
+                bad.append(f"{n}: token(s) missing from the generated files ({', '.join(lost)}); run the build of tools/tokens")
+            if ":root" in (SKINS_DIR / f"{n}.css").read_text(encoding="utf-8"):
+                bad.append(f"{n}: the stylesheet declares variables itself; they belong in tokens/{n}.json")
         except SkinError as e:
             bad.append(str(e))
-    import json
     for tpl in sorted((HERE.parent / "templates").glob("*.json")):
         labels = json.loads(tpl.read_text(encoding="utf-8")).get("skins", {})
         missing = [n for n in names + ["question", "recommend"] if n not in labels]

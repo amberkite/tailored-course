@@ -3,7 +3,8 @@
    rules (one line style per type) and a monochrome symbol, 10.5 pt body, denser spacing, strong contrast.
    Figures are printed in greys, so check that none carries its meaning by colour alone. */
 @page { size: A4; margin: 15mm 15mm 18mm; }
-:root { --ink:#000; --grey:#333; --rule:#000; --soft:#777; }
+/* Colours, app font and script numbers: tokens/encre.json (DTCG), generated into
+   tokens/encre.css, which scripts/skins.py puts in front of this file. */
 body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 12pt; line-height: 1.3; color: var(--ink); text-align: left; }
 .cover { min-height: 255mm; display: flex; flex-direction: column; justify-content: center; }
 .cover img.hero { width: 100%; max-height: 60mm; object-fit: contain; margin-bottom: 12px; filter: grayscale(1); }
@@ -72,13 +73,3 @@ a { color: var(--ink); text-decoration: none; border-bottom: 0.75px dotted var(-
   max-width: 134mm; margin-left: auto; margin-right: auto; }
 .cover .for { max-width: 134mm; }
 .sec > div:not(.cheat) > table { width: calc(100% + 2 * 23mm); margin-left: -23mm; margin-right: -23mm; }
-
-/* Tokens read by scripts/skins.py (footer drawn by PyMuPDF; HTML outputs). */
-:root { --footer-accent:#000000; --footer-text:#333333; --footer-rule:#000000; --footer-size:9; --page-bg:#ffffff;
-        --app-font:"Helvetica Neue", Helvetica, Arial, sans-serif;
-        --app-ink:#000000; --app-muted:#333333; --app-accent:#000000; --app-panel:#ffffff; --app-line:#777777; --app-bg:#ffffff; }
-
-/* Token read by scripts/layout.py: mm of text column per point of type size and per character,
-   measured on the renderer's autotest course (2026-12-12). The column of a layout is
-   62 characters x this value x the size, capped by the page (references/print.md §4). */
-:root { --layout-char:0.166; }

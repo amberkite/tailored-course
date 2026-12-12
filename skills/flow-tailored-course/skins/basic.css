@@ -3,8 +3,8 @@
    boxes with a 4 px coloured left border on a light tint, bordered tables with a grey header,
    14 mm margins. Denser than `clean`: more text per page. */
 @page { size: A4; margin: 14mm 14mm 16mm; }
-:root { --ink:#222; --blue:#1f77b4; --orange:#ff7f0e; --grey:#666; --line:#ccc;
-        --green:#2ca02c; --red:#d62728; --violet:#9467bd; --brown:#8c564b; --pink:#d63384; --cyan:#17becf; --olive:#8a8b16; }
+/* Colours, app font and script numbers: tokens/basic.json (DTCG), generated into
+   tokens/basic.css, which scripts/skins.py puts in front of this file. */
 body { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; line-height: 1.45; color: var(--ink); text-align: left; }
 .cover { min-height: 255mm; display: flex; flex-direction: column; justify-content: center; }
 .cover img.hero { width: 100%; max-height: 66mm; object-fit: contain; margin-bottom: 12px; }
@@ -83,13 +83,3 @@ a { color: var(--blue); text-decoration: none; border-bottom: 1px dotted var(--b
   max-width: 134mm; margin-left: auto; margin-right: auto; }
 .cover .for { max-width: 134mm; }
 .sec > div:not(.cheat) > table { width: calc(100% + 2 * 24mm); margin-left: -24mm; margin-right: -24mm; }
-
-/* Tokens read by scripts/skins.py (footer drawn by PyMuPDF; HTML outputs). */
-:root { --footer-accent:#1f77b4; --footer-text:#555555; --footer-rule:#dddddd; --footer-size:9; --page-bg:#ffffff;
-        --app-font:Helvetica, Arial, sans-serif;
-        --app-ink:#222222; --app-muted:#555555; --app-accent:#1f77b4; --app-panel:#eef5fb; --app-line:#cccccc; --app-bg:#ffffff; }
-
-/* Token read by scripts/layout.py: mm of text column per point of type size and per character,
-   measured on the renderer's autotest course (2026-12-12). The column of a layout is
-   62 characters x this value x the size, capped by the page (references/print.md §4). */
-:root { --layout-char:0.166; }

@@ -9,8 +9,8 @@
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-style: normal;
              src: url("font:AtkinsonHyperlegible-Bold.woff2") format("woff2"); }
 @page { size: A4; margin: 18mm 18mm 21mm; }
-:root { --ink:#1c1c1c; --accent:#1d4f91; --page:#fbf5e4; --panel:#fffdf6; --line:#d8cda9; --grey:#4a4a4a;
-        --green:#1d6b2c; --orange:#8a4b00; --red:#a01d1d; --violet:#5b3591; --brown:#6b4231; --cyan:#0b5f69; }
+/* Colours, app font and script numbers: tokens/lisible.json (DTCG), generated into
+   tokens/lisible.css, which scripts/skins.py puts in front of this file. */
 /* The sheet colour, margins included, is painted by render_pdf.py from --page-bg. */
 body { font-family: "Atkinson Hyperlegible", Verdana, Arial, sans-serif; font-size: 13pt; line-height: 1.5;
        letter-spacing: 0.02em; word-spacing: 0.12em; color: var(--ink); text-align: left; hyphens: none; }
@@ -91,13 +91,3 @@ a { color: var(--accent); text-decoration: none; font-weight: 700; border: none;
   max-width: 156mm; margin-left: auto; margin-right: auto; }
 .cover .for { max-width: 156mm; }
 .sec > div:not(.cheat) > table { width: calc(100% + 2 * 9mm); margin-left: -9mm; margin-right: -9mm; }
-
-/* Tokens read by scripts/skins.py (footer drawn by PyMuPDF; HTML outputs). */
-:root { --footer-accent:#1d4f91; --footer-text:#3a3a3a; --footer-rule:#c9bd96; --footer-size:10; --page-bg:#fbf5e4;
-        --app-font:"Atkinson Hyperlegible", Verdana, Arial, sans-serif;
-        --app-ink:#1c1c1c; --app-muted:#4a4a4a; --app-accent:#1d4f91; --app-panel:#fffdf6; --app-line:#c9bd96; --app-bg:#fbf5e4; }
-
-/* Token read by scripts/layout.py: mm of text column per point of type size and per character,
-   measured on the renderer's autotest course (2026-12-12). The column of a layout is
-   62 characters x this value x the size, capped by the page (references/print.md §4). */
-:root { --layout-char:0.177; }

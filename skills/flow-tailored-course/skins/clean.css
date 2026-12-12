@@ -2,8 +2,8 @@
 /* Theme "clean": ink #1d1d1f, a single action blue #0066cc, light grey panels #f5f5f7, hairlines #e0e0e0,
    radii 11 and 18 px, no shadow. Secondary grey #6e6e73 keeps 4.5:1 contrast (WCAG 1.4.3). */
 @page { size: A4; margin: 18mm 18mm 20mm; }
-:root { --ink:#1d1d1f; --blue:#0066cc; --panel:#f5f5f7; --line:#e0e0e0; --grey:#6e6e73;
-        --green:#1e7a1e; --orange:#a3520a; --red:#b0201f; --violet:#6b3fa0; --brown:#7a4a3a; --olive:#5d5e0f; --cyan:#0b6e79; }
+/* Colours, app font and script numbers: tokens/clean.json (DTCG), generated into
+   tokens/clean.css, which scripts/skins.py puts in front of this file. */
 body { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, Helvetica, sans-serif;
        font-size: 12pt; line-height: 1.47; color: var(--ink); text-align: left; letter-spacing: -0.01em; }
 h1, h2, h3, .title, .kicker { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter, Helvetica, sans-serif; }
@@ -76,14 +76,3 @@ a { color: var(--blue); text-decoration: none; border-bottom: 1px solid rgba(0,1
   max-width: 134mm; margin-left: auto; margin-right: auto; }
 .cover .for { max-width: 134mm; }
 .sec > div:not(.cheat) > table { width: calc(100% + 2 * 20mm); margin-left: -20mm; margin-right: -20mm; }
-
-/* Tokens read by scripts/skins.py: the footer that PyMuPDF draws (colours, size in pt) and the
-   HTML outputs (practice, Explore, video slideshow). Every skin declares the same set. */
-:root { --footer-accent:#0066cc; --footer-text:rgb(43% 43% 45%); --footer-rule:rgb(88% 88% 88%); --footer-size:9; --page-bg:#ffffff;
-        --app-font:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-        --app-ink:#1d1d1f; --app-muted:#515154; --app-accent:#0066cc; --app-panel:#f5f5f7; --app-line:#c7c7cc; --app-bg:#ffffff; }
-
-/* Token read by scripts/layout.py: mm of text column per point of type size and per character,
-   measured on the renderer's autotest course (2026-12-12). The column of a layout is
-   62 characters x this value x the size, capped by the page (references/print.md §4). */
-:root { --layout-char:0.166; }
