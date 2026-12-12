@@ -6,27 +6,59 @@ permissions:
   contents: read
 jobs:
   autotest:
-    runs-on: ubuntu-latest
+    name: autotest (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11"]
+        include:
+          - os: ubuntu-latest
+            python: "3.10"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
       - name: Install dependencies
         run: |
-          for f in skills/*/requirements.txt; do pip install -r "$f"; done
-          playwright install --with-deps chromium
+          for f in skills/*/requirements.txt; do python -m pip install -r "$f"; done
+          if [ "$RUNNER_OS" = Linux ]; then
+            python -m playwright install --with-deps chromium
+          else
+            python -m playwright install chromium
+          fi
+      - name: Check SKILL.md headers
+        run: |
+          python scripts/check_frontmatter.py --autotest
+          python scripts/check_frontmatter.py
       - name: Run self-tests
         run: |
           set -e
           for s in skills/*/scripts/*.py; do
             if grep -q -- "--autotest" "$s"; then
               echo "== $s"
-              (cd "$(dirname "$(dirname "$s")")" && python3 "scripts/$(basename "$s")" --autotest)
+              (cd "$(dirname "$(dirname "$s")")" && python "scripts/$(basename "$s")" --autotest)
             fi
           done
-      - name: Installer self-test
+      - name: Installer self-test (POSIX sh)
+        # Windows has its own installer, tested in the install-ps1 job; Git Bash cannot make real symlinks.
+        if: runner.os != 'Windows'
         run: sh scripts/install.sh --autotest
+  install-ps1:
+    name: install.ps1 dry run (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dry run for two agents
+        shell: pwsh
+        run: |
+          pwsh -File scripts/install.ps1 -Agent codex -DryRun
+          pwsh -File scripts/install.ps1 -Agent cursor -Scope project -ProjectDir "$env:RUNNER_TEMP\proj" -Skill build-anki-deck,flow-tailored-course -AgentsMd -DryRun
   gitleaks:
     runs-on: ubuntu-latest
     steps:
