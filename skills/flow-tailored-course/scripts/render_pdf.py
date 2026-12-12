@@ -345,6 +345,7 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
     print(f"written: {pathlib.Path(pdf_path).name} - {len(doc)} pages, {len(sections)} sections, {internal} internal links")
     for n, t, a, b in bounds:
         print(f"  {'S' + str(n) if n >= 0 else '--'} {t}: {b - a} page(s)")
+    doc.close()  # Windows: an open PDF cannot be overwritten or deleted (CI, 2026-12-12)
     return 0, info
 
 
@@ -356,15 +357,16 @@ def line_measure(pdf_path):
     import collections
     import fitz
     lines, sizes = [], collections.Counter()
-    for page in fitz.open(pdf_path):
-        for block in page.get_text("dict")["blocks"]:
-            for line in block.get("lines", []):
-                if not line["spans"]:
-                    continue
-                text = "".join(s["text"] for s in line["spans"])
-                size = round(max(s["size"] for s in line["spans"]), 1)
-                sizes[size] += len(text)
-                lines.append((size, len(text), line["bbox"][2] - line["bbox"][0]))
+    with fitz.open(pdf_path) as doc:
+        blocks = [b for page in doc for b in page.get_text("dict")["blocks"]]
+    for block in blocks:
+        for line in block.get("lines", []):
+            if not line["spans"]:
+                continue
+            text = "".join(s["text"] for s in line["spans"])
+            size = round(max(s["size"] for s in line["spans"]), 1)
+            sizes[size] += len(text)
+            lines.append((size, len(text), line["bbox"][2] - line["bbox"][0]))
     if not sizes:
         return 0.0
     body = sizes.most_common(1)[0][0]
@@ -383,8 +385,8 @@ def is_tagged(pdf_path):
         if m:
             return m.group(1).lower() == "yes"
     import fitz
-    doc = fitz.open(pdf_path)
-    return "true" in doc.xref_get_key(doc.pdf_catalog(), "MarkInfo")[1].lower()
+    with fitz.open(pdf_path) as doc:
+        return "true" in doc.xref_get_key(doc.pdf_catalog(), "MarkInfo")[1].lower()
 
 
 COURSES = {
@@ -644,6 +646,7 @@ def layout_checks(d, src):
                     left = min(b[0] for b in doc[0].get_text("blocks")) / 72 * 25.4
                     if left > 12:
                         bad.append(f"layout {tag}: the cover starts {left:.0f} mm from the edge (print margin left)")
+                doc.close()  # Windows: grid.pdf is overwritten on the next pass
             # priority: the option beats the header, which beats the profile
             head = src.read_text(encoding="utf-8").replace("lang: en", "lang: en\nprofile: pupil\nsize: 14", 1)
             prio = d / "prio.md"
@@ -687,8 +690,8 @@ def autotest():
                 bad.append(f"{lang}: render failed with code {code}")
                 continue
             labels = load_labels(lang)
-            doc = fitz.open(pdf)
-            full = "\n".join(p.get_text() for p in doc)
+            with fitz.open(pdf) as doc:
+                full = "\n".join(p.get_text() for p in doc)
             for n, _, count in info["per_section"]:
                 if n < 0:
                     continue
@@ -740,11 +743,12 @@ def autotest():
                     if l["kind"] == fitz.LINK_GOTO and not 0 <= l.get("page", -1) < len(doc)]
             if dead or info["internal_links"] <= 0:
                 bad.append(f"skin {skin}: dead or missing internal links ({len(dead)} dead)")
+            if skin == "lisible" and not any("Atkinson" in f[3] for p in doc for f in p.get_fonts()):
+                bad.append("skin lisible: Atkinson Hyperlegible not embedded")
+            doc.close()  # Windows: the PDF is overwritten by the next skin
             measure = line_measure(pdf)
             if not 45 <= measure <= 70:
                 bad.append(f"skin {skin}: {measure:.0f} characters per line, outside 45-70")
-            if skin == "lisible" and not any("Atkinson" in f[3] for p in doc for f in p.get_fonts()):
-                bad.append("skin lisible: Atkinson Hyperlegible not embedded")
         code, _ = render(src, d / "nope.pdf", "nope")
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
