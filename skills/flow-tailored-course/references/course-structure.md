@@ -35,6 +35,12 @@ drops it.
 Headings: `#` section, `##` part, `###` notion or exercise, `####` below. Maths in KaTeX
 between `$...$` and `$$...$$`. Every section gets a footer "Section N · Title - page i/Y".
 
+**Exercises and quiz questions with several parts** use the layout of `mock-exam.md` §3 bis:
+a `###` title with its points, the case in a `> [!example] The case` box (sentences of 20 words
+at most, data in a list), one instruction line, then the sub-questions as a list, one per line,
+each with its bold action verb and its points, each followed by its own zone. Never several
+instructions in one sentence, never one zone shared by several sub-questions.
+
 ## 2. Markers
 
 | Marker | Effect |

@@ -23,19 +23,39 @@ lang: fr
 # Les questions
 *Montrer ce que tu sais faire, seul*
 
-**Question 1** ({{p}} points). {{Énoncé nouveau, jamais copié du cours ; question facile pour démarrer.}}
+<!-- Format de chaque question (références/mock-exam.md §3 bis) : titre court avec points, cas dans son encadré,
+une consigne, sous-questions en liste, une zone par sous-question. Une question simple n'a qu'une consigne et une zone. -->
+
+### Question 1 - {{Titre court}} ({{p}} points)
+{{Énoncé nouveau, jamais copié du cours ; question facile pour démarrer. Une consigne en une phrase.}}
 <!-- zone: 4 -->
 
-**Question 2** ({{p}} points). {{Calcul ou application.}}
+### Question 2 - {{Titre court}} ({{p}} points)
+{{Calcul ou application, une consigne.}}
 <!-- zone: 4 -->
 
-**Question 3** ({{p}} points). Vrai ou faux : {{affirmation}}. Explique en une phrase.
+### Question 3 - {{Titre court}} ({{p}} points)
+Vrai ou faux : {{affirmation}}. Explique en une phrase.
 <!-- zone: 3 -->
 
-**Question 4** ({{p}} points). Trouve l'erreur : {{une solution fausse}}. Corrige-la.
+### Question 4 - {{Titre court}} ({{p}} points)
+> [!example] Le cas
+> {{La solution fausse, une idée par phrase, 20 mots au plus.}}
+
+Trouve l'erreur, puis corrige-la.
 <!-- zone: 4 -->
 
-**Question 5** ({{p}} points). {{Transfert : la même notion dans une situation nouvelle, en mots de tous les jours.}}
-<!-- zone: 6 -->
+### Question 5 - {{Titre court}} ({{p}} points)
+
+> [!example] Le cas
+> {{Transfert : la même notion dans une situation nouvelle, en mots de tous les jours. Phrases courtes.}}
+>
+> - {{donnée 1}} ;
+> - {{donnée 2}}.
+
+- **(a) {{Verbe}}** {{une seule consigne}} ({{p}} points)
+<!-- zone: 3 -->
+- **(b) {{Verbe}}** {{une seule consigne}} ({{p}} points)
+<!-- zone: 3 -->
 
 {{… une question au moins par notion, difficulté croissante ; format de l'examen réel s'il existe}}

@@ -85,6 +85,10 @@ h1 { font-size: 26pt; font-weight: 700; letter-spacing: -0.022em; line-height: 1
 .sec .function { color: var(--grey); font-size: 12pt; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 h2 { font-size: 15pt; font-weight: 600; letter-spacing: -0.015em; margin: 20px 0 6px; break-after: avoid; }
 h3 { font-size: 12.5pt; font-weight: 600; margin: 14px 0 4px; break-after: avoid; }
+h3.qh { font-size: 13pt; margin: 20px 0 6px; padding-left: 9px; border-left: 3px solid var(--blue); }
+div.keep, div.qblock { break-inside: avoid; }
+ul.subq { list-style: none; padding-left: 0; margin: 8px 0 0; }
+ul.subq > li { margin: 12px 0 0; break-after: avoid; }
 p, li { margin: 5px 0; }
 table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 10.5pt; break-inside: avoid; }
 th { text-align: left; font-weight: 600; color: var(--grey); font-size: 9.5pt; padding: 5px 8px; border-bottom: 1.5px solid var(--ink); }
@@ -235,6 +239,10 @@ document.getElementById("c").innerHTML = S.map(s => `<section class="sec" id="s$
   (s.function ? `<p class="function">${{s.function}}</p>` : "") + `<div class="${{s.cls}}">${{k(marked.parse(s.md))}}</div></section>`).join("");
 const slug = t => t.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 document.querySelectorAll("h2,h3").forEach(h => {{ if (!h.id) h.id = slug(h.textContent); }});
+document.querySelectorAll("h3").forEach(h => {{ if (/^(Question|Exercice|Exercise|Quiz)\\b/i.test(h.textContent)) h.classList.add("qh"); }});
+document.querySelectorAll("ul > li").forEach(li => {{ const b = li.firstElementChild; if (b && b.tagName === "STRONG" && /^\\([a-z0-9]{{1,2}}\\)/i.test(b.textContent)) li.parentElement.classList.add("subq"); }});
+document.querySelectorAll(".zone").forEach(z => {{ const p = z.previousElementSibling; if (!p || p.classList.contains("keep") || p.classList.contains("zone")) return; const k = document.createElement("div"); k.className = "keep"; z.parentNode.insertBefore(k, p); k.appendChild(p); k.appendChild(z); }});
+document.querySelectorAll("h3").forEach(h => {{ if (!/^(Question|Exercice|Exercise|Quiz|Q\\d)/i.test(h.textContent.trim())) return; const b = document.createElement("div"); b.className = "qblock"; h.parentNode.insertBefore(b, h); b.appendChild(h); let n = b.nextSibling; while (n && !(n.nodeType === 1 && /^(H1|H2|H3|SECTION)$/.test(n.tagName)) && !(n.nodeType === 1 && n.classList.contains("pagebreak"))) {{ const x = n.nextSibling; b.appendChild(n); n = x; }} }});
 window.broken = [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(decodeURIComponent(a.hash.slice(1)))).map(a => a.hash);
 Promise.all([...document.images].map(i => i.decode().catch(() => null))).then(() => {{
   window.images = [...document.images].filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src);
@@ -449,6 +457,38 @@ Right after the box, a paragraph with **bold**.
 """,
     # Bug of 2026-12-12: the figure regex swallowed the blank line, so a bold paragraph and a list
     # right after a figure fell into the figure's HTML block and printed raw ** and "- ".
+    # Question format of 2026-12-12: a ### title, a case box, then sub-questions as a list, each with its own zone.
+    "question": """title: Question
+lang: en
+footer: Question
+---
+# Les questions
+*Fonction*
+
+### Question 9 - Le mot hébergement (8 points)
+
+> [!example] Le cas
+> Une phrase courte du cas.
+>
+> - donnée un ;
+> - donnée deux.
+
+Consigne en une ligne.
+
+- **(a) Classe** deux activités (3 points)
+<!-- zone: 4 -->
+- **(b) Nomme** la solution (2 points)
+<!-- zone: 3 -->
+
+### Question 10 - Suite (4 points)
+- **(a) Dis** pourquoi (4 points)
+<!-- zone: 3 -->
+
+# Fin
+*Fonction*
+
+Texte de fin.
+""",
     "figure_para": """title: Figure
 lang: en
 footer: Figure
@@ -494,11 +534,13 @@ def autotest():
                 bad.append(f"{lang}: no internal link")
             if not is_tagged(pdf):
                 bad.append(f"{lang}: PDF not tagged")
-            if lang in ("lists", "figure_para"):
+            if lang in ("lists", "figure_para", "question"):
                 if "**" in full or re.search(r"(?m)^\s*[-*+] ", full):
                     bad.append(f"{lang}: raw Markdown left in the PDF text (** or a '- ' list marker)")
                 words = (("Bold paragraph straight after the figure", "list item one", "list item two")
                          if lang == "figure_para" else
+                         ("Question 9", "Le cas", "donnée deux", "(a) Classe", "(b) Nomme", "Question 10")
+                         if lang == "question" else
                          ("alpha", "beta", "gamma", "delta", "numbered", "one", "step", "straight after a figure", "straight after a page break", "Right after the box"))
                 for word in words:
                     if word not in full:

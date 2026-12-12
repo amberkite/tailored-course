@@ -62,6 +62,7 @@ and the fix. End with one line "What conforms".
 - Every figure explains and has a caption saying what to observe; none decorative in the
   reading path.
 - Internal links lead where their text says.
+- Every question with several parts follows `mock-exam.md` §3 bis: `###` title with points, case in its own box (sentences of 20 words at most), one sub-question per line with a bold verb and its points, one zone per sub-question; no question is a single paragraph; the key follows the same structure.
 - No em dash or en dash if the user's house style forbids them; capitals accented in French.
 
 ## 7. Anonymity and privacy

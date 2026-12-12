@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3 - 2026-12-12
+- **render_pdf.py**: a question never splits across pages. Each `###` Question, Exercise/Exercice or Quiz block (title, case, sub-questions, zones) is kept on one page, and each answer zone stays with the line before it. Found on Q4 of the `fractions-fr` mock exam, where the case box sat at the bottom of a page and the question on the next.
+- Example PDFs re-rendered.
+
+## 0.2.2 - 2026-12-12
+- **Question layout (mandatory)**, after a learner reported that mock-exam questions were hard to follow (title, case, sub-questions and points in one paragraph, one shared zone). New rule in `references/mock-exam.md` §3 bis, with a before/after example: a `###` title with the points, the case in its own `> [!example]` box (sentences of 20 words at most), one instruction line, sub-questions as a list each with a bold verb, its points and its own zone; the answer key follows the same structure. Also stated in `references/course-structure.md` (exercises and quiz questions with several parts), `references/review-checklist.md` (one check point) and the two mock-exam skeletons.
+- **render_pdf.py**: a `###` heading starting with Question, Exercise/Exercice or Quiz gets a blue bar; a list whose items start with a bold `(a)` is drawn without bullets; new autotest case `question` (heading, case box, list, one zone per sub-question).
+- Example mock exams (`fractions-fr`, `ddd-en`) rewritten to the new layout and re-rendered.
+
 ## 0.2.1 - 2026-12-12
 - **SKILL.md**: `io:` block restored in the frontmatter (consumes `document-source`; produces `pdf-imprimable`, `deck-anki`, `html-autonome`).
 - **export_video_storyboard.py**: the `README.md` written in the output folder follows the course language (`lang: fr` or `en`), like `export_notebooklm.py`; the autotest checks both languages.

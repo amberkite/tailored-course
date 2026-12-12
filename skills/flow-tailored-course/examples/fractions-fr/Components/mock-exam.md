@@ -23,25 +23,60 @@ lang: fr
 # Les questions
 *Montrer ce que tu sais faire, seule*
 
-**Question 1** (2 points). Calcule $\dfrac{2}{7} + \dfrac{3}{7}$.
+### Question 1 - Même dénominateur (2 points)
+Calcule $\dfrac{2}{7} + \dfrac{3}{7}$.
 <!-- zone: 3 -->
 
-**Question 2** (2 points). Écris $\dfrac{3}{4}$ avec le dénominateur 20.
+### Question 2 - Changer de dénominateur (2 points)
+Écris $\dfrac{3}{4}$ avec le dénominateur 20.
 <!-- zone: 3 -->
 
-**Question 3** (3 points). Calcule $\dfrac{1}{3} + \dfrac{1}{4}$. Écris chaque étape.
+### Question 3 - Deux dénominateurs différents (3 points)
+Calcule $\dfrac{1}{3} + \dfrac{1}{4}$. Écris chaque étape.
 <!-- zone: 5 -->
 
-**Question 4** (3 points). Un cheval boit $\dfrac{3}{5}$ de seau d'eau le matin et $\dfrac{1}{2}$ seau le soir. Combien de seaux boit-il dans la journée ?
+### Question 4 - Le cheval et le seau (3 points)
+
+> [!example] Le cas
+> Un cheval boit $\dfrac{3}{5}$ de seau d'eau le matin.
+> Il boit $\dfrac{1}{2}$ seau le soir.
+
+Calcule combien de seaux il boit dans la journée.
 <!-- zone: 5 -->
 
-**Question 5** (3 points). Vrai ou faux : $\dfrac{3}{8} + \dfrac{1}{4} = \dfrac{4}{12}$. Explique pourquoi, puis donne le bon résultat s'il est faux.
-<!-- zone: 5 -->
+### Question 5 - Vrai ou faux (3 points)
 
-**Question 6** (3 points). Trouve l'erreur. Voici une solution :
-$\dfrac{2}{3} + \dfrac{3}{4}$ : dénominateur commun 12 ; $\dfrac{2}{3} = \dfrac{8}{12}$ et $\dfrac{3}{4} = \dfrac{9}{12}$ ; $\dfrac{8}{12} + \dfrac{9}{12} = \dfrac{17}{12}$ ; donc le résultat est « 1 et $\dfrac{7}{12}$ ».
-Dis quelle étape est fausse, explique pourquoi, et corrige-la.
-<!-- zone: 5 -->
+> [!example] L'égalité
+> $\dfrac{3}{8} + \dfrac{1}{4} = \dfrac{4}{12}$
 
-**Question 7** (4 points). Marc marche $\dfrac{2}{5}$ d'un parcours le matin et $\dfrac{1}{4}$ l'après-midi. Il dit : « J'ai déjà fait plus de la moitié du parcours. » A-t-il raison ? Justifie par un calcul.
+- **(a) Dis** si l'égalité est vraie ou fausse, et explique pourquoi (2 points)
+<!-- zone: 3 -->
+- **(b) Donne** le bon résultat, si l'égalité est fausse (1 point)
+<!-- zone: 2 -->
+
+### Question 6 - Trouve l'erreur (3 points)
+
+> [!example] La solution à examiner
+> Calcul : $\dfrac{2}{3} + \dfrac{3}{4}$.
+>
+> 1. Dénominateur commun : 12.
+> 2. $\dfrac{2}{3} = \dfrac{8}{12}$ et $\dfrac{3}{4} = \dfrac{9}{12}$.
+> 3. $\dfrac{8}{12} + \dfrac{9}{12} = \dfrac{17}{12}$.
+> 4. Le résultat est « 1 et $\dfrac{7}{12}$ ».
+
+- **(a) Désigne** l'étape fausse (1 point)
+<!-- zone: 1 -->
+- **(b) Explique** pourquoi elle est fausse (1 point)
+<!-- zone: 2 -->
+- **(c) Corrige** l'étape (1 point)
+<!-- zone: 2 -->
+
+### Question 7 - Marc a-t-il raison ? (4 points)
+
+> [!example] Le cas
+> Marc marche $\dfrac{2}{5}$ d'un parcours le matin.
+> Il en marche $\dfrac{1}{4}$ l'après-midi.
+> Il dit : « J'ai déjà fait plus de la moitié du parcours. »
+
+Dis si Marc a raison, et justifie par un calcul.
 <!-- zone: 8 -->

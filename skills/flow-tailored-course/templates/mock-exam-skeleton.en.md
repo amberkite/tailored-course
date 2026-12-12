@@ -23,19 +23,39 @@ lang: en
 # The questions
 *Show what you can do, alone*
 
-**Question 1** ({{p}} points). {{New wording, never copied from the course; an easy question to start.}}
+<!-- Layout of every question (references/mock-exam.md section 3 bis): short title with points, the case in its own box,
+one instruction, sub-questions as a list, one zone per sub-question. A simple question has one instruction and one zone. -->
+
+### Question 1 - {{Short title}} ({{p}} points)
+{{New wording, never copied from the course; an easy question to start. One instruction in one sentence.}}
 <!-- zone: 4 -->
 
-**Question 2** ({{p}} points). {{Calculation or application.}}
+### Question 2 - {{Short title}} ({{p}} points)
+{{Calculation or application, one instruction.}}
 <!-- zone: 4 -->
 
-**Question 3** ({{p}} points). True or false: {{statement}}. Explain in one sentence.
+### Question 3 - {{Short title}} ({{p}} points)
+True or false: {{statement}}. Explain in one sentence.
 <!-- zone: 3 -->
 
-**Question 4** ({{p}} points). Find the error: {{a wrong solution}}. Correct it.
+### Question 4 - {{Short title}} ({{p}} points)
+> [!example] The case
+> {{The wrong solution, one idea per sentence, 20 words at most.}}
+
+Find the error, then correct it.
 <!-- zone: 4 -->
 
-**Question 5** ({{p}} points). {{Transfer: the same notion in a new situation, in everyday words.}}
-<!-- zone: 6 -->
+### Question 5 - {{Short title}} ({{p}} points)
+
+> [!example] The case
+> {{Transfer: the same notion in a new situation, in everyday words. Short sentences.}}
+>
+> - {{datum 1}};
+> - {{datum 2}}.
+
+- **(a) {{Verb}}** {{one instruction}} ({{p}} points)
+<!-- zone: 3 -->
+- **(b) {{Verb}}** {{one instruction}} ({{p}} points)
+<!-- zone: 3 -->
 
 {{... at least one question per notion, increasing difficulty; the format of the real exam if there is one}}
