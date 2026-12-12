@@ -27,7 +27,7 @@ flowchart LR
 
 | | Sortie | Usage |
 |---|---|---|
-| 📘 | `<AAMMJJ>_<Sujet>_Course.pdf` | apprendre et se mesurer ; chaque section paginée à part, liens internes, signets, PDF balisé |
+| 📘 | `<AAMMJJ>_<Sujet>_Course.pdf` | apprendre et se mesurer ; chaque section paginée à part, liens internes (énoncé et réponse reliés dans les deux sens), signets, PDF balisé |
 | 🃏 | `<AAMMJJ>_<Sujet>_Deck.apkg` | retenir dans la durée avec Anki ; identifiants stables, une mise à jour garde la progression |
 | 📝 | `<AAMMJJ>_<Sujet>_MockExam.pdf` et `_MockExam_Answers.pdf` | se mettre en conditions d'examen ; le corrigé à part |
 | 🎧 | `notebooklm/` (option) | une source par section à écouter (notions, correctif, thésaurus par défaut), sans aucun profil de l'apprenant |
@@ -158,6 +158,12 @@ et un fichier PDF/UA-1 pour les lecteurs d'écran. Le paquet Python `typst` s'in
 `requirements.txt`. Chromium reste le repli : `--engine chromium` (il demande `playwright install
 chromium`). `render_typst.py --parity` compare les deux moteurs habillage par habillage (pages à 10 %
 près, 45 à 70 caractères par ligne).
+
+**Liens automatiques (depuis 0.8.0).** Avant que l'un ou l'autre moteur ne lise le cours,
+`scripts/autolinks.py` relie chaque exercice ou question du quiz à sa réponse dans le correctif et
+retour (`→ correctif`, `← énoncé`), fait d'une mention comme « exercice 3 » ou « Q2 » un lien vers lui,
+et relie les termes clés listés dans un marqueur `<!-- liens: terme = cible -->` à l'endroit où ils sont
+expliqués. `autolinks: no` dans l'en-tête du cours les coupe. Détail : `references/course-structure.md` §8.
 
 Vérifier l'installation :
 ```bash

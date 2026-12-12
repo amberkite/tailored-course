@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 - 2026-12-13
+**Automatic navigation in the course.** Until now every internal link was written by hand as `[text](#slug)`. `scripts/autolinks.py` (standard library) now rewrites the sections before either engine sees them, so Typst and Chromium get the same links. Both renderers (and the layout explorer) call it right after reading the course.
+- Statement and answer: an exercise, a quiz question (`Q2`), a prerequisite question (`P1`) or a notion found outside the answer key and again inside it gets `→ answer` after its label or heading, and the answer `← statement` (French `→ correctif`, `← énoncé`). `**Quiz.**` in the answer key links back to the quiz heading. The answer key is the section the renderer already keeps on a new page (`render_pdf.BREAK_KEPT`).
+- Mentions: "exercise 3", "Q2", "notions 1 and 3" in running text link to the item; never in a heading, a link, an image, code, a formula, a comment, a box title or the item's own block. A mention of no item stays plain text.
+- Key terms: `<!-- links: term = target ; ... -->` (French alias `liens`) links the first occurrence of each term in each section to a heading, a section title or an item. A malformed pair or an unknown target stops the render with exit 1 and names the pair.
+- A new marker, `<!-- anchor: name -->`, sets an anchor where it stands (an `id` in Chromium, a Typst label through the existing `tcanchor` tag); the automatic links put one in front of a bold label they point to, and an author may write it by hand.
+- The item words live in `render.autolinks` of `templates/en.json` and `templates/fr.json`, not in the code. The course skeletons answer each quiz question under its own label (`**P1.**`, `**Q1.**`), so both get their link.
+- `autolinks: no` in the header turns it all off: the Typst PDF of `examples/layout/showcase.md` with the key is byte for byte the one of 0.7.2, in the four skins. The rewrite is idempotent.
+- The French answer key "Le correctif" (the title of the skeleton and of the fractions example) is now recognised by `BREAK_KEPT`, which matched "Corrigé" but not "correctif": in compact density it starts on a new page, as the English "Answer key" already did.
+- Typst: DejaVu Sans Mono (embedded in Typst) follows Noto Emoji in the font list, for the arrows that Atkinson Hyperlegible lacks (`lisible`).
+- Measured on the public examples with Typst (2026-12-13): the DDD course goes from 58 to 129 internal links and from 35 to 37 pages in `basic` (40, 33 unchanged in `clean`, `encre`; 47 to 48 in `lisible`); the fractions course from 56 to 112 links, same page counts. The mock exams are unchanged. The committed example PDFs are not re-rendered.
+- The autotests of both renderers render a course with the new links in each engine, check the count of links and that each one has a target, and check that `autolinks: no` leaves only the link written by hand.
+
 ## 0.7.2 - 2026-12-13
 **The colours of a skin live in one file.** Each skin has `skins/tokens/<name>.json`, in the W3C Design Tokens format (DTCG 2025.10): its palette, the footer and page colours, the colours and font of the HTML outputs, and the two numbers the scripts read. Until now the stylesheet and the Typst template each wrote the same colours.
 - `tools/tokens` (maintainer tool, Style Dictionary 5.8.0) turns the tokens into `skins/tokens/<name>.css` (the CSS variables, put in front of the stylesheet by `skins.py`) and `skins/tokens/<name>.typ` (the `tok` dictionary, read by the Typst templates). Both are committed: using the skill still needs Python only. CI fails when a generated file is out of date.

@@ -28,6 +28,7 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `hero` | cover figure, e.g. `figures/hero.svg` |
 | `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
+| `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |
 
 The `for` line is the only place the profile appears in the course. `export_notebooklm.py`
 drops it.
@@ -52,9 +53,12 @@ instructions in one sentence, never one zone shared by several sub-questions.
 | `____` | a blank to fill in the text |
 | `\boxed{\phantom{0}}` | a blank inside a formula |
 | `![What to observe](figures/x.svg)` | figure; the caption says what to see, it becomes the alt text |
+| `<!-- anchor: name -->` | an anchor where it stands, the target of `[text](#name)` (§8) |
+| `<!-- links: term = target ; term = target -->` | key terms linked to where they are explained (§8); removed from the PDF |
 
 Aliases accepted from the first prototype: `<!-- note -->` = `<!-- rating -->`,
-`<!-- saut -->` = `<!-- pagebreak -->`, box type `parent` = `companion`.
+`<!-- saut -->` = `<!-- pagebreak -->`, box type `parent` = `companion`; and `<!-- liens: ... -->` =
+`<!-- links: ... -->`.
 
 A word between angle brackets in running text (`<tag>`, `<x>`) is read as inline HTML (CommonMark) and
 disappears from the PDF: write it in backticks (`` `<tag>` ``) or escape it (`\<tag>`). Other HTML comments
@@ -144,7 +148,7 @@ figure. Each version fits on one A4 page.
 
 ## 8. Internal links
 
-As `render_pdf.py` builds them (checked in its source on 2026-12-11):
+As `render_pdf.py` builds them (checked in its source on 2026-12-13), in both engines:
 - A section: `#s<n>`, n counted from 0 in order of the `# ` headings: `[section 6](#s6)`,
   annexes `#s9`.
 - A `##` or `###` heading (not `####`): its slug, i.e. lowercase, accents removed, every run
@@ -152,8 +156,35 @@ As `render_pdf.py` builds them (checked in its source on 2026-12-11):
   hyphens dropped: `## Notion 2 - Changer la taille` -> `#notion-2-changer-la-taille`;
   `## Annex A - Prerequisites to review` -> `#annex-a-prerequisites-to-review`.
 - Two headings with the same text get the same slug: keep `##` and `###` titles unique.
+- Anywhere else, `<!-- anchor: name -->` (letters, digits, `-`, `_`) sets an anchor where it
+  stands, the target of `[text](#name)`: in front of a bold label, `<!-- anchor: q2-why -->**Q2.**`.
 - The renderer fails on a link without a target: run it, read the error, fix the slug.
 - Link text says where it goes ("notion 2, the worked example"), never "click here".
+
+**Automatic links** (`scripts/autolinks.py`, the same Markdown for both engines; on unless the header
+says `autolinks: no`, and then the PDF is what it was without them):
+- **Items.** A `##`/`###` heading, or a bold label at the start of a line, whose text starts with an
+  item word and a number: `### Exercise 3 ...`, `**Q2.**`, `**P1.**`, `## Notion 2 - ...`, `2.1` as well.
+  The words are `render.autolinks.items` of `templates/<lang>.json` (English: Exercise, Question or Q,
+  P, Notion, Prerequisite; French: Exercice, Question or Q, P, Notion, Prérequis).
+- **Statement and answer.** When an item appears outside the answer key (section 5, the section whose
+  title the renderer keeps on a new page: "Answer key", "Corrigé", "Le correctif"...) and inside it,
+  the first occurrence outside gets `→ answer` (French `→ correctif`) and the answer gets `← statement`
+  (`← énoncé`), right after the label or on the line after the heading. `**Quiz.**` in the answer key
+  links back to the quiz heading. So write the answer under the same label: `**Exercise 3.**`, `**Q2.**`.
+- **Mentions.** In running text, "exercise 3", "Q2", "notions 1 and 3" link to the item. Never in a
+  heading, a link, an image, code, a formula, a comment, a box title, or the item's own block; a
+  mention of an item that does not exist stays plain text.
+- **Key terms.** `<!-- links: bounded context = Notion 3 - A word holds one meaning inside a boundary ;
+  ubiquitous language = Notion 2 - One language, from the meeting to the code -->`, once anywhere in
+  the course, links the first occurrence of each term in each section (whole word, any case, plural s
+  allowed) to its target: a `##`/`###` heading text, a section title or an item name (`Exercise 3`).
+  Never inside the target's own block. A pair without `=` or an unknown target stops the renderer
+  (exit 1) with the pair in the message.
+
+Still by hand: links to a section (`[section 6](#s6)`), to a notion from the gap map, the thesaurus
+or a cheat-sheet hint, to a catch-up page of Annex A, and any link whose target is not an item.
+A link already written is never touched, so a hand link and the automatic ones live together.
 
 ## 9. The review calendar (Annex B)
 

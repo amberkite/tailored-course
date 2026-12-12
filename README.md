@@ -65,7 +65,7 @@ flowchart LR
 
 | | Output | Use |
 |---|---|---|
-| 📘 | Course PDF | learn and measure oneself; each section paginated on its own, internal links, bookmarks, tagged PDF |
+| 📘 | Course PDF | learn and measure oneself; each section paginated on its own, internal links (statement and answer linked both ways), bookmarks, tagged PDF |
 | 🃏 | Anki deck (`.apkg`) | remember over time; stable identifiers, so an updated deck keeps progress |
 | 📝 | Mock exam and answer key (PDF) | rehearse exam conditions; separate answer key |
 | 🎧 | NotebookLM pack (option) | one source per section worth listening to, without any learner profile |

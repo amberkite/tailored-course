@@ -27,7 +27,7 @@ flowchart LR
 
 | | Output | Use |
 |---|---|---|
-| 📘 | `<YYMMDD>_<Subject>_Course.pdf` | learn and measure oneself; each section paginated on its own, internal links, bookmarks, tagged PDF |
+| 📘 | `<YYMMDD>_<Subject>_Course.pdf` | learn and measure oneself; each section paginated on its own, internal links (statement and answer linked both ways), bookmarks, tagged PDF |
 | 🃏 | `<YYMMDD>_<Subject>_Deck.apkg` | remember over time with Anki; stable identifiers, so an updated deck keeps progress |
 | 📝 | `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; separate answer key |
 | 🎧 | `notebooklm/` (option) | one source per section worth listening to (notions, answer key, thesaurus by default), without any learner profile |
@@ -155,6 +155,12 @@ packages and the fonts ship in `assets/`), the same PDF on every system, and a P
 screen readers. The `typst` Python package installs with `requirements.txt`. Chromium stays as the
 fallback: `--engine chromium` (it needs `playwright install chromium`). `render_typst.py --parity`
 compares both engines skin by skin (pages within 10 %, 45 to 70 characters per line).
+
+**Automatic links (since 0.8.0).** Before either engine sees the course, `scripts/autolinks.py` links
+each exercise or quiz question to its answer in the answer key and back (`→ answer`, `← statement`),
+turns a mention such as "exercise 3" or "Q2" into a link to it, and links the key terms listed in a
+`<!-- links: term = target -->` marker to where they are explained. `autolinks: no` in the course
+header turns it off. Details: `references/course-structure.md` §8.
 
 Check the install:
 ```bash
