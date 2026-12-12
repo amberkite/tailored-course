@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+.pytest_cache/
+# Test and build outputs
+out/
+output/
+*.apkg
+*.log
