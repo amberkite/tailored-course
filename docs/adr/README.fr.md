@@ -8,3 +8,4 @@ Un fichier par décision qui structure le projet, numéroté dans l'ordre. Copie
 | N° | Décision | Statut |
 |---|---|---|
 | [0001](0001-repository-is-source-of-truth.fr.md) | Le dépôt fait foi | accepté |
+| [0002](0002-no-standalone-app-for-now.fr.md) | Pas d'application de bureau autonome pour l'instant | accepté |
