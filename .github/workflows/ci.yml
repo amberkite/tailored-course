@@ -32,6 +32,8 @@ jobs:
           else
             python -m playwright install chromium
           fi
+      - name: Typst engine installed (wheel of the typst package, no binary apart)
+        run: python -c "import typst, json; print('Typst', json.loads(typst.query(b'#metadata(str(sys.version)) <v>', '<v>', field='value', one=True)))"
       - name: Check SKILL.md headers
         run: |
           python scripts/check_frontmatter.py --autotest

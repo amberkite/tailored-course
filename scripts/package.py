@@ -14,6 +14,10 @@ with SKILL.md, LICENSE, requirements.txt, scripts, references, templates, assets
 examples (only the small text files the skill or its self-tests name are kept; examples/README.md
 points to GitHub for the rest), __pycache__, .DS_Store, hidden and development files.
 
+Typst engine: a skill with scripts/render_typst.py ships its .typ templates, the Typst packages
+of assets/typst-packages/ (cmarker, mitex, with their licences) and its fonts; --check refuses a
+zip without them (TYPST_NEEDS).
+
 Offline libraries: a skill that ships scripts/cdn_assets.py (flow-tailored-course) gets
 assets/offline/ in its zip: KaTeX (with its fonts), marked and Paged.js, at the versions and
 sha384 hashes pinned in cdn_assets.py, plus their licences. They are downloaded once from the
@@ -67,7 +71,14 @@ ZIP_DATE = (1980, 1, 1, 0, 0, 0)
 FILE_MODE = 0o100644
 DIR_MODE = 0o040755
 TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".css", ".html", ".svg", ".js", ".sh", ".ps1",
-                 ".yml", ".yaml", ".csv", ".tsv", ""}
+                 ".yml", ".yaml", ".csv", ".tsv", ".typ", ".toml", ""}
+# A skill with a Typst engine (scripts/render_typst.py) renders offline only if its zip holds its
+# templates, the Typst packages it loads (with their licences) and the text fonts.
+TYPST_NEEDS = ("skins/basic.typ", "assets/typst-packages/preview/cmarker/0.1.8/LICENSE",
+               "assets/typst-packages/preview/cmarker/0.1.8/plugin.wasm",
+               "assets/typst-packages/preview/mitex/0.2.8/LICENSE",
+               "assets/typst-packages/preview/mitex/0.2.8/mitex.wasm",
+               "assets/fonts/AtkinsonHyperlegible-Regular.ttf", "assets/fonts/OFL.txt")
 # Left out everywhere: names, and suffixes.
 SKIP_NAMES = {"__pycache__", ".DS_Store", ".pytest_cache", ".venv", "venv", "out", "output",
               "node_modules", "Thumbs.db", "desktop.ini"}
@@ -456,6 +467,8 @@ def check_zip(zip_path, repo, run_scripts=True):
                 if any(part in SKIP_NAMES for part in rel.split("/")) or p.suffix in SKIP_SUFFIXES:
                     bad.append(f"{top}: development file shipped: {rel}")
             bad += check_example_paths(top, skill)
+            if (skill / "scripts" / "render_typst.py").is_file():
+                bad += [f"{top}: Typst engine file missing: {n}" for n in TYPST_NEEDS if not (skill / n).is_file()]
             if (skill / "examples").is_dir():
                 extra = [p for p in (skill / "examples").rglob("*") if p.is_file()
                          and p.relative_to(skill).as_posix() not in KEEP_EXAMPLES.get(top, ())
@@ -662,6 +675,12 @@ def autotest():
             skill_files(skill)
         except ValueError as e:
             bad.append(str(e))
+        if (skill / "scripts" / "render_typst.py").is_file():
+            try:
+                shipped = {rel for rel, _ in skill_files(skill)}
+            except ValueError:
+                shipped = set()
+            bad += [f"{skill.name}: the zip would miss {n}" for n in TYPST_NEEDS if n not in shipped]
         found = offline_spec(skill)
         if found:
             spec, _ = found
