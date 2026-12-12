@@ -8,7 +8,8 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 - **At most 4 questions per turn.** Each question offers options and marks a default.
   Use a structured question tool when the client has one; otherwise a numbered list the
   user can answer with "1b, 2a...".
-- Skip a question the user already answered (a document dropped answers most of block B).
+- Skip a question the user already answered (a document dropped answers most of block B),
+  except F4 and F5: they are always shown and answered, even when the brief already names a skin.
 - "I don't know" or no answer becomes **"to complete"** in the recap. Never guess, never
   fill from stereotypes about an age or a job.
 - Layout needs (dyslexia, attention) are asked as an **offer**, never as a diagnosis.
@@ -78,7 +79,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 | F1 | Alone or with a companion? | Seul ou accompagné ? | alone; **with a companion** |
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 | Which style (skin) for the course? (the four lines of `templates/<lang>.json`, key `skins`, each with its one-line description) | Quel style (skin) pour le cours ? | basic; clean; lisible; encre; **the skin of the recommended profile** marked as recommended (see below) |
+| F4 | Which style (skin) for the course? (the four lines of `templates/<lang>.json`, key `skins`, each with its one-line description) | Quel habillage (skin) pour le cours ? | basic; clean; lisible; encre; **the skin of the recommended profile** marked as recommended (see below) |
 | F5 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, key `layout`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile** (see below), then any of `support`, `size`, `density`, `writing` changed one by one |
 | F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 

@@ -32,7 +32,9 @@ sent to an outside service.
 | F1 | Alone or with a companion? | with a mentor (a senior architect, fictional) |
 | F2 | Printed or screen? | both |
 | F3 | Device for the cards? | iPhone |
-| F4 | Outputs? | course PDF, deck, mock exam, plus NotebookLM sources, HTML practice, one "Explore" simulation, video storyboards |
+| F4 | Style (skin)? | clean (recommended for an adult reading on screen and on paper) |
+| F5 | Layout? | the recommended profile kept: A4 paper, 12 pt, standard density |
+| F6 | Outputs? | course PDF, deck, mock exam, plus NotebookLM sources, HTML practice, one "Explore" simulation, video storyboards |
 
 ## The recap shown to the user
 
