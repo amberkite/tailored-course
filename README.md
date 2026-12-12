@@ -12,8 +12,8 @@
 
 # Agent skills for tailored learning
 
-Skills for AI agents (Claude Code, Claude.ai, and any agent that reads the `SKILL.md`
-format). Each skill is self-contained: its instructions, references, scripts, templates
+Skills for AI agents: Claude Code, OpenCode, OpenAI Codex, Gemini CLI, Cursor, GitHub Copilot,
+Claude.ai, and any agent that reads the open `SKILL.md` format ([Works with](#works-with)). Each skill is self-contained: its instructions, references, scripts, templates
 and a complete worked example live in its own folder.
 
 | Skill | What it does |
@@ -25,13 +25,14 @@ Each skill has its own README in English and French, with install steps and an e
 
 ## Quick start in 3 steps
 
-1. **Install the plugin** in Claude Code:
+1. **Install the skills.** In Claude Code, the plugin (other agents: [Use with your agent](docs/agents.md)):
    ```
    /plugin marketplace add amberkite/tailored-course
    /plugin install tailored-learning@tailored-course
    ```
 2. **Install the Python dependencies** of the skill:
-   `pip install -r skills/flow-tailored-course/requirements.txt`, then `playwright install chromium`.
+   `pip install -r skills/flow-tailored-course/requirements.txt`, then `playwright install chromium`
+   (Windows: `py -m pip install -r skills\flow-tailored-course\requirements.txt`, then `py -m playwright install chromium`).
 3. **Ask your agent** in plain words, for example: *"My daughter is 13. She adds numerators and
    denominators when adding fractions. She loves horses. Can you make her a course?"*
 
@@ -111,6 +112,28 @@ Pin a run, change one setting, compare: pinned runs stay drawn and the table giv
 
 </details>
 
+## Works with
+
+The skills use the open [Agent Skills](https://agentskills.io/specification) format and name no
+tool of a particular agent: any agent that reads files and runs shell commands can use them.
+Install paths, commands and limits, agent by agent: **[Use with your agent](docs/agents.md)**.
+
+| Agent | Reads `SKILL.md` skills natively | Install |
+|---|---|---|
+| Claude Code | yes | plugin, or `sh scripts/install.sh --agent claude` |
+| OpenCode | yes | `sh scripts/install.sh --agent opencode` |
+| OpenAI Codex | yes | `sh scripts/install.sh --agent codex` |
+| Gemini CLI | yes | `sh scripts/install.sh --agent gemini` |
+| Cursor | yes | `sh scripts/install.sh --agent cursor` |
+| GitHub Copilot | yes | `sh scripts/install.sh --agent copilot` |
+| Claude.ai | yes, by upload | zip the skill folder and upload it ([steps](docs/agents.md)) |
+| Claude API | yes, by upload | `POST /v1/skills` with the skill's files ([steps](docs/agents.md)) |
+| Any other agent | no | copy the folder and point to it from `AGENTS.md` |
+
+Support is read from each agent's official documentation on 2026-12-12
+([sources](docs/compatibility-sources.md)): it reflects their documentation, not a live test of
+each agent. Tried one? Tell us in an issue.
+
 ## Install
 
 <details>
@@ -133,8 +156,9 @@ The plugin exposes both skills from this repository. Python dependencies still n
 
 <br>
 
-1. Copy the skill folder into your agent's skills folder, for example
-   `~/.claude/skills/flow-tailored-course/` for Claude Code.
+1. Copy or link the skill folder into your agent's skills folder: `sh scripts/install.sh --agent <name>`
+   (`claude`, `opencode`, `codex`, `gemini`, `cursor`, `copilot`, `generic`; `--dry-run` to preview).
+   Folders per agent: [Use with your agent](docs/agents.md).
 2. Install its Python dependencies: `pip install -r skills/<name>/requirements.txt`.
 3. Follow the "Install" section of the skill's README (some skills need a headless browser:
    `playwright install chromium`).
@@ -146,7 +170,8 @@ The plugin exposes both skills from this repository. Python dependencies still n
 
 <br>
 
-Zip the skill folder and upload it in Settings, Capabilities, Skills.
+Turn on code execution, zip the skill folder, then upload it: Plugins, Add, Upload plugin (older
+layout: Customize, Skills, Upload a skill). Details and limits: [Use with your agent](docs/agents.md).
 
 </details>
 

@@ -15,19 +15,23 @@ description: >-
   apprendre X", or a course PDF dropped with a request to explain it better.
   Do NOT trigger for an Anki deck alone or a one-off
   explanation.
-scope: transverse
-lang: [en, fr]
-status: draft
-public: true
-version: '0.4.0'
-io:
-  consumes: [document-source]
-  produces: [pdf-imprimable, deck-anki, html-autonome]
-depends_on: []
-requires:
-  python: [playwright, PyMuPDF, genanki, sympy]
+license: MIT (see LICENSE in this folder)
+compatibility: >-
+  Any agent that can read files and run shell commands. Needs Python 3.10+ with
+  requirements.txt and Playwright Chromium (playwright install chromium) for the PDFs.
+  Network: web search for the official programme when no document is given, and the
+  pinned CDN libraries unless --offline-assets is used.
 metadata:
   author: 'flow-tailored-course contributors'
+  version: '0.4.1'
+  status: 'draft'
+  scope: 'transverse'
+  lang: 'en, fr'
+  public: 'true'
+  depends-on: ''
+  io-consumes: 'document-source'
+  io-produces: 'pdf-imprimable, deck-anki, html-autonome'
+  python-packages: 'playwright; PyMuPDF; genanki; sympy'
 ---
 
 # flow-tailored-course - a course built for one learner
@@ -46,7 +50,20 @@ Two audiences, one engine:
 Throughout, the person who learns is **the learner**; the person who helps is **the
 companion** (parent, tutor, manager, mentor).
 
-`SKILL_DIR` below is the folder that holds this file.
+`SKILL_DIR` below is the folder that holds this file. Commands are written for a POSIX shell with `python3`; on Windows (PowerShell) use `py` instead of `python3`, and `$env:SKILL_DIR` or the full path for `"$SKILL_DIR"`.
+
+**Any agent.** This skill follows the open Agent Skills format and names no tool of a particular
+agent. It needs only to read files and run shell commands (`python3`). Where a step names a
+capability your agent may lack, use the fallback and tell the user once:
+- **Questions**: no multiple-choice question tool? Ask the questions as a numbered list in one
+  message, options lettered and the default marked, and accept answers like "1b, 2a".
+- **Subagents** (steps 4 and 9): no subagents? Do the work yourself in separate passes, as
+  written in each step, and say in the recap that the review was not independent.
+- **Web search** (step 1): none? Ask the user for the programme or exam outline, as written in step 1.
+- **Images** (contact sheet, PNG previews): your agent cannot look at an image? Run the scripted
+  checks, give the user the path of the contact sheet and ask them to look at it.
+- **No shell**: the checks and the renderers cannot run; say so after the design (step 3) and
+  stop there rather than describe outputs that do not exist.
 
 ## Outputs (one output, one use)
 
@@ -320,6 +337,9 @@ document or programme, the learner sheet and `references/review-checklist.md`, *
 opinion of the work nor your conclusions**. It returns at most 60 numbered findings, most
 severe first, each with page or line, defect and fix. Fix in the writers' files (relaunch A
 or B with their list when the fix is large), reassemble, rerun the checks and the render.
+**No subagents in your environment?** Do the review yourself in a separate pass, after a pause
+in the work: reread only the outputs, the source and the checklist, as if someone else wrote
+them, and tell the user in the recap that this review was not independent.
 - **Done when**: every finding is fixed, or set aside with its reason told to the user.
 
 ### 10. Deliver

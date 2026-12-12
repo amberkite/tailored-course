@@ -124,6 +124,19 @@ cd ~/.claude/skills/flow-tailored-course
 pip install -r requirements.txt
 playwright install chromium
 ```
+
+Sous Windows (PowerShell) :
+
+```powershell
+Copy-Item -Recurse flow-tailored-course "$HOME\.claude\skills\"
+cd "$HOME\.claude\skills\flow-tailored-course"
+py -m pip install -r requirements.txt
+py -m playwright install chromium
+```
+Le dossier `~/.claude/skills/` est celui de Claude Code. Pour OpenCode, Codex, Gemini CLI, Cursor, Copilot ou
+tout autre agent, voir [Utiliser avec votre agent](../../docs/agents.fr.md), ou lancer
+`sh scripts/install.sh --agent <nom>` depuis la racine du dépôt.
+
 Le rendu PDF utilise Chrome par Playwright s'il est présent, Chromium sinon. Le rendu se fait sur votre
 machine : le cours et l'en-tête de l'apprenant sont lus dans des fichiers locaux et ne sont jamais envoyés.
 KaTeX et le lecteur Markdown se chargent depuis le CDN jsDelivr, chacun avec une empreinte d'intégrité
@@ -143,6 +156,30 @@ python3 scripts/build_deck.py --autotest
 
 > [!TIP]
 > Le rendu se fait sur votre machine : rien de l'apprenant n'est envoyé.
+
+## Lancement manuel (sans agent)
+
+La skill écrit le cours, les cartes et l'interro avec un agent ; les scripts ci-dessous transforment ces
+fichiers en sorties et n'ont pas besoin d'agent. Depuis le dossier de la skill, avec les fichiers d'un cours
+dans `Components/` (voir [`examples/fractions-fr/`](examples/fractions-fr/README.fr.md) pour un jeu complet) :
+
+```bash
+python3 scripts/render_pdf.py Components/course.md Cours.pdf
+python3 scripts/render_pdf.py Components/mock-exam.md Interro.pdf
+python3 scripts/render_pdf.py Components/mock-exam-answers.md Interro_Corrige.pdf
+python3 scripts/build_deck.py Components/cards.json Deck.apkg
+# options, si vous avez écrit le fichier correspondant
+python3 scripts/build_practice_html.py Components/practice.json Pratique.html
+python3 scripts/build_simulation_html.py Components/simulation.json Explorer.html
+python3 scripts/export_notebooklm.py Components/course.md notebooklm/ --redact "<prénom>"
+python3 scripts/export_video_storyboard.py Components/course.md video/
+python3 scripts/build_layout_explorer.py Components/course.md Explorateur_mise_en_page.html --learner "age=13"
+```
+
+Sous Windows (PowerShell), remplacez `python3` par `py` et `/` par `\` dans les chemins (la barre oblique
+fonctionne aussi) : `py scripts\render_pdf.py Components\course.md Cours.pdf`. L'habillage et la mise en page
+viennent de l'en-tête du cours ou de `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing`.
+Chaque script a `--autotest`.
 
 ## Exemple de demande
 

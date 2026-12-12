@@ -1,6 +1,6 @@
 # Setting a deck's options in Anki desktop
 
-Load when the user asks to configure an imported deck, by hand or by driving the screen (computer use). Measured on Anki desktop for macOS, English interface; menu names can differ on other versions.
+Load when the user asks to configure an imported deck, by hand or by driving the screen (computer use). Measured on Anki desktop for macOS, English interface; menu names can differ on other versions. If your agent cannot drive the screen, give the user the steps below to do by hand.
 
 ## Golden rule: a dedicated preset, never "Default"
 

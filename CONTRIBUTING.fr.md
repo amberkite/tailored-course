@@ -22,12 +22,22 @@ flowchart LR
    (`feat!: ...`). release-please les lit pour calculer les versions et le changelog.
 4. **Avant d'envoyer**, lancer l'autotest de chaque script depuis le dossier de la skill :
    `python3 scripts/<script>.py --autotest`. Tous doivent sortir en code 0. La CI les lance aussi.
+   Si vous touchez `scripts/install.sh`, lancez aussi `sh scripts/install.sh --autotest`.
 5. **Les règles qu'un changement doit garder** :
    - le HTML produit reste déterministe et hors ligne : ni IA, ni clé, ni appel réseau ;
    - aucune donnée personnelle dans les exemples : des apprenants fictifs seulement ;
    - toute affirmation de sciences de l'apprentissage cite sa source dans `references/` ;
    - la documentation en anglais et en français : mettre à jour les deux versions de chaque
-     fichier touché (`X.md` en anglais, `X.fr.md` en français).
+     fichier touché (`X.md` en anglais, `X.fr.md` en français) ;
+   - les skills restent neutres vis-à-vis de l'agent : `SKILL.md` n'utilise que les champs d'en-tête
+     d'Agent Skills (`name`, `description` de 1024 caractères au plus, `license`, `compatibility`,
+     `metadata`, `allowed-tools` ; tout le reste sous `metadata`, en chaînes), et une étape qui demande
+     une capacité absente de certains agents (outil de questions, sous-agents, recherche web, lecture
+     d'images) dit quoi faire sans elle.
+6. **Tester sur un autre agent quand c'est possible.** En plus de Claude Code, essayez le changement
+   sur au moins un autre agent (OpenCode, Codex, Gemini CLI, Cursor, Copilot...) et nommez-le, avec sa
+   version, dans la pull request. Un changement de [docs/agents.fr.md](docs/agents.fr.md) cite sa
+   source dans [docs/compatibility-sources.md](docs/compatibility-sources.md).
 
 > [!TIP]
 > Un autotest prend quelques secondes. Lancez-le avant de pousser : une CI rouge coûte un aller-retour.

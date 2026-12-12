@@ -122,6 +122,19 @@ cd ~/.claude/skills/flow-tailored-course
 pip install -r requirements.txt
 playwright install chromium
 ```
+
+On Windows (PowerShell):
+
+```powershell
+Copy-Item -Recurse flow-tailored-course "$HOME\.claude\skills\"
+cd "$HOME\.claude\skills\flow-tailored-course"
+py -m pip install -r requirements.txt
+py -m playwright install chromium
+```
+The `~/.claude/skills/` folder is Claude Code's. For OpenCode, Codex, Gemini CLI, Cursor, Copilot or any
+other agent, see [Use with your agent](../../docs/agents.md), or run `sh scripts/install.sh --agent <name>`
+from the repository root.
+
 The PDF renderer uses Chrome through Playwright when available, Chromium otherwise. Rendering happens
 on your machine: the course and the learner header are read from local files and never uploaded.
 KaTeX and the Markdown parser load from the jsDelivr CDN, each with an integrity hash
@@ -141,6 +154,29 @@ python3 scripts/build_deck.py --autotest
 
 > [!TIP]
 > Rendering happens on your machine: nothing about the learner is uploaded.
+
+## Manual run (without an agent)
+
+The skill writes the course, the cards and the exam with an agent; the scripts below turn those
+files into outputs and need no agent. From the skill folder, with the files of a course in
+`Components/` (see [`examples/fractions-fr/`](examples/fractions-fr/README.md) for a full set):
+
+```bash
+python3 scripts/render_pdf.py Components/course.md Course.pdf
+python3 scripts/render_pdf.py Components/mock-exam.md MockExam.pdf
+python3 scripts/render_pdf.py Components/mock-exam-answers.md MockExam_Answers.pdf
+python3 scripts/build_deck.py Components/cards.json Deck.apkg
+# options, if you wrote the matching file
+python3 scripts/build_practice_html.py Components/practice.json Practice.html
+python3 scripts/build_simulation_html.py Components/simulation.json Explore.html
+python3 scripts/export_notebooklm.py Components/course.md notebooklm/ --redact "<first name>"
+python3 scripts/export_video_storyboard.py Components/course.md video/
+python3 scripts/build_layout_explorer.py Components/course.md Layout_explorer.html --learner "age=13"
+```
+
+On Windows (PowerShell), replace `python3` with `py` and `/` with `\` in paths (the forward slash also works):
+`py scripts\render_pdf.py Components\course.md Course.pdf`. Skin and layout come from the course header
+or from `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing`. Each script has `--autotest`.
 
 ## Example request
 

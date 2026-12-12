@@ -60,6 +60,7 @@ def extract_pdf(path: Path, extract_images: bool, img_dir: Path | None) -> dict[
                 out = img_dir / f"page{page_idx+1}_img{img_idx+1}.{ext}"
                 out.write_bytes(base["image"])
                 images_meta.append({"page": page_idx + 1, "path": str(out)})
+    doc.close()  # Windows: an open PDF stays locked
 
     return {
         "format": "pdf",
@@ -338,6 +339,7 @@ def _autotest() -> int:
             doc = fitz.open()
             doc.new_page().insert_text((72, 72), "Cells are the unit of life.")
             doc.save(str(tmp_path / "s.pdf"))
+            doc.close()
             assert extract_pdf(tmp_path / "s.pdf", False, None)["n_pages"] == 1
             checked.append("pdf")
         except ImportError:

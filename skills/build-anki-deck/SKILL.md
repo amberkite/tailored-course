@@ -11,19 +11,22 @@ description: >-
   de révision », « deck d'étude », « aide à la mémorisation », « préparer un examen »,
   « mémoriser du vocabulaire ». Do NOT trigger when the user wants a full course (lessons,
   exercises, mock test) rather than a card deck.
-scope: transverse
-lang: [en, fr]
-status: stable
-public: true
-depends_on: []
-version: '1.4.0'
-io:
-  consumes: [document-source]
-  produces: [deck-anki, pdf-imprimable]
+license: MIT (see LICENSE in this folder)
+compatibility: >-
+  Any agent that can read files and run shell commands. Needs Python 3.10+ with
+  requirements.txt (no browser). Reading a photo or a scanned page needs an agent
+  with image input.
 metadata:
   author: 'build-anki-deck contributors'
-requires:
-  python: ["Pillow>=10", "PyMuPDF>=1.23", "genanki>=0.13,<0.14", "jsonschema>=4.0,<5", "python-docx>=1.0,<2", "python-pptx>=1.0,<2", "reportlab>=4.0,<5"]
+  version: '1.4.1'
+  status: 'stable'
+  scope: 'transverse'
+  lang: 'en, fr'
+  public: 'true'
+  depends-on: ''
+  io-consumes: 'document-source'
+  io-produces: 'deck-anki, pdf-imprimable'
+  python-packages: 'Pillow>=10; PyMuPDF>=1.23; genanki>=0.13,<0.14; jsonschema>=4.0,<5; python-docx>=1.0,<2; python-pptx>=1.0,<2; reportlab>=4.0,<5'
 ---
 
 # build-anki-deck
@@ -34,8 +37,9 @@ Produces Anki decks of real pedagogical quality, **adapted to the user's profile
 - Script paths are relative to **this skill's directory** (for example `scripts/build_deck.py`, relative to this skill's directory). Resolve them against the folder where this `SKILL.md` lives.
 - Outputs go to the user's **working directory** (default `./anki-output/`), never inside the skill folder.
 - "Ask the user" means: put the question, with its options, in plain text, or use the question tool your environment provides if it has one. Wait for the answer.
-- Python dependencies: `requirements.txt`, installed in a virtual environment or with `pip install --user -r requirements.txt`. Check with `python3 scripts/build_deck.py --autotest`.
+- Python dependencies: `requirements.txt`, installed in a virtual environment or with `pip install --user -r requirements.txt`. Check with `python3 scripts/build_deck.py --autotest` (on Windows, `py` replaces `python3`).
 - Reply to the user in their own language. Cards are written in the language of the learning goal (see Phase 0 bis).
+- **Any agent.** This skill follows the open Agent Skills format and names no tool of a particular agent; it needs to read files and run `python3`. Fallbacks, said once to the user: no question tool, ask the questions as a numbered list in one message with lettered options and the default marked; no image input, ask the user for the text of a photo or scanned page (or a text PDF), and offer no Image Occlusion at all (levels 1 and 2 both need image input); no shell, the deck cannot be built: say so and stop after the calibration (Phase 2) rather than describe a file that does not exist.
 
 ## Target audience
 
@@ -146,7 +150,7 @@ Three user choices: **yes** (the skill generates), **no** (L1->L2 card without a
 - **Written topic**: subject + level (framed in Phase 0).
 
 **Reading**:
-- **Photos**: use the agent's native vision. If unreadable, ask for a clear photo rather than guess.
+- **Photos**: use the agent's native vision. If unreadable, or if the agent has no image input, ask for a clear photo or the typed text rather than guess.
 - **PDF already in context**: read it directly. Otherwise use `scripts/extract_content.py`.
 - **Scanned PDF (empty text)**: rasterise each page to PNG with PyMuPDF (`fitz`), then read with vision.
 - **DOCX / PPTX / EPUB**: `scripts/extract_content.py` (`python-docx`, `python-pptx`, standard library for EPUB). Output is a JSON file with the text per page, slide or chapter.
@@ -380,90 +384,14 @@ Foreign-language cards use Anki's **native text-to-speech** through the tag `{{t
 | Conjugation (verb + form) | Basic + fine tags |
 | A useful spoken sentence | Phrase L2 |
 
-### Cloze doctrine (rigorous use)
+### Doctrines by card type
 
-Cloze is powerful but easy to misuse. The skill applies the following rules systematically.
+**Read `references/card-doctrines.md` before generating a card of these types** (rules, target cases, anti-patterns):
 
-**Target cases (use Cloze when)**:
-1. **Series of statistics / figures** in one context sentence (e.g. *"In {{c1::1999}}, the services sector made up {{c2::50%}} of GDP, against {{c3::66%}} in 1995."*)
-2. **Short ordered lists** (3-5 items) where order and number matter
-3. **Quotations to complete** (memorable key phrases, short)
-4. **Formulas / equations** with surrounding context (sciences, finance)
-5. **Conjugations / declensions** inside a full sentence (languages)
-
-**Anti-patterns**:
-- A cloze on a word that is too obvious (*"The sky is {{c1::blue}}."*) -> ridiculous
-- A cloze without surrounding context (*"{{c1::Wharton}}"*) -> no idea what to answer
-- More than 5 blanks per card -> cognitive interference, frustration
-- A cloze redundant with an existing Basic card -> useless duplication
-- A cloze on an ambiguous word (3 possible answers)
-
-**Technical rules**:
-- **Max 5 blanks per card.** Beyond that, split or rethink as Basic.
-- **The `Extra` field** (back only): a short explanation of *why this information matters* OR a mnemonic. **Not** a repetition of the cloze content.
-- **Grouping blanks**: by default each blank becomes a separate Anki card. To group blanks to be revealed **together** (e.g. inseparable first and last name), use the **same number**: `{{c1::Adam}} {{c1::Grant}}`.
-- **Minimum context**: the sentence around must be rich enough for the learner to at least identify the **type** of answer expected.
-
-**Mandatory check before production**: for each envisaged Cloze, the skill asks itself "**Why does this content deserve a Cloze rather than a Basic?**". If the answer is not obvious (series of statistics / ordered list / quotation / formula / grammatical context), **go back to Basic**. The check is internal - no need to state it to the user - but it filters gratuitous clozes.
-
-**Basic/Cloze mix per subject**: see `references/subject-pedagogy.md`.
-
-### Reversed doctrine (generic two-way cards, outside languages)
-
-The `Reversed` template generates **2 Anki cards per note** (Front->Back and Back->Front). Distinct from VocabL2 (structured fields + TTS + sentence hint). Reversed is generic: any bijective content can be reversed.
-
-**Target cases**:
-| Domain | Bijective example |
-|---|---|
-| Geography | Country <-> Capital, Flag <-> Country |
-| History | Landmark event <-> Date |
-| Sciences | Chemical symbol <-> Element |
-| Anatomy | Organ <-> Main function |
-| Art history | Famous work <-> Artist |
-
-**Strict rule**: Reversed ONLY if the relation is **bijective AND cognitively symmetric**. Test both directions mentally: if one direction has no single obvious answer, **use Basic**.
-
-**Anti-patterns**:
-- Asymmetric definitions ("What is a giver?" has an answer, but "person who gives more" -> ?? has not a single one)
-- Cause -> effect relations: the inverse is not symmetric
-- Nuanced or contextual concepts
-
-### Image Occlusion doctrine (diagrams, anatomy, maps)
-
-Generated as **Basic + image** (NOT the Image Occlusion Enhanced add-on, which requires installation on the user's side). 100% compatible with vanilla Anki desktop and mobile. See `scripts/image_occlusion.py`.
-
-**Target cases**: anatomy, maps, electrical diagrams, botany, parts of a painting, mechanics, annotated org charts.
-
-**Generation mode - Level 1 (manual) or Level 2 (semi-automatic)**:
-- **Level 1 - Manual**: the user supplies the image and describes the zones in text ("hide the heart, the liver, the kidneys"). The skill positions the masks with native vision.
-- **Level 2 - Semi-automatic**: the skill detects annotations already on the image (labels, arrows, numbers) and proposes the zones. The user validates in Phase 2.
-- **Level 3** (pure automatic detection without annotations): **not implemented** (false-positive risk too high).
-
-**Anti-patterns**:
-- More than 15 elements to mask per image -> split into several images
-- Low-resolution image -> unreadable masks
-- Pure text disguised as an image (use Cloze or Basic instead)
-
-### Mnemonics doctrine (memory aid on the back)
-
-**Target cases**:
-1. Arbitrary lists to memorise in order (planets, rainbow colours, cranial nerves)
-2. Abstract codes/sequences (formulas with no apparent logic)
-3. Discriminating false friends (*its/it's*, *who/whom*, *ser/estar*)
-
-**Strict format**: the mnemonic goes on the **back** of a Basic card, at the bottom, in a dedicated *"Tip"* box. **NEVER** a dedicated mnemonic card - the learner should try to retrieve WITHOUT the aid first; the mnemonic appears only in case of failure, as a visible help after the flip.
-
-**Generation doctrine**:
-- The skill offers a mnemonic on **at most 1 card in 10** (absolute sparing use)
-- Q3 modulation: beginner -> frequent (1/8); intermediate -> moderate (1/12); advanced -> exceptional (1/20)
-- Profile modulation: pupil -> frequent; professional/leisure -> sparing
-- **NEVER** a mnemonic on a card that is already intuitive to memorise
-
-**Anti-patterns**:
-- A mnemonic more complex than what it helps memorise
-- A generic, unmemorable mnemonic ("it's the M of Maison")
-- Multiplying mnemonics -> the learner mixes them all up
-- A mnemonic culturally specific to the generator (unmemorable for the learner)
+- **Cloze**: only for figures in a sentence, short ordered lists, quotations, formulas, conjugations in context. At most 5 blanks per card; ask "why Cloze rather than Basic?" and fall back to Basic if unclear.
+- **Reversed**: only if the relation is bijective and cognitively symmetric; test both directions.
+- **Image Occlusion** (Basic + image): needs image input; without it, offer none (levels 1 and 2 both read the image). At most 15 masks per image.
+- **Mnemonics**: on the back of a Basic card, in a "Tip" box, never a card of their own; at most 1 card in 10.
 
 ### Special cases
 
@@ -508,6 +436,7 @@ If the user supplies only a topic + level (Phase 0), **do not invent an arbitrar
 ## References
 
 - `references/wozniak-rules.md` - the 20 formulation rules in detail.
+- `references/card-doctrines.md` - Cloze, Reversed, Image Occlusion and mnemonics doctrines in detail.
 - `references/card-templates.md` - JSON schemas and Anki templates for each card type.
 - `references/subject-pedagogy.md` - heuristics by subject (school and non-school).
 - `references/bloom-by-subject.md` - Bloom mix per subject, modulation, augmentation rules.
