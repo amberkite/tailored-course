@@ -9,8 +9,13 @@ It imports nothing from any other skill or project.
 Usage:
     python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
         [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact]
-        [--writing small|normal|large] [--offline-assets <folder>]
+        [--writing small|normal|large] [--offline-assets <folder>] [--engine chromium|typst]
     python3 render_pdf.py --autotest
+
+--engine picks the layout engine: chromium (default; this script, Playwright and PyMuPDF) or
+typst (render_typst.py: Typst through the `typst` Python package, no browser; skins with a
+Typst template only, `basic` for now). Chromium stays the default until the Typst engine has
+proved parity on every skin; it is then the fallback.
 
 --skin <name> picks the look: basic (default), clean, lisible, encre (one file per skin in
 ../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
@@ -753,6 +758,14 @@ def autotest():
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
         bad += layout_checks(d, src)
+    for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
+        if pop_engine_arg(argv)[0] != want:
+            bad.append(f"--engine: {argv} did not give {want}")
+    try:
+        pop_engine_arg(["--engine", "latex"])
+        bad.append("--engine accepted an unknown engine")
+    except ValueError:
+        pass
     page = page_html({"title": "t"}, [("s", "", "x")], pathlib.Path("."), load_labels("en"))
     if not cdn_assets.offline_dir():
         bad += cdn_assets.check_page_sri(page)
@@ -765,11 +778,45 @@ def autotest():
     return 0
 
 
+ENGINES = ("chromium", "typst")
+DEFAULT_ENGINE = "chromium"
+
+
+def pop_engine_arg(argv):
+    """Remove `--engine <name>` (or `--engine=<name>`); return (engine, rest). ValueError if invalid."""
+    engine, rest, i = DEFAULT_ENGINE, [], 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--engine" or a.startswith("--engine="):
+            if "=" in a:
+                engine, i = a.split("=", 1)[1], i + 1
+            elif i + 1 < len(argv):
+                engine, i = argv[i + 1], i + 2
+            else:
+                raise ValueError("--engine needs a value")
+            engine = engine.strip().lower()
+            if engine not in ENGINES:
+                raise ValueError(f"unknown engine '{engine}'; admitted engines: {', '.join(ENGINES)}")
+            continue
+        rest.append(a)
+        i += 1
+    return engine, rest
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
-        args = cdn_assets.pop_offline_arg(sys.argv[1:])
+        engine, argv = pop_engine_arg(sys.argv[1:])
+    except ValueError as e:
+        print(f"error: {e}")
+        return 2
+    if engine == "typst":
+        import render_typst
+        sys.argv = [sys.argv[0]] + argv
+        return render_typst.main()
+    try:
+        args = cdn_assets.pop_offline_arg(argv)
         skin, args = skins.pop_skin_arg(args)
         if skin:
             skins.resolve(skin)
