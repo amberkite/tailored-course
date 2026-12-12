@@ -128,7 +128,10 @@ def template(skin):
         have = ", ".join(sorted(p.stem for p in SKINS_DIR.glob("*.typ") if not p.stem.startswith("_")))
         raise UsageError(f"skin '{skin}' has no Typst template yet (skins with one: {have}); "
                          "use the Chromium engine: render_pdf.py --engine chromium")
-    return path.read_text(encoding="utf-8") + "\n" + (SKINS_DIR / "_common.typ").read_text(encoding="utf-8")
+    tokens = SKINS_DIR / "tokens" / f"{skin}.typ"  # `tok`, generated from tokens/<skin>.json (tools/tokens)
+    if not tokens.is_file():
+        raise UsageError(f"skin '{skin}' has no generated tokens (skins/tokens/{skin}.typ); run the build of tools/tokens")
+    return "\n".join(f.read_text(encoding="utf-8") for f in (tokens, path, SKINS_DIR / "_common.typ"))
 
 
 def compiler():

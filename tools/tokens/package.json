@@ -1,0 +1,16 @@
+{
+  "name": "skin-tokens",
+  "private": true,
+  "type": "module",
+  "description": "Maintainer tool: builds the CSS and Typst token files of the skins from their W3C design tokens (Style Dictionary). Not needed to use the skill.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "dependencies": {
+    "style-dictionary": "5.8.0"
+  }
+}

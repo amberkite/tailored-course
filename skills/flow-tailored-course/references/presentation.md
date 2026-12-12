@@ -85,7 +85,7 @@ Synthesis from the principles above; their relative frequency is not measured by
 
 ## 6. The four skins
 
-One stylesheet per skin in `skins/<name>.css` (tokens as CSS variables, then the rules), chosen by
+One stylesheet per skin in `skins/<name>.css` (the rules) and one token file in `skins/tokens/<name>.json` (its colours, in the W3C Design Tokens format, generated into CSS variables and a Typst dictionary), chosen by
 `skin:` in the course header or `--skin <name>` (the option wins), or set by a layout profile
 (`print.md` §5). The default is `basic` since 0.4.0 (`clean` before). How much fits on a page
 (support, size, density, writing) is a separate choice, the layout: `print.md` §5 and `scripts/layout.py`. Every skin keeps every feature and

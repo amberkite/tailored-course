@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 - 2026-12-13
+**The colours of a skin live in one file.** Each skin has `skins/tokens/<name>.json`, in the W3C Design Tokens format (DTCG 2025.10): its palette, the footer and page colours, the colours and font of the HTML outputs, and the two numbers the scripts read. Until now the stylesheet and the Typst template each wrote the same colours.
+- `tools/tokens` (maintainer tool, Style Dictionary 5.8.0) turns the tokens into `skins/tokens/<name>.css` (the CSS variables, put in front of the stylesheet by `skins.py`) and `skins/tokens/<name>.typ` (the `tok` dictionary, read by the Typst templates). Both are committed: using the skill still needs Python only. CI fails when a generated file is out of date.
+- Nothing changes on the page: every page of the skins course and of the layout showcase, in the four skins, is pixel for pixel what it was (measured at 60 dpi), and the footer, page and HTML tokens have the same values.
+- `examples/layout/Layout_explorer.html` is rebuilt: the stylesheets it holds now start with the generated variables.
+- To change a colour: edit the token file, run `npm run build` in `tools/tokens`, commit the three files.
+
 ## 0.7.1 - 2026-12-12
 **The intake always asks the style and the layout.** Tested from another agent, the intake skipped them: the skin was shown only "if the user asks", inside the layout question.
 - F4 is now its own question: the four skins with their one-line description, the recommended one marked, and the showcase `examples/layout/Skins_showcase.pdf`. F5 is the layout (profile and settings), F6 the outputs.

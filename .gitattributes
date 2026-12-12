@@ -1,0 +1,2 @@
+# Generated token files are compared byte for byte by tools/tokens: keep LF on every platform.
+skills/flow-tailored-course/skins/tokens/* text eol=lf

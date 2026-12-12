@@ -42,6 +42,22 @@ flowchart LR
 > [!TIP]
 > Un autotest prend quelques secondes. Lancez-le avant de pousser : une CI rouge coûte un aller-retour.
 
+## Changer les couleurs d'un skin
+
+Les couleurs d'un skin, la police de ses sorties HTML et deux nombres vivent dans
+`skills/flow-tailored-course/skins/tokens/<nom>.json` ([W3C Design Tokens](https://www.designtokens.org/tr/2025.10/format/)).
+Les variables CSS et le dictionnaire Typst placés à côté sont générés par
+[Style Dictionary](https://styledictionary.com/) et versionnés : utiliser la skill ne demande que Python. La génération demande Node.js 22 ou plus et le réseau (npm).
+
+```bash
+cd tools/tokens
+npm ci --ignore-scripts
+npm run build      # écrit skins/tokens/<nom>.css et <nom>.typ
+npm run check      # ce que lance la CI : échoue si un fichier généré n'est plus à jour
+```
+
+Versionnez ensemble le fichier de jetons et les deux fichiers générés. Ne modifiez jamais un fichier généré.
+
 ## Fabriquer les zips de release en local
 
 Les zips joints à chaque release sont fabriqués par `scripts/package.py` (bibliothèque standard

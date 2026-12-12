@@ -85,13 +85,29 @@ jobs:
   autotest:
     name: autotest
     if: always()
-    needs: [tests, install-ps1]
+    needs: [tests, install-ps1, tokens]
     runs-on: ubuntu-latest
     steps:
       - name: All platforms passed
         run: |
           test "${{ needs.tests.result }}" = success
           test "${{ needs.install-ps1.result }}" = success
+          test "${{ needs.tokens.result }}" = success
+
+  # The generated token files of the skins (CSS variables, Typst dictionary) match their source.
+  tokens:
+    name: skin tokens up to date
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/tokens
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm run check
 
   gitleaks:
     runs-on: ubuntu-latest
