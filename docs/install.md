@@ -152,7 +152,7 @@ Then ask your agent, in a new session:
 
 | Symptom | Cause and fix |
 |---|---|
-| `Executable doesn't exist` or `playwright install` in an error | Chromium is missing: `python3 -m playwright install chromium` (Windows `py -m playwright install chromium`; Linux add `--with-deps`). |
+| `Executable doesn't exist` or `playwright install` in an error | Chromium is missing: `python3 -m playwright install chromium` (Windows `py -m playwright install chromium`; Linux add `--with-deps`). Without a browser, the Typst engine renders the `basic` skin: add `--engine typst --skin basic` to `render_pdf.py`. |
 | `No module named ...` | The packages went to another Python: install with the same interpreter the agent uses (`python3 -m pip ...`, Windows `py -m pip ...`), or activate the virtual environment before starting the agent. |
 | `externally-managed-environment` (Linux, Homebrew Python) | Use a virtual environment (section 2). |
 | Formulas in a fallback font, or the note `no fonts/KaTeX_*.woff2` | The KaTeX fonts are in `assets/offline/fonts/` of the zip: check that folder is there. From a git clone, the pages load KaTeX from the CDN and need the network. |

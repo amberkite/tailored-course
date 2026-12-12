@@ -53,7 +53,7 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 - British Dyslexia Association, Dyslexia Style Guide (via secondary sources): line spacing at least 1.5, left-aligned, not justified. **C**
 - Rello, L., Pielot, M. & Marcos, M.-C. (2016). Make it big! The effect of font size and line spacing on online readability. *CHI 2016*, 3637-3648. Line spacing matters little except at extremes; screen study. **B**
 
-**For the generator:** A4 single column at 12 pt runs past 70 characters: use wider margins or a narrower text column; check the measure in each skin. Since 0.4.0 the column is computed from the size and the support (§5), and the renderer's autotest measures it in every skin, support, size and density.
+**For the generator:** A4 single column at 12 pt runs past 70 characters: use wider margins or a narrower text column; check the measure in each skin. Since 0.4.0 the column is computed from the size and the support (§5), and the renderer's autotest measures it in every skin, support, size and density. The Typst engine (0.6.0) takes the same column from `layout.py` and makes it the page margins of each section; its autotest measures `basic` in every support, size and density (Atkinson Hyperlegible, measured 2026-12-12: about 66 characters at 12 pt in A4).
 
 ## 5. The layout settings: Goldilocks, not a cockpit
 

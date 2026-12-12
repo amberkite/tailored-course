@@ -153,7 +153,7 @@ Puis demandez à l'agent, dans une nouvelle session :
 
 | Symptôme | Cause et remède |
 |---|---|
-| `Executable doesn't exist` ou `playwright install` dans une erreur | Chromium manque : `python3 -m playwright install chromium` (Windows `py -m playwright install chromium` ; Linux ajouter `--with-deps`). |
+| `Executable doesn't exist` ou `playwright install` dans une erreur | Chromium manque : `python3 -m playwright install chromium` (Windows `py -m playwright install chromium` ; Linux ajouter `--with-deps`). Sans navigateur, le moteur Typst rend l'habillage `basic` : ajouter `--engine typst --skin basic` à `render_pdf.py`. |
 | `No module named ...` | Les paquets sont allés dans un autre Python : installez avec l'interpréteur qu'utilise l'agent (`python3 -m pip ...`, Windows `py -m pip ...`), ou activez l'environnement virtuel avant de lancer l'agent. |
 | `externally-managed-environment` (Linux, Python de Homebrew) | Utilisez un environnement virtuel (section 2). |
 | Formules dans une police de repli, ou la note `no fonts/KaTeX_*.woff2` | Les polices KaTeX sont dans `assets/offline/fonts/` du zip : vérifiez que ce dossier est là. Depuis un clone git, les pages chargent KaTeX depuis le CDN et demandent le réseau. |

@@ -18,12 +18,13 @@ description: >-
 license: MIT (see LICENSE in this folder)
 compatibility: >-
   Any agent that can read files and run shell commands. Needs Python 3.10+ with
-  requirements.txt and Playwright Chromium (playwright install chromium) for the PDFs.
+  requirements.txt and Playwright Chromium (playwright install chromium) for the PDFs;
+  the Typst engine (--engine typst, skin basic) needs no browser.
   Network: web search for the official programme when no document is given, and the
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.5.0'
+  version: '0.6.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -31,7 +32,7 @@ metadata:
   depends-on: ''
   io-consumes: 'document-source'
   io-produces: 'pdf-imprimable, deck-anki, html-autonome'
-  python-packages: 'playwright; PyMuPDF; genanki; sympy'
+  python-packages: 'playwright; PyMuPDF; typst; genanki; sympy'
 ---
 
 # flow-tailored-course - a course built for one learner
@@ -289,6 +290,12 @@ python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Su
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
 python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
 ```
+**Engine.** `render_pdf.py` lays the PDF out with Chromium by default. `--engine typst` (or
+`scripts/render_typst.py`, same options) uses Typst instead: no browser, a few seconds for a long
+course, the same PDF on every system, offline (packages and fonts ship in `assets/`). It renders the
+`basic` skin only for now: with `clean`, `encre` or `lisible` it stops with exit code 2 and names
+Chromium. Choice: Typst when the skin is `basic` and Chromium is missing or slow; Chromium otherwise,
+and as the fallback whenever Typst fails (exit 1 or 2): rerun the same command with `--engine chromium`.
 **Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
 offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
 live in the browser with Paged.js at each change of profile, skin or setting: every page as a thumbnail,
