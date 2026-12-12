@@ -31,7 +31,8 @@ Chaque skill a son propre README en anglais et en français, avec l'installation
    /plugin install tailored-learning@tailored-course
    ```
 2. **Installer les dépendances Python** de la skill :
-   `pip install -r skills/flow-tailored-course/requirements.txt`, puis `playwright install chromium`.
+   `pip install -r skills/flow-tailored-course/requirements.txt`, puis `playwright install chromium`
+   (Windows : `py -m pip install -r skills\flow-tailored-course\requirements.txt`, puis `py -m playwright install chromium`).
 3. **Demander à l'agent** avec vos mots, par exemple : *« Ma fille a 13 ans. Elle additionne les
    numérateurs et les dénominateurs. Elle adore les chevaux. Tu peux lui faire un cours ? »*
 
@@ -126,7 +127,8 @@ peut s'en servir. Chemins, commandes et limites, agent par agent : **[Utiliser a
 | Gemini CLI | oui | `sh scripts/install.sh --agent gemini` |
 | Cursor | oui | `sh scripts/install.sh --agent cursor` |
 | GitHub Copilot | oui | `sh scripts/install.sh --agent copilot` |
-| Claude.ai, API Claude | oui, par téléversement | zipper le dossier de la skill |
+| Claude.ai | oui, par téléversement | zipper le dossier de la skill et le téléverser ([étapes](docs/agents.fr.md)) |
+| API Claude | oui, par téléversement | `POST /v1/skills` avec les fichiers de la skill ([étapes](docs/agents.fr.md)) |
 | Tout autre agent | non | copier le dossier et le signaler dans `AGENTS.md` |
 
 Le support est lu dans la documentation officielle de chaque agent le 2026-12-12

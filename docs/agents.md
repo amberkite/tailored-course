@@ -15,9 +15,9 @@ files and run shell commands** can run them.
 ## What every agent needs
 
 - **Python 3.10 or later** and `pip`. CI runs Python 3.11.
-- The packages of each skill: `python3 -m pip install -r skills/<skill>/requirements.txt`.
+- The packages of each skill: `python3 -m pip install -r skills/<skill>/requirements.txt` (Windows: `py -m pip install -r skills\<skill>\requirements.txt`). `requirements.txt` is the source of truth; the `python-packages` line in a `SKILL.md` header only summarises it.
 - For `flow-tailored-course` only: Chromium for Playwright, `python3 -m playwright install chromium`
-  (the PDFs are rendered in a headless browser on your machine).
+  (the PDFs are rendered in a headless browser on your machine). Windows: `py -m playwright install chromium`.
 - A shell the agent may use. Without one, the skills can still run the dialogue and the design, but
   produce no file: they say so and stop.
 
@@ -37,8 +37,8 @@ project; "project" folders live in the repository you work in.
 | **OpenAI Codex** (CLI, IDE extension) | yes | `~/.agents/skills/` | `.agents/skills/` (each folder up to the repository root) | `sh scripts/install.sh --agent codex`, or ask `$skill-installer` | Restart Codex if a new skill does not appear. `~/.codex/skills` is not a documented location. |
 | **Gemini CLI** | yes | `~/.gemini/skills/` or `~/.agents/skills/` | `.gemini/skills/` or `.agents/skills/` | `gemini skills install https://github.com/amberkite/tailored-course.git --path skills/flow-tailored-course` (options documented, this combination not tried), or `sh scripts/install.sh --agent gemini` | Whether skills are on by default: not verified. |
 | **Cursor** | yes | `~/.cursor/skills/` or `~/.agents/skills/` | `.cursor/skills/` or `.agents/skills/` (also reads `.claude/skills/`) | `sh scripts/install.sh --agent cursor` | Facts read on the page `cursor.com/docs/skills` redirects to (see sources). |
-| **GitHub Copilot** (VS Code agent mode, Copilot CLI, cloud agent) | yes | `~/.copilot/skills/` or `~/.agents/skills/` | `.github/skills/` (also `.claude/skills/`, `.agents/skills/`) | `sh scripts/install.sh --agent copilot` | Supported locations depend on the surface (GitHub docs); the Python packages must be installed where the agent runs. |
-| **Claude.ai** | yes, by upload | - | - | Zip the skill folder (`zip -r flow-tailored-course.zip flow-tailored-course`), then Plugins, Add, Upload plugin (older layout: Customize, Skills, Upload a skill). Needs code execution on. | Whether the sandbox can install the Python packages and Chromium, and reach the network: not verified. |
+| **GitHub Copilot** (VS Code agent mode, Copilot CLI, cloud agent) | yes | `~/.copilot/skills/` or `~/.agents/skills/` | `.github/skills/` (also `.claude/skills/`, `.agents/skills/`) | `sh scripts/install.sh --agent copilot` | Supported locations depend on the surface (GitHub docs); the Python packages must be installed where the agent runs. Personal skills reach the cloud agent only through the `.copilot/skills` folder of a dotfiles repository, never in GitHub Actions sessions ([source](compatibility-sources.md)). |
+| **Claude.ai** | yes, by upload | - | - | Zip the skill folder (`cd skills && zip -r flow-tailored-course.zip flow-tailored-course`; Windows: `Compress-Archive -Path flow-tailored-course -DestinationPath flow-tailored-course.zip`), then Plugins, Add, Upload plugin (older layout: Customize, Skills, +, Create skill, Upload a skill). Needs code execution on. | Whether the sandbox can install the Python packages and Chromium, and reach the network: not verified. |
 | **Claude API** | yes, by upload | - | - | `POST /v1/skills` with the folder's files, then `container.skills` and the code execution tool in the Messages API | 20 skills per request, upload under 30 MB (`flow-tailored-course` is 7.3 MB). Container packages and network: not verified. |
 | **Any other agent** | no | - | - | Copy the folder and point to it from `AGENTS.md`, below | Works if the agent reads `AGENTS.md` (or a file you give it) and can run a shell. |
 
@@ -69,8 +69,8 @@ network, except `git clone` when you ask for it.
 git clone https://github.com/amberkite/tailored-course.git
 cd tailored-course
 sh scripts/install.sh --agent codex --dry-run       # show what it would do
-sh scripts/install.sh --agent codex                 # user scope, symbolic links
-sh scripts/install.sh --agent cursor --scope project --project-dir ~/my-project --copy
+sh scripts/install.sh --agent codex                 # user scope: symbolic links
+sh scripts/install.sh --agent cursor --scope project --project-dir ~/my-project   # project scope: copies
 ```
 
 | Option | Effect |
@@ -79,22 +79,29 @@ sh scripts/install.sh --agent cursor --scope project --project-dir ~/my-project 
 | `--scope` | `user` (default) or `project` |
 | `--project-dir` | the project, for `--scope project` (default: the current folder) |
 | `--skill` | one skill only; repeat for several (default: all) |
-| `--copy` | copy instead of a symbolic link (use it for a project you commit, or if your agent ignores links) |
-| `--force` | replace an existing install; a real folder is moved aside (`.bak.<date>`), never deleted |
-| `--agents-md` | with `--scope project`: add a short pointer block to the project's `AGENTS.md`, once |
+| `--copy` | copy instead of a symbolic link (the default in `--scope project`, where the files are usually committed; use it in user scope if your agent ignores links) |
+| `--link` | symbolic link instead of a copy (the default in `--scope user`; choose it for a project only if you do not commit the folder) |
+| `--force` | replace an existing install; a real folder is moved to `skills-backup/<skill>.<date>` next to the skills folder (`~/.codex/skills-backup/`, `.agents/skills-backup/`...), never inside it, where the agent would load the copy as a second skill, and never deleted |
+| `--agents-md` | with `--scope project`: add a short pointer block to the project's `AGENTS.md`, once (between two HTML comment markers, so a second run changes nothing) |
 | `--clone DIR` | clone this repository into `DIR` first, then install from it |
 | `--dry-run` | print every action, change nothing |
 | `--autotest` | test every agent and scope in a temporary `HOME` |
 
-On Windows: `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Agent codex` (same options,
-copies by default). It has not been tested on Windows yet.
+On Windows, `scripts/install.ps1` does the same in PowerShell, with no network:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Agent codex -DryRun
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Agent cursor -Scope project -ProjectDir C:\work\my-project
+```
+
+Its options are `-Agent`, `-Scope`, `-ProjectDir`, `-Skill` (repeat it, or give names separated by commas), `-Link`, `-Force`, `-AgentsMd` and `-DryRun`. It copies by default, in both scopes (a symbolic link needs Developer Mode or an elevated shell: `-Link` tries one). It has no `-Clone` (use `git clone` first) and no self-test; CI runs it with `-DryRun` on a Windows runner. It has **not been tested locally on Windows**.
 
 ## Any agent: copy the folder and point to it
 
 For an agent that does not discover skills on its own:
 
 1. Copy the skill folder into your project, for example `.agents/skills/flow-tailored-course/`
-   (or run `sh scripts/install.sh --agent generic --scope project --copy --agents-md`).
+   (or run `sh scripts/install.sh --agent generic --scope project --agents-md`, on Windows `install.ps1 -Agent generic -Scope project -AgentsMd`).
 2. Tell the agent where it is. Add to the project's `AGENTS.md` (or the instruction file your agent
    reads):
 

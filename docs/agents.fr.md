@@ -15,9 +15,9 @@ dossier par skill, un `SKILL.md` limité aux champs standard de l'en-tête, puis
 ## Ce qu'il faut pour tout agent
 
 - **Python 3.10 ou plus** et `pip`. La CI tourne sous Python 3.11.
-- Les paquets de chaque skill : `python3 -m pip install -r skills/<skill>/requirements.txt`.
+- Les paquets de chaque skill : `python3 -m pip install -r skills/<skill>/requirements.txt` (Windows : `py -m pip install -r skills\<skill>\requirements.txt`). `requirements.txt` fait foi ; la ligne `python-packages` de l'en-tête d'un `SKILL.md` n'en est qu'un résumé.
 - Pour `flow-tailored-course` seulement : Chromium pour Playwright, `python3 -m playwright install chromium`
-  (les PDF sont rendus dans un navigateur sans interface, sur votre machine).
+  (les PDF sont rendus dans un navigateur sans interface, sur votre machine). Windows : `py -m playwright install chromium`.
 - Un shell que l'agent peut utiliser. Sans shell, les skills mènent encore le dialogue et la
   conception, mais ne produisent aucun fichier : elles le disent et s'arrêtent.
 
@@ -38,8 +38,8 @@ l'un manque.
 | **OpenAI Codex** (CLI, extension IDE) | oui | `~/.agents/skills/` | `.agents/skills/` (chaque dossier jusqu'à la racine du dépôt) | `sh scripts/install.sh --agent codex`, ou demander à `$skill-installer` | Relancer Codex si une nouvelle skill n'apparaît pas. `~/.codex/skills` n'est pas un emplacement documenté. |
 | **Gemini CLI** | oui | `~/.gemini/skills/` ou `~/.agents/skills/` | `.gemini/skills/` ou `.agents/skills/` | `gemini skills install https://github.com/amberkite/tailored-course.git --path skills/flow-tailored-course` (options documentées, cette combinaison non essayée), ou `sh scripts/install.sh --agent gemini` | Activation par défaut des skills : non vérifiée. |
 | **Cursor** | oui | `~/.cursor/skills/` ou `~/.agents/skills/` | `.cursor/skills/` ou `.agents/skills/` (lit aussi `.claude/skills/`) | `sh scripts/install.sh --agent cursor` | Faits lus sur la page vers laquelle `cursor.com/docs/skills` redirige (voir les sources). |
-| **GitHub Copilot** (mode agent de VS Code, Copilot CLI, agent cloud) | oui | `~/.copilot/skills/` ou `~/.agents/skills/` | `.github/skills/` (aussi `.claude/skills/`, `.agents/skills/`) | `sh scripts/install.sh --agent copilot` | Les emplacements dépendent de la surface (doc GitHub) ; les paquets Python doivent être installés là où l'agent tourne. |
-| **Claude.ai** | oui, par téléversement | - | - | Zipper le dossier de la skill (`zip -r flow-tailored-course.zip flow-tailored-course`), puis Plugins, Add, Upload plugin (ancienne présentation : Customize, Skills, Upload a skill). L'exécution de code doit être activée. | Installation des paquets Python et de Chromium dans le bac à sable, accès réseau : non vérifiés. |
+| **GitHub Copilot** (mode agent de VS Code, Copilot CLI, agent cloud) | oui | `~/.copilot/skills/` ou `~/.agents/skills/` | `.github/skills/` (aussi `.claude/skills/`, `.agents/skills/`) | `sh scripts/install.sh --agent copilot` | Les emplacements dépendent de la surface (doc GitHub) ; les paquets Python doivent être installés là où l'agent tourne. Les skills personnelles n'atteignent l'agent cloud que par le dossier `.copilot/skills` d'un dépôt de dotfiles, jamais dans les sessions GitHub Actions ([source](compatibility-sources.md)). |
+| **Claude.ai** | oui, par téléversement | - | - | Zipper le dossier de la skill (`cd skills && zip -r flow-tailored-course.zip flow-tailored-course` ; Windows : `Compress-Archive -Path flow-tailored-course -DestinationPath flow-tailored-course.zip`), puis Plugins, Add, Upload plugin (ancienne présentation : Customize, Skills, +, Create skill, Upload a skill). L'exécution de code doit être activée. | Installation des paquets Python et de Chromium dans le bac à sable, accès réseau : non vérifiés. |
 | **API Claude** | oui, par téléversement | - | - | `POST /v1/skills` avec les fichiers du dossier, puis `container.skills` et l'outil d'exécution de code dans l'API Messages | 20 skills par requête, envoi de moins de 30 Mo (`flow-tailored-course` pèse 7,3 Mo). Paquets et réseau du conteneur : non vérifiés. |
 | **Tout autre agent** | non | - | - | Copier le dossier et le signaler dans `AGENTS.md`, ci-dessous | Marche si l'agent lit `AGENTS.md` (ou un fichier que vous lui donnez) et dispose d'un shell. |
 
@@ -70,8 +70,8 @@ n'utilise pas le réseau, sauf `git clone` si vous le demandez.
 git clone https://github.com/amberkite/tailored-course.git
 cd tailored-course
 sh scripts/install.sh --agent codex --dry-run       # montrer ce qu'il ferait
-sh scripts/install.sh --agent codex                 # portée utilisateur, liens symboliques
-sh scripts/install.sh --agent cursor --scope project --project-dir ~/mon-projet --copy
+sh scripts/install.sh --agent codex                 # portée utilisateur : liens symboliques
+sh scripts/install.sh --agent cursor --scope project --project-dir ~/mon-projet   # portée projet : copies
 ```
 
 | Option | Effet |
@@ -80,22 +80,29 @@ sh scripts/install.sh --agent cursor --scope project --project-dir ~/mon-projet 
 | `--scope` | `user` (par défaut) ou `project` |
 | `--project-dir` | le projet, pour `--scope project` (par défaut : le dossier courant) |
 | `--skill` | une seule skill ; répéter l'option pour plusieurs (par défaut : toutes) |
-| `--copy` | copier au lieu d'un lien symbolique (pour un projet que vous versionnez, ou si votre agent ignore les liens) |
-| `--force` | remplacer une installation existante ; un vrai dossier est mis de côté (`.bak.<date>`), jamais supprimé |
-| `--agents-md` | avec `--scope project` : ajouter une fois un court bloc de renvoi dans le `AGENTS.md` du projet |
+| `--copy` | copier au lieu d'un lien symbolique (par défaut avec `--scope project`, où les fichiers sont en général versionnés ; à utiliser en portée utilisateur si votre agent ignore les liens) |
+| `--link` | lien symbolique au lieu d'une copie (par défaut avec `--scope user` ; à choisir pour un projet seulement si vous ne versionnez pas le dossier) |
+| `--force` | remplacer une installation existante ; un vrai dossier est déplacé vers `skills-backup/<skill>.<date>` à côté du dossier des skills (`~/.codex/skills-backup/`, `.agents/skills-backup/`...), jamais dedans, où l'agent chargerait la copie comme une seconde skill, et jamais supprimé |
+| `--agents-md` | avec `--scope project` : ajouter une fois un court bloc de renvoi dans le `AGENTS.md` du projet (entre deux marqueurs de commentaire HTML : une seconde exécution ne change rien) |
 | `--clone DOSSIER` | cloner d'abord ce dépôt dans `DOSSIER`, puis installer depuis ce clone |
 | `--dry-run` | afficher chaque action, ne rien changer |
 | `--autotest` | tester chaque agent et chaque portée dans un `HOME` temporaire |
 
-Sous Windows : `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Agent codex` (mêmes
-options, copie par défaut). Il n'a pas encore été testé sous Windows.
+Sous Windows, `scripts/install.ps1` fait la même chose en PowerShell, sans réseau :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Agent codex -DryRun
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Agent cursor -Scope project -ProjectDir C:\travail\mon-projet
+```
+
+Ses options sont `-Agent`, `-Scope`, `-ProjectDir`, `-Skill` (à répéter, ou plusieurs noms séparés par des virgules), `-Link`, `-Force`, `-AgentsMd` et `-DryRun`. Il copie par défaut, dans les deux portées (un lien symbolique demande le mode développeur ou un shell élevé : `-Link` en essaie un). Il n'a ni `-Clone` (faites d'abord `git clone`) ni autotest ; la CI le lance avec `-DryRun` sur un exécuteur Windows. Il n'a **pas été testé localement sous Windows**.
 
 ## Tout agent : copier le dossier et le signaler
 
 Pour un agent qui ne découvre pas les skills de lui-même :
 
 1. Copier le dossier de la skill dans votre projet, par exemple `.agents/skills/flow-tailored-course/`
-   (ou lancer `sh scripts/install.sh --agent generic --scope project --copy --agents-md`).
+   (ou lancer `sh scripts/install.sh --agent generic --scope project --agents-md`, sous Windows `install.ps1 -Agent generic -Scope project -AgentsMd`).
 2. Dire à l'agent où elle se trouve. Ajouter au `AGENTS.md` du projet (ou au fichier d'instructions
    que lit votre agent) :
 
