@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="0001-repository-is-source-of-truth.fr.md">Français</a></p>
+
 # 0001. The repository is the source of truth
 
 - Status: accepted

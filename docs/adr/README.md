@@ -1,0 +1,10 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
+# Architecture decision records
+
+One file per decision that shapes the project, numbered in order. Copy [`0000-template.md`](0000-template.md)
+(and its French twin) to record a new one.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-repository-is-source-of-truth.md) | The repository is the source of truth | accepted |
