@@ -9,3 +9,6 @@ out/
 output/
 *.apkg
 *.log
+# Release zips (scripts/package.py) and the offline libraries they bundle
+dist/
+skills/*/assets/offline/

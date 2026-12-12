@@ -12,6 +12,11 @@ files and run shell commands** can run them.
 > [compatibility-sources.md](compatibility-sources.md)). They were **not** tried in a live session of
 > each agent. If something differs on your side, open an issue.
 
+> [!TIP]
+> Just want to install? **[Install](install.md)** is the short path: download the zip of the latest
+> release, unzip it into the folder below, install the Python packages. This page holds the detail
+> and the sources, agent by agent.
+
 ## What every agent needs
 
 - **Python 3.10 or later** and `pip`. CI runs Python 3.11.
@@ -38,8 +43,8 @@ project; "project" folders live in the repository you work in.
 | **Gemini CLI** | yes | `~/.gemini/skills/` or `~/.agents/skills/` | `.gemini/skills/` or `.agents/skills/` | `gemini skills install https://github.com/amberkite/tailored-course.git --path skills/flow-tailored-course` (options documented, this combination not tried), or `sh scripts/install.sh --agent gemini` | Whether skills are on by default: not verified. |
 | **Cursor** | yes | `~/.cursor/skills/` or `~/.agents/skills/` | `.cursor/skills/` or `.agents/skills/` (also reads `.claude/skills/`) | `sh scripts/install.sh --agent cursor` | Facts read on the page `cursor.com/docs/skills` redirects to (see sources). |
 | **GitHub Copilot** (VS Code agent mode, Copilot CLI, cloud agent) | yes | `~/.copilot/skills/` or `~/.agents/skills/` | `.github/skills/` (also `.claude/skills/`, `.agents/skills/`) | `sh scripts/install.sh --agent copilot` | Supported locations depend on the surface (GitHub docs); the Python packages must be installed where the agent runs. Personal skills reach the cloud agent only through the `.copilot/skills` folder of a dotfiles repository, never in GitHub Actions sessions ([source](compatibility-sources.md)). |
-| **Claude.ai** | yes, by upload | - | - | Zip the skill folder (`cd skills && zip -r flow-tailored-course.zip flow-tailored-course`; Windows: `Compress-Archive -Path flow-tailored-course -DestinationPath flow-tailored-course.zip`), then Plugins, Add, Upload plugin (older layout: Customize, Skills, +, Create skill, Upload a skill). Needs code execution on. | Whether the sandbox can install the Python packages and Chromium, and reach the network: not verified. |
-| **Claude API** | yes, by upload | - | - | `POST /v1/skills` with the folder's files, then `container.skills` and the code execution tool in the Messages API | 20 skills per request, upload under 30 MB (`flow-tailored-course` is 7.3 MB). Container packages and network: not verified. |
+| **Claude.ai** | yes, by upload | - | - | Upload the release zip of the skill (`flow-tailored-course-<version>.zip`, [Install](install.md)), or zip the skill folder yourself (`cd skills && zip -r flow-tailored-course.zip flow-tailored-course`; Windows: `Compress-Archive -Path flow-tailored-course -DestinationPath flow-tailored-course.zip`), then Plugins, Add, Upload plugin (older layout: Customize, Skills, +, Create skill, Upload a skill). Needs code execution on. | Whether the sandbox can install the Python packages and Chromium, and reach the network: not verified. |
+| **Claude API** | yes, by upload | - | - | `POST /v1/skills` with the folder's files, then `container.skills` and the code execution tool in the Messages API | 20 skills per request, upload under 30 MB (`flow-tailored-course` is 7.3 MB with its examples; its release zip, without them, is under 1 MB). Container packages and network: not verified. |
 | **Any other agent** | no | - | - | Copy the folder and point to it from `AGENTS.md`, below | Works if the agent reads `AGENTS.md` (or a file you give it) and can run a shell. |
 
 <details>

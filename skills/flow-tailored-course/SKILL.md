@@ -20,10 +20,10 @@ compatibility: >-
   Any agent that can read files and run shell commands. Needs Python 3.10+ with
   requirements.txt and Playwright Chromium (playwright install chromium) for the PDFs.
   Network: web search for the official programme when no document is given, and the
-  pinned CDN libraries unless --offline-assets is used.
+  pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.4.1'
+  version: '0.5.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -114,7 +114,8 @@ and the learner header are read from local files and are never uploaded. The pag
 an altered script is refused by the browser. One version of each library serves every script
 (`scripts/cdn_assets.py`). To avoid the CDN altogether, download the files once and pass
 `--offline-assets <folder>` (or set `FLOW_TAILORED_COURSE_ASSETS`): the libraries are checked against the same
-hashes and embedded in the output (`references/optional-outputs.md`, "Libraries").
+hashes and embedded in the output (`references/optional-outputs.md`, "Libraries"). The release zip ships them
+in `assets/offline/`, taken by default: then no page needs the network.
 
 ## Key rules
 
@@ -299,8 +300,9 @@ on the 5 to 7-page example, 0 to 5 pages, at most 4.2 %, on an 80-page course); 
 python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html" \
     --learner "age=<A2>,struggling=<yes|no>,reading=<paper|tablet>,bw=<yes|no>"
 ```
-It needs the network for the pinned libraries (CDN with integrity hashes), or `--offline-assets <folder>`.
-Example: `examples/layout/Layout_explorer.html`. It is a working file, not part of the delivery: delete it
+It needs the network for the pinned libraries (CDN with integrity hashes), unless `assets/offline/` or
+`--offline-assets <folder>` provides them. Example: `examples/layout/Layout_explorer.html` (on GitHub when
+the skill comes from a release zip). It is a working file, not part of the delivery: delete it
 once the layout is chosen.
 
 Options, only if chosen in block F (`references/optional-outputs.md`):

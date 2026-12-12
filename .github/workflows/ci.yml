@@ -36,6 +36,8 @@ jobs:
         run: |
           python scripts/check_frontmatter.py --autotest
           python scripts/check_frontmatter.py
+      - name: Release zips self-test
+        run: python scripts/package.py --autotest
       - name: Run self-tests
         run: |
           set -e

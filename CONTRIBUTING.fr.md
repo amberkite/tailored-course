@@ -42,6 +42,24 @@ flowchart LR
 > [!TIP]
 > Un autotest prend quelques secondes. Lancez-le avant de pousser : une CI rouge coûte un aller-retour.
 
+## Fabriquer les zips de release en local
+
+Les zips joints à chaque release sont fabriqués par `scripts/package.py` (bibliothèque standard
+seulement, macOS, Linux et Windows). Pour les fabriquer et les vérifier comme la CI :
+
+```bash
+python3 scripts/package.py --autotest      # autotest, sans réseau
+python3 scripts/package.py --check         # fabrique dans dist/, puis dézippe et teste chaque zip
+```
+
+Windows : `py scripts\package.py --check`. La première fabrication télécharge une fois KaTeX, marked
+et Paged.js dans `dist/.cache/` et les vérifie contre les empreintes épinglées ; sans réseau, utilisez
+`--no-offline`. `--skill <nom>` fabrique une seule skill, `--out <dossier>` écrit ailleurs. Deux
+fabrications du même arbre donnent les mêmes octets : comparez `dist/SHA256SUMS`. `dist/` est ignoré
+par git. Quand une release est publiée, le workflow `release-assets` fabrique, vérifie, passe gitleaks
+et joint les zips et `SHA256SUMS` à la release. Ce qu'en font les utilisateurs :
+[docs/install.fr.md](docs/install.fr.md).
+
 <details>
 <summary><b>Conventions de la documentation</b></summary>
 

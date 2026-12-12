@@ -1,0 +1,77 @@
+name: release-assets
+# Builds the release zips (scripts/package.py), checks them, scans them with gitleaks, then attaches
+# them and SHA256SUMS to the release. Runs when a release is published, when release-please creates
+# one (workflow_call from release-please.yml: a release made with GITHUB_TOKEN triggers no
+# "release" event), or by hand (workflow_dispatch; with no tag, it builds and checks only).
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to attach the zips to
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the zips to (empty to build and check only)
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.event.release.tag_name || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          for f in skills/*/requirements.txt; do python -m pip install -r "$f"; done
+          python -m playwright install --with-deps chromium
+      - name: Package self-test
+        run: python scripts/package.py --autotest
+      - name: Build the zips
+        run: |
+          python scripts/package.py
+          cp dist/SHA256SUMS "$RUNNER_TEMP/SHA256SUMS.first"
+      - name: Check the zips (unzipped, self-tests, offline pages) and reproducibility
+        run: |
+          python scripts/package.py --check
+          cmp "$RUNNER_TEMP/SHA256SUMS.first" dist/SHA256SUMS
+      - name: gitleaks on the zip contents
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/$tarball"
+          curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $tarball\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p "$RUNNER_TEMP/unzipped"
+          for z in dist/*.zip; do python -m zipfile -e "$z" "$RUNNER_TEMP/unzipped/$(basename "$z" .zip)"; done
+          "$RUNNER_TEMP/gitleaks" dir "$RUNNER_TEMP/unzipped" --redact --no-banner
+          "$RUNNER_TEMP/gitleaks" dir dist --redact --no-banner
+      - name: Keep the zips as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zips
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+      - name: Attach the zips to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" dist/*.zip dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

@@ -115,6 +115,9 @@ Exemple : [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explor
 
 ## Installation
 
+Le plus simple est le zip de la dernière release, prêt à dézipper dans le dossier des skills de votre
+agent : voir **[Installer](../../docs/install.fr.md)** (tous les agents, macOS, Windows, Linux, problèmes fréquents).
+
 <details open>
 <summary><b>Installer et vérifier</b></summary>
 
@@ -143,7 +146,8 @@ KaTeX et le lecteur Markdown se chargent depuis le CDN jsDelivr, chacun avec une
 (`integrity="sha384-..."`) : le navigateur refuse un script dont le contenu diffère. Pour se passer du CDN,
 téléchargez les deux bibliothèques une fois (étapes dans `scripts/cdn_assets.py`) et passez
 `--offline-assets <dossier>` aux scripts, ou posez la variable `FLOW_TAILORED_COURSE_ASSETS` : elles sont
-alors vérifiées contre les mêmes empreintes et intégrées à la sortie.
+alors vérifiées contre les mêmes empreintes et intégrées à la sortie. Le zip de la release les livre déjà
+dans `assets/offline/`, pris par défaut : voir [Installer](../../docs/install.fr.md).
 
 Vérifier l'installation :
 ```bash

@@ -8,3 +8,4 @@ One file per decision that shapes the project, numbered in order. Copy [`0000-te
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-repository-is-source-of-truth.md) | The repository is the source of truth | accepted |
+| [0002](0002-no-standalone-app-for-now.md) | No standalone desktop app for now | accepted |

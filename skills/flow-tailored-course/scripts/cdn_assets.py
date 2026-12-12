@@ -14,7 +14,14 @@ holds the course (and, for the PDF, the learner header).
 Offline: give a folder of local copies, either with `--offline-assets <folder>` on any of those
 scripts or with the environment variable FLOW_TAILORED_COURSE_ASSETS. The copies are checked
 against the same hashes (a different file is refused, exit 2) and written INTO the page (inline),
-so the output stays a single file and never touches the network. Folder layout:
+so the output stays a single file and never touches the network.
+
+Bundled copies: when the skill folder holds `assets/offline/` with the core files (the release zips
+ship it, built by `scripts/package.py` of the repository), it is the default, with no option to give.
+Order: `--offline-assets <folder>`, then FLOW_TAILORED_COURSE_ASSETS, then `assets/offline/`, then
+the CDN. FLOW_TAILORED_COURSE_ASSETS=cdn forces the CDN even when the bundled copies are present.
+
+Folder layout:
 
     <folder>/katex.min.css
     <folder>/katex.min.js
@@ -66,8 +73,13 @@ LIBS = {
 CORE = ("katex.css", "katex.js", "marked.js")
 # Prefix any page built by the skill may load from (used by the generators' own static checks).
 CDN_PREFIX = CDN
+# The copies shipped inside the skill folder by the release zips (absent in a git checkout).
+BUNDLED = Path(__file__).resolve().parent.parent / "assets" / "offline"
+# Values of ENV_VAR that force the CDN.
+CDN_WORDS = ("cdn", "online")
 
-_offline = None
+_UNSET = object()
+_offline = _UNSET
 
 
 class AssetError(Exception):
@@ -83,16 +95,28 @@ def url(name):
 
 
 def set_offline(folder):
-    """Select (or, with None, deselect) the offline folder for this process."""
+    """Select the offline folder for this process; None selects the CDN (bundled copies ignored)."""
     global _offline
     _offline = Path(folder).expanduser().resolve() if folder else None
 
 
+def bundled_dir():
+    """`assets/offline/` of the skill when it holds the core files, else None."""
+    if all((BUNDLED / LIBS[name][2]).is_file() for name in CORE):
+        return BUNDLED
+    return None
+
+
 def offline_dir():
-    if _offline:
+    """The folder the pages take their libraries from, or None for the CDN."""
+    if _offline is not _UNSET:
         return _offline
-    env = os.environ.get(ENV_VAR)
-    return Path(env).expanduser().resolve() if env else None
+    env = os.environ.get(ENV_VAR, "").strip()
+    if env.lower() in CDN_WORDS:
+        return None
+    if env:
+        return Path(env).expanduser().resolve()
+    return bundled_dir()
 
 
 def pop_offline_arg(argv):
@@ -202,6 +226,7 @@ def print_hashes():
 
 
 def autotest():
+    global _offline
     bad = []
     set_offline(None)
     saved_env = os.environ.pop(ENV_VAR, None)
@@ -251,7 +276,36 @@ def autotest():
     finally:
         if saved_env is not None:
             os.environ[ENV_VAR] = saved_env
-    # 4. offline inline path, with the real files when a copy is given in the environment
+    # 4. the default order: bundled copies when present, the CDN word, the env folder
+    saved_env = os.environ.pop(ENV_VAR, None)
+    try:
+        _offline = _UNSET
+        if offline_dir() != bundled_dir():
+            bad.append("default: the bundled copies are not the default")
+        os.environ[ENV_VAR] = "cdn"
+        if offline_dir() is not None:
+            bad.append(f"{ENV_VAR}=cdn does not force the CDN")
+        os.environ[ENV_VAR] = "/z"
+        if offline_dir() != Path("/z").resolve():
+            bad.append(f"{ENV_VAR}=<folder> not used")
+        set_offline(None)
+        if offline_dir() is not None:
+            bad.append("set_offline(None) does not select the CDN")
+    finally:
+        os.environ.pop(ENV_VAR, None)
+        if saved_env is not None:
+            os.environ[ENV_VAR] = saved_env
+        _offline = _UNSET
+    if bundled_dir():
+        try:
+            notes = check_offline(bundled_dir(), names=tuple(LIBS))
+            if notes:
+                bad.append("bundled copies: " + "; ".join(notes))
+            else:
+                print("bundled copies ok: " + str(BUNDLED))
+        except AssetError as e:
+            bad.append("bundled copies: " + str(e))
+    # 5. offline inline path, with the real files when a copy is given in the environment
     folder = Path(os.environ.get("FLOW_TAILORED_COURSE_TEST_ASSETS", "")) if os.environ.get("FLOW_TAILORED_COURSE_TEST_ASSETS") else None
     if folder:
         try:

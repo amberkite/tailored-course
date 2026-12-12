@@ -25,16 +25,19 @@ Chaque skill a son propre README en anglais et en français, avec l'installation
 
 ## Démarrage en 3 étapes
 
-1. **Installer les skills.** Dans Claude Code, le plugin (autres agents : [Utiliser avec votre agent](docs/agents.fr.md)) :
-   ```
-   /plugin marketplace add amberkite/tailored-course
-   /plugin install tailored-learning@tailored-course
-   ```
-2. **Installer les dépendances Python** de la skill :
-   `pip install -r skills/flow-tailored-course/requirements.txt`, puis `playwright install chromium`
-   (Windows : `py -m pip install -r skills\flow-tailored-course\requirements.txt`, puis `py -m playwright install chromium`).
+1. **Télécharger et dézipper.** Prenez `tailored-learning-<version>.zip` (les deux skills) ou le zip d'une skill
+   sur la [dernière release](https://github.com/amberkite/tailored-course/releases/latest), et dézippez-le dans le
+   dossier des skills de votre agent, par exemple `~/.claude/skills/` pour Claude Code (tous les agents : [Installer](docs/install.fr.md#3-dézipper-là-où-lagent-regarde)).
+   Claude.ai : téléversez le zip de la skill tel quel. Claude Code a aussi un plugin :
+   `/plugin marketplace add amberkite/tailored-course` puis `/plugin install tailored-learning@tailored-course`.
+2. **Installer les paquets Python**, dans le dossier de la skill : `python3 -m pip install -r requirements.txt`, puis
+   `python3 -m playwright install chromium` pour `flow-tailored-course`
+   (Windows : `py -m pip install -r requirements.txt`, puis `py -m playwright install chromium`).
 3. **Demander à l'agent** avec vos mots, par exemple : *« Ma fille a 13 ans. Elle additionne les
    numérateurs et les dénominateurs. Elle adore les chevaux. Tu peux lui faire un cours ? »*
+
+Toutes les voies (zip, plugin, script d'installation, clone git), les prérequis par système, la
+vérification de l'installation et les problèmes fréquents : **[Installer](docs/install.fr.md)**.
 
 > [!TIP]
 > Rien n'est produit avant votre « oui » : la skill pose d'abord quelques questions groupées,
@@ -127,55 +130,13 @@ peut s'en servir. Chemins, commandes et limites, agent par agent : **[Utiliser a
 | Gemini CLI | oui | `sh scripts/install.sh --agent gemini` |
 | Cursor | oui | `sh scripts/install.sh --agent cursor` |
 | GitHub Copilot | oui | `sh scripts/install.sh --agent copilot` |
-| Claude.ai | oui, par téléversement | zipper le dossier de la skill et le téléverser ([étapes](docs/agents.fr.md)) |
+| Claude.ai | oui, par téléversement | téléverser le zip de release de la skill ([étapes](docs/install.fr.md)) |
 | API Claude | oui, par téléversement | `POST /v1/skills` avec les fichiers de la skill ([étapes](docs/agents.fr.md)) |
 | Tout autre agent | non | copier le dossier et le signaler dans `AGENTS.md` |
 
 Le support est lu dans la documentation officielle de chaque agent le 2026-12-12
 ([sources](docs/compatibility-sources.md), en anglais) : il reflète leur documentation, pas un essai
 réel de chaque agent. Vous en avez essayé un ? Dites-le dans une issue.
-
-## Installation
-
-<details>
-<summary><b>Comme plugin Claude Code</b></summary>
-
-<br>
-
-```
-/plugin marketplace add amberkite/tailored-course
-/plugin install tailored-learning@tailored-course
-```
-
-Le plugin expose les deux skills de ce dépôt. Les dépendances Python s'installent toujours par
-`pip install -r skills/<nom>/requirements.txt`.
-
-</details>
-
-<details>
-<summary><b>À la main, pour tout agent</b></summary>
-
-<br>
-
-1. Copier ou lier le dossier de la skill dans le dossier des skills de l'agent : `sh scripts/install.sh --agent <nom>`
-   (`claude`, `opencode`, `codex`, `gemini`, `cursor`, `copilot`, `generic` ; `--dry-run` pour prévisualiser).
-   Dossiers par agent : [Utiliser avec votre agent](docs/agents.fr.md).
-2. Installer ses dépendances Python : `pip install -r skills/<nom>/requirements.txt`.
-3. Suivre la section « Installation » du README de la skill (certaines demandent un
-   navigateur sans interface : `playwright install chromium`).
-
-</details>
-
-<details>
-<summary><b>Sur Claude.ai</b></summary>
-
-<br>
-
-Activer l'exécution de code, zipper le dossier de la skill, puis le téléverser : Plugins, Add, Upload
-plugin (ancienne présentation : Customize, Skills, Upload a skill). Détails et limites :
-[Utiliser avec votre agent](docs/agents.fr.md).
-
-</details>
 
 ## Principes
 

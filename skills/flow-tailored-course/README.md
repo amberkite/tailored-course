@@ -113,6 +113,9 @@ Example: [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explore
 
 ## Install
 
+The simplest way is the zip of the latest release, ready to unzip into your agent's skills folder:
+see **[Install](../../docs/install.md)** (every agent, macOS, Windows, Linux, common problems).
+
 <details open>
 <summary><b>Install and check</b></summary>
 
@@ -141,7 +144,8 @@ KaTeX and the Markdown parser load from the jsDelivr CDN, each with an integrity
 (`integrity="sha384-..."`): a script whose bytes differ is refused by the browser. To avoid the CDN,
 download the two libraries once (steps in `scripts/cdn_assets.py`) and pass `--offline-assets <folder>`
 to the scripts, or set `FLOW_TAILORED_COURSE_ASSETS`; they are then checked against the same hashes
-and embedded in the output.
+and embedded in the output. The release zip already ships them in `assets/offline/`, used by default:
+see [Install](../../docs/install.md).
 
 Check the install:
 ```bash
