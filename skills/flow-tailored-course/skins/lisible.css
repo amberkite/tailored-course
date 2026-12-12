@@ -48,7 +48,7 @@ table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 
 th { text-align: left; font-weight: 700; padding: 6px 9px; border-bottom: 2px solid var(--ink); }
 td { padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
 figure { margin: 12px auto 14px; text-align: center; break-inside: avoid; }
-figure img { max-width: 90%; max-height: 82mm; background: #fff; border-radius: 8px; padding: 4px; }
+figure img { max-width: 90%; max-height: 70mm; background: #fff; border-radius: 8px; padding: 4px; }
 figcaption { font-size: 12pt; color: var(--grey); margin-top: 6px; }
 .callout { background: var(--panel); border-left: 6px solid var(--accent); border-radius: 10px; padding: 10px 16px; margin: 12px 0; break-inside: avoid; }
 .callout .ct { font-weight: 700; font-size: 13.5pt; margin-bottom: 4px; }

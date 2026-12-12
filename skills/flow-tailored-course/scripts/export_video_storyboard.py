@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Export a video storyboard for each notion of a tailored course.
 
-Self-contained script (standard library only, plus `cdn_assets.py` from the same folder;
-no import from any other skill or tool).
+Self-contained script (standard library only, plus `cdn_assets.py` and `skins.py` from the same
+folder; no import from any other skill or tool).
 
 Usage:
-    export_video_storyboard.py <course.md> <out_dir> [--notion N] [--offline-assets <folder>] [--autotest]
+    export_video_storyboard.py <course.md> <out_dir> [--notion N] [--skin <name>] [--offline-assets <folder>] [--autotest]
+
+--skin <name> (or `skin:` in the course header; the option wins) gives the slideshows the font and
+the accent colour of a skin of ../skins/; the stage stays dark, made for a screen. clean, the
+default, leaves the slideshows as they are.
 
 For every notion (a "## Notion ..." heading, also "## Concept/Idea/Lesson ...")
 of the course, writes into <out_dir>:
@@ -37,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cdn_assets  # noqa: E402  (pinned KaTeX, integrity hash, offline copies)
+import skins  # noqa: E402  (font and accent of the chosen skin)
 
 LABELS = {
     "fr": {"hook": "Analogie", "figure": "Figure", "example": "Exemple",
@@ -531,10 +536,16 @@ les exemples, qui peuvent porter un prénom ou un détail personnel.
 """
 
 
-def export(course, out_dir, only=None):
+def export(course, out_dir, only=None, skin=None):
     course = Path(course)
     out = Path(out_dir)
     meta, body = read_course(course)
+    try:
+        skin = skins.resolve(skin or meta.get("skin"))
+    except skins.SkinError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    override = skins.html_override(skin, kind="video")
     lang = meta.get("lang", "")
     if lang not in LABELS:
         fr = len(re.findall(r"\b(le|la|les|des|est|une|sont|pour|avec)\b", " ".join(body), re.I))
@@ -562,6 +573,8 @@ def export(course, out_dir, only=None):
         (out / f"storyboard-{num:02d}.json").write_text(
             json.dumps(sb, ensure_ascii=False, indent=2), encoding="utf-8")
         (out / f"storyboard-{num:02d}.md").write_text(storyboard_md(sb), encoding="utf-8")
+        if override:
+            page = page.replace("</head>", override + "\n</head>", 1)
         (out / f"notion-{num:02d}.html").write_text(page, encoding="utf-8")
         print(f"notion {num:02d}: {len(sb['scenes'])} scenes, {sb['total_seconds']} s"
               + (f" ({'; '.join(sb['warnings'])})" if sb["warnings"] else ""))
@@ -666,6 +679,14 @@ Not a notion.
                 errs.append("README of a French course must be in French")
         if "speechSynthesis" not in h1:
             errs.append("html lacks read-aloud")
+        if 'id="skin-' in h1:
+            errs.append("the default skin must leave the slideshow unchanged")
+        export(td / "course.md", td / "out-lisible", skin="lisible")
+        hl = (td / "out-lisible" / "notion-01.html").read_text(encoding="utf-8")
+        if 'id="skin-lisible"' not in hl or "Atkinson Hyperlegible" not in hl:
+            errs.append("skin lisible not applied to the slideshow")
+        if export(td / "course.md", td / "out-nope", skin="nope") != 1:
+            errs.append("an unknown skin was accepted")
         for f in outd.iterdir():
             if secret in f.read_text(encoding="utf-8"):
                 errs.append(f"learner text leaked in {f.name}")
@@ -684,6 +705,7 @@ def main():
     ap.add_argument("out_dir", nargs="?")
     ap.add_argument("--notion", type=int, help="export only notion N (1-based)")
     ap.add_argument("--autotest", action="store_true")
+    ap.add_argument("--skin", metavar="NAME", help="skin of ../skins/ (wins over `skin:` in the course; default clean)")
     ap.add_argument("--offline-assets", metavar="FOLDER",
                     help="local copies of KaTeX, inlined in each slideshow (default: CDN with integrity hash)")
     a = ap.parse_args()
@@ -705,7 +727,12 @@ def main():
         print(f"error: course not found: {a.course}", file=sys.stderr)
         return 2
     try:
-        return export(a.course, a.out_dir, a.notion)
+        if a.skin:
+            skins.resolve(a.skin)
+        return export(a.course, a.out_dir, a.notion, a.skin)
+    except skins.SkinError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
     except cdn_assets.AssetError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

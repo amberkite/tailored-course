@@ -4,6 +4,19 @@ Read at step 8, only for options chosen in block F of the intake. None of them r
 course, the quizzes or the cards. References were checked on 2026-12-12 (log: `sources-verified.md`);
 sources still marked "to verify" are those whose claim could not be confirmed.
 
+**Rule for every HTML output (practice, Explore, video slideshows): self-contained and deterministic.**
+The page runs without AI, without a key and without network at run time; the only allowed load is the
+pinned KaTeX from the CDN with its integrity hash, or its offline copy (`--offline-assets`). No
+randomness: numbers that vary come from a seeded generator. The same JSON gives the same page, byte for
+byte. The builders check the page's own code (the course data left out, so a course about AI may name
+an AI service) and refuse randomness (`Math.random`, `crypto.getRandomValues`), network calls (`fetch(`,
+`XMLHttpRequest`, `WebSocket`, `sendBeacon`, `EventSource`, dynamic `import(`) and AI services
+(`scripts/page_guard.py`); their autotests prove a trapped page is refused and that two builds are identical.
+
+**Skins.** `--skin <name>` (or a top-level `"skin"` key in the JSON, or `skin:` in the course for the
+video) gives the page the font and colours of the course's skin; `clean`, the default, leaves the page as
+it is. The widget drawings keep their own palette, separated by dash patterns as well as colours.
+
 ## 1. NotebookLM sources (listen on the move)
 
 - **When**: discovery before the notion, or recall after it (on a walk, on a commute).
@@ -36,6 +49,10 @@ sources still marked "to verify" are those whose claim could not be confirmed.
 - One self-contained file: no network call except KaTeX (loaded with an integrity hash, with a
   plain-text fallback), or no network call at all with `--offline-assets <folder>` (see "Libraries" below).
   Immediate correction, the four ratings, a computed gap map.
+- **Generated numbers** come from a seeded generator (seed: `course_id`, or the title; the set number;
+  the item): the page shows the same exercises at every opening, and "New set" / "Nouvelle série"
+  moves to the next set, the same for everyone. The learner's answers and ratings stay in the
+  browser (local storage), never sent.
 - Questions: new wording, not the course quiz copied (same rule as the mock exam); every
   expected answer verified like the course.
 - **Limits**: typed answers are matched literally or numerically; explanations and drawings
@@ -60,6 +77,17 @@ sources still marked "to verify" are those whose claim could not be confirmed.
      ball land at 20 m");
   3. **Explain**: "In one sentence, why did it happen?", then compare with the course's
      takeaway, and rate with the four ratings.
+- **Compare runs (control of variables)**: on the widgets with continuous settings (pendulum,
+  projectile, function-plot, circuit-ohm, geometry, fraction-bars), "Pin this run" / "Figer cet essai"
+  keeps the current run drawn pale and labelled with its settings (up to 3, each with its own colour and
+  dash pattern); a difference line compares the last pinned run with the current one ("Period: 2.02 s →
+  4.03 s (+100 %)"), and a table lists the runs (caption and headers, readable by keyboard and screen
+  reader). "Clear runs" removes the pins; "Back to starting values" restores the spec values. The
+  mission "Manipulate" can then ask: **"pin a run, change one setting only, compare"**: varying one
+  variable at a time while holding the others is the control-of-variables strategy (Chen and Klahr
+  1999, *Child Development* 70(5), 1098-1120: explicit teaching of the strategy helped 7 to 10 year
+  olds design unconfounded experiments; reference from memory, to verify). Example in
+  `examples/simulation-physics-en.json` (pendulum) and `examples/fractions-fr/Components/simulation.json`.
 - **Why guided**: Kirschner, Sweller and Clark (2006), *Educational Psychologist* 41(2), 75-86,
   doi:10.1207/s15326985ep4102_1, argue that minimally guided instruction is less effective
   and less efficient than strongly guided instruction (a position paper, contested; abstract

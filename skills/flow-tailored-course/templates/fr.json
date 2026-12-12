@@ -22,5 +22,13 @@
       "feynman": "Explique-le avec tes mots",
       "companion": "Pour la personne qui accompagne"
     }
+  },
+  "skins": {
+    "question": "Quel habillage (skin) pour le cours ?",
+    "clean": "clean (par défaut) : sobre et aéré, une seule couleur d'accent ; écran ou impression couleur",
+    "basic": "basic : l'aspect du premier prototype, titres bleus, encadrés teintés avec une barre de couleur",
+    "lisible": "lisible : enfant, lecteur en difficulté ou dyslexique ; police Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5",
+    "encre": "encre : impression noir et blanc sur laser, adulte en formation ; filets et pictogrammes, aucun aplat de couleur",
+    "recommend": "Recommandé pour ce public : {skin}"
   }
 }

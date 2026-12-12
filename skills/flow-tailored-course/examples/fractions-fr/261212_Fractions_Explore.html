@@ -63,6 +63,13 @@ td input[type=number] { width:4.5em; font:inherit; padding:3px 5px; border:1px s
 .mfallback { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.95em; }
 .swatch { display:inline-block; width:14px; height:4px; margin-right:6px; vertical-align:middle; border-radius:2px; }
 .changed { background:#fff3c4; }
+.runs { margin:12px 0 0; border-top:1px solid var(--line); padding-top:8px; }
+.runs .delta ul { margin:4px 0 6px; padding-left:20px; }
+.runs .delta li, .runs td { font-variant-numeric:tabular-nums; }
+.runs caption { text-align:left; font-weight:600; padding:4px 0; }
+.runs tr.run th { font-weight:600; white-space:nowrap; }
+.runsw { display:inline-block; width:36px; height:10px; max-width:none; margin:0 6px 0 0; vertical-align:middle; background:transparent; }
+fieldset.widget.locked .runs { visibility:hidden; }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
@@ -75,7 +82,7 @@ td input[type=number] { width:4.5em; font:inherit; padding:3px 5px; border:1px s
 <noscript><p>This page needs JavaScript to run its simulations.</p></noscript>
 <div id="sims"></div>
 </main>
-<script type="application/json" id="sim-data">{"lang": "fr", "i18n": {"intro": "Chaque simulation se fait en trois temps : prédis d'abord, manipule ensuite, explique enfin. Tant que ta prédiction n'est pas écrite et validée, les curseurs restent verrouillés. Rien n'est envoyé : tout reste dans ce navigateur.", "sim_n": "Simulation {n} sur {total}", "step1": "1. Prédis", "step2": "2. Manipule", "step3": "3. Explique", "predict_label": "Ta prédiction", "predict_btn": "Valider ma prédiction et débloquer la simulation", "predict_need": "Écris d'abord une prédiction (quelques mots suffisent), puis valide.", "predict_saved": "Prédiction validée. La simulation est débloquée.", "locked_note": "Simulation verrouillée : écris et valide ta prédiction pour débloquer les curseurs.", "unlocked_note": "Simulation débloquée : suis la consigne ci-dessus.", "legend": "Simulation : {notion}", "explain_label": "Ton explication", "compare_btn": "Comparer avec l'explication", "compare_need": "Écris d'abord ton explication, puis compare.", "your_explanation": "Ton explication", "expected_title": "Explication attendue", "no_expected": "Pas d'explication de référence pour cette simulation : relis ce que tu as observé et confronte-le à ta prédiction.", "your_prediction": "Rappel de ta prédiction", "reset": "Réinitialiser", "fp_zoom_in": "Zoom avant", "fp_zoom_out": "Zoom arrière", "fp_reset": "Vue d'origine", "fp_track": "Point suivi : x", "fp_intersection": "Intersection", "fp_no_inter": "aucune intersection dans la fenêtre", "fp_label": "Graphique de fonction", "fb_num_a": "Numérateur de A", "fb_den_a": "Dénominateur de A", "fb_num_b": "Numérateur de B", "fb_den_b": "Dénominateur de B", "fb_bar_a": "A", "fb_bar_b": "B", "fb_bar_sum": "A + B", "fb_split": "Redécouper au dénominateur commun", "fb_unsplit": "Revenir aux parts d'origine", "fb_common": "Dénominateur commun", "fb_a": "A redécoupée", "fb_b": "B redécoupée", "fb_sum": "Somme", "fb_decimal": "Valeur décimale", "fb_unequal": "Les parts de A et de B n'ont pas la même taille : on ne peut pas encore additionner les numérateurs.", "fb_equal": "Toutes les parts ont maintenant la même taille : on additionne les numérateurs, le dénominateur ne change pas.", "fb_label": "Barres de fractions", "geo_move": "Déplace les sommets A, B, C à la souris, ou au clavier (flèches) après avoir sélectionné un sommet avec Tab.", "geo_vertex": "Sommet {name}", "geo_angle": "Angle en {name}", "geo_side": "Côté {name}", "geo_sum": "Somme des angles", "geo_small": "Somme des carrés des deux petits côtés", "geo_big": "Carré du plus grand côté", "geo_right": "Triangle rectangle (au demi-degré près) : Pythagore s'applique.", "geo_notright": "Triangle non rectangle : les deux carrés ne sont pas égaux.", "geo_flat": "Triangle aplati : les trois points sont alignés.", "geo_label": "Triangle dont les sommets se déplacent", "pj_v": "Vitesse initiale", "pj_angle": "Angle de tir", "pj_g": "Gravité g", "pj_launch": "Lancer", "pj_range": "Portée", "pj_hmax": "Hauteur maximale", "pj_time": "Durée du vol", "pj_note": "Trait pointillé : la trajectoire des curseurs actuels. Trait plein : le dernier lancer. Gris : le lancer d'avant.", "pj_label": "Trajectoire d'un projectile", "pd_length": "Longueur L", "pd_g": "Gravité g", "pd_amp": "Amplitude de départ", "pd_measured": "Période mesurée (simulation)", "pd_theory": "Période théorique 2π√(L/g)", "pd_diff": "Écart", "pd_play": "Lecture", "pd_pause": "Pause", "pd_phase": "Position dans le cycle", "pd_elapsed": "Temps écoulé", "pd_label": "Pendule qui oscille", "ck_u": "Tension U", "ck_r1": "Résistance R1", "ck_r2": "Résistance R2", "ck_mode": "Montage", "ck_single": "Une résistance", "ck_series": "Deux en série", "ck_parallel": "Deux en parallèle", "ck_req": "Résistance équivalente", "ck_i": "Courant total I", "ck_p": "Puissance", "ck_u1": "Tension aux bornes de R1", "ck_u2": "Tension aux bornes de R2", "ck_i1": "Courant dans R1", "ck_i2": "Courant dans R2", "ck_law": "I = U / R", "ck_label": "Schéma du circuit électrique", "lg_inputs": "Entrées (clique pour changer)", "lg_output": "Sortie", "lg_table": "Table de vérité", "lg_gates": "Schéma des portes", "lg_now": "ligne actuelle", "lg_label": "Schéma de portes logiques", "lg_col_out": "Sortie", "al_code": "Algorithme", "al_vars": "Variables", "al_prev": "Étape précédente", "al_next": "Étape suivante", "al_reset": "Recommencer", "al_auto": "Lecture automatique", "al_stop": "Arrêter", "al_step": "Étape {n} sur {total}", "al_start": "État initial, avant la première étape.", "al_var": "Variable", "al_value": "Valeur", "cp_task": "Tâche", "cp_name": "Nom", "cp_dur": "Durée", "cp_es": "Début tôt", "cp_ef": "Fin tôt", "cp_ls": "Début tard", "cp_lf": "Fin tard", "cp_float": "Marge", "cp_crit": "Critique", "cp_yes": "oui", "cp_no": "non", "cp_total": "Durée du projet", "cp_path": "Chemin critique", "cp_unit": "jours", "cp_gantt": "Diagramme de Gantt", "cp_crit_short": "critique", "cp_alt": "(+ {n} autre(s) chemin(s))", "cp_label": "Diagramme de Gantt des tâches", "cp_table": "Tâches et dates", "dp_label": "Éléments à ranger dans des zones", "dp_hint": "Glisse un élément sur une zone, ou choisis sa zone dans la liste de l'élément (clavier compris).", "dp_name": "Nom de la nouvelle zone", "dp_add": "Créer la zone", "dp_suggest": "Noms proposés :", "dp_pool": "À ranger", "dp_zones": "Tes zones", "dp_none": "Non rangé", "dp_empty": "(vide)", "dp_place": "Zone de « {item} »", "dp_del": "Supprimer la zone {name}", "dp_compare": "Comparer avec la référence", "dp_need_zone": "Crée d'abord au moins une zone et range tes éléments.", "dp_need_all": "Il reste {n} élément(s) à ranger avant de comparer.", "dp_ref": "Découpage de référence", "dp_agree": "Accord avec la référence : {a} paires d'éléments sur {t} sont traitées pareil (ensemble ou séparées).", "dp_together": "Dans la référence, ces éléments vont ensemble : {items}.", "dp_you_together": "Toi aussi, tu les as rangés ensemble.", "dp_you_apart": "Toi, tu les as séparés : {where}.", "dp_mixed": "Ta zone « {name} » réunit des éléments que la référence sépare : {groups}.", "dp_ok": "Ta zone « {name} » correspond à une zone de la référence.", "dp_alt": "Autres découpages acceptables", "dp_notone": "La référence n'est pas la seule bonne réponse : un autre découpage peut tenir si tu sais le justifier.", "dp_why": "Pourquoi", "dp_in": "dans « {name} »"}, "simulations": [{"id": "fractions-somme", "notion": "Additionner des fractions de dénominateurs différents", "widget": "fraction-bars", "params": {"max_den": 12, "a": {"n": 1, "d": 2}, "b": {"n": 1, "d": 3}}, "mission": {"predict": "Tu vas additionner $\\dfrac{1}{2}$ et $\\dfrac{1}{3}$. Avant de toucher à quoi que ce soit : le résultat sera-t-il plus petit ou plus grand que 1 ? Peux-tu additionner directement les deux fractions telles qu'elles sont ? Écris ce que tu crois.", "manipulate": "Clique sur **Redécouper au dénominateur commun** et regarde les barres A et B changer de découpage. Lis le dénominateur commun et la somme. Puis change le numérateur de B (curseur « Numérateur de B ») pour obtenir $\\dfrac{1}{2}+\\dfrac{2}{3}$ : que devient la somme, et est-elle encore inférieure à 1 ?", "explain": "Explique avec tes mots pourquoi il faut d'abord redécouper les deux fractions avant de les additionner, et pourquoi le dénominateur du résultat ne s'additionne pas.", "expected": "On ne peut additionner que des parts **de même taille** : des moitiés et des tiers ne se comptent pas ensemble. On redécoupe donc le tout en sixièmes : $\\dfrac{1}{2}=\\dfrac{3}{6}$ et $\\dfrac{1}{3}=\\dfrac{2}{6}$. Les parts ont alors la même taille, on additionne les numérateurs ($3+2=5$) et le dénominateur ne change pas, car la taille d'une part reste un sixième : $\\dfrac{5}{6}$. Avec $\\dfrac{1}{2}+\\dfrac{2}{3}$ on obtient $\\dfrac{3}{6}+\\dfrac{4}{6}=\\dfrac{7}{6}$, plus grand que 1."}}]}</script>
+<script type="application/json" id="sim-data">{"lang": "fr", "i18n": {"intro": "Chaque simulation se fait en trois temps : prédis d'abord, manipule ensuite, explique enfin. Tant que ta prédiction n'est pas écrite et validée, les curseurs restent verrouillés. Rien n'est envoyé : tout reste dans ce navigateur.", "sim_n": "Simulation {n} sur {total}", "step1": "1. Prédis", "step2": "2. Manipule", "step3": "3. Explique", "predict_label": "Ta prédiction", "predict_btn": "Valider ma prédiction et débloquer la simulation", "predict_need": "Écris d'abord une prédiction (quelques mots suffisent), puis valide.", "predict_saved": "Prédiction validée. La simulation est débloquée.", "locked_note": "Simulation verrouillée : écris et valide ta prédiction pour débloquer les curseurs.", "unlocked_note": "Simulation débloquée : suis la consigne ci-dessus.", "legend": "Simulation : {notion}", "explain_label": "Ton explication", "compare_btn": "Comparer avec l'explication", "compare_need": "Écris d'abord ton explication, puis compare.", "your_explanation": "Ton explication", "expected_title": "Explication attendue", "no_expected": "Pas d'explication de référence pour cette simulation : relis ce que tu as observé et confronte-le à ta prédiction.", "your_prediction": "Rappel de ta prédiction", "reset": "Réinitialiser", "run_pin": "Figer cet essai", "run_clear": "Effacer les essais", "run_reset": "Revenir aux réglages de départ", "run_full": "{n} essais figés au plus : efface-les pour en figer d'autres.", "run_pinned": "Essai {n} figé : {params}.", "run_cleared": "Essais effacés.", "run_restored": "Réglages de départ rétablis.", "run_none": "Fige un essai, change un seul réglage, puis compare : l'écart s'affiche ici.", "run_delta": "Écart avec l'essai {n}", "run_line": "{label} : {a} → {b} {pct}", "run_table": "Essais comparés", "run_col": "Essai", "run_n": "Essai {n}", "run_now": "Actuel", "pd_period": "Période", "pd_trace": "Angle du pendule au cours du temps", "pd_time": "temps (s)", "pj_short_v": "v", "pj_short_angle": "angle", "fb_short_a": "A", "fb_short_b": "B", "fp_zoom_in": "Zoom avant", "fp_zoom_out": "Zoom arrière", "fp_reset": "Vue d'origine", "fp_track": "Point suivi : x", "fp_intersection": "Intersection", "fp_no_inter": "aucune intersection dans la fenêtre", "fp_label": "Graphique de fonction", "fb_num_a": "Numérateur de A", "fb_den_a": "Dénominateur de A", "fb_num_b": "Numérateur de B", "fb_den_b": "Dénominateur de B", "fb_bar_a": "A", "fb_bar_b": "B", "fb_bar_sum": "A + B", "fb_split": "Redécouper au dénominateur commun", "fb_unsplit": "Revenir aux parts d'origine", "fb_common": "Dénominateur commun", "fb_a": "A redécoupée", "fb_b": "B redécoupée", "fb_sum": "Somme", "fb_decimal": "Valeur décimale", "fb_unequal": "Les parts de A et de B n'ont pas la même taille : on ne peut pas encore additionner les numérateurs.", "fb_equal": "Toutes les parts ont maintenant la même taille : on additionne les numérateurs, le dénominateur ne change pas.", "fb_label": "Barres de fractions", "geo_move": "Déplace les sommets A, B, C à la souris, ou au clavier (flèches) après avoir sélectionné un sommet avec Tab.", "geo_vertex": "Sommet {name}", "geo_angle": "Angle en {name}", "geo_side": "Côté {name}", "geo_sum": "Somme des angles", "geo_small": "Somme des carrés des deux petits côtés", "geo_big": "Carré du plus grand côté", "geo_right": "Triangle rectangle (au demi-degré près) : Pythagore s'applique.", "geo_notright": "Triangle non rectangle : les deux carrés ne sont pas égaux.", "geo_flat": "Triangle aplati : les trois points sont alignés.", "geo_label": "Triangle dont les sommets se déplacent", "pj_v": "Vitesse initiale", "pj_angle": "Angle de tir", "pj_g": "Gravité g", "pj_launch": "Lancer", "pj_range": "Portée", "pj_hmax": "Hauteur maximale", "pj_time": "Durée du vol", "pj_note": "Trait pointillé : la trajectoire des curseurs actuels. Trait plein : le dernier lancer. Gris : le lancer d'avant.", "pj_label": "Trajectoire d'un projectile", "pd_length": "Longueur L", "pd_g": "Gravité g", "pd_amp": "Amplitude de départ", "pd_measured": "Période mesurée (simulation)", "pd_theory": "Période théorique 2π√(L/g)", "pd_diff": "Écart", "pd_play": "Lecture", "pd_pause": "Pause", "pd_phase": "Position dans le cycle", "pd_elapsed": "Temps écoulé", "pd_label": "Pendule qui oscille", "ck_u": "Tension U", "ck_r1": "Résistance R1", "ck_r2": "Résistance R2", "ck_mode": "Montage", "ck_single": "Une résistance", "ck_series": "Deux en série", "ck_parallel": "Deux en parallèle", "ck_req": "Résistance équivalente", "ck_i": "Courant total I", "ck_p": "Puissance", "ck_u1": "Tension aux bornes de R1", "ck_u2": "Tension aux bornes de R2", "ck_i1": "Courant dans R1", "ck_i2": "Courant dans R2", "ck_law": "I = U / R", "ck_label": "Schéma du circuit électrique", "lg_inputs": "Entrées (clique pour changer)", "lg_output": "Sortie", "lg_table": "Table de vérité", "lg_gates": "Schéma des portes", "lg_now": "ligne actuelle", "lg_label": "Schéma de portes logiques", "lg_col_out": "Sortie", "al_code": "Algorithme", "al_vars": "Variables", "al_prev": "Étape précédente", "al_next": "Étape suivante", "al_reset": "Recommencer", "al_auto": "Lecture automatique", "al_stop": "Arrêter", "al_step": "Étape {n} sur {total}", "al_start": "État initial, avant la première étape.", "al_var": "Variable", "al_value": "Valeur", "cp_task": "Tâche", "cp_name": "Nom", "cp_dur": "Durée", "cp_es": "Début tôt", "cp_ef": "Fin tôt", "cp_ls": "Début tard", "cp_lf": "Fin tard", "cp_float": "Marge", "cp_crit": "Critique", "cp_yes": "oui", "cp_no": "non", "cp_total": "Durée du projet", "cp_path": "Chemin critique", "cp_unit": "jours", "cp_gantt": "Diagramme de Gantt", "cp_crit_short": "critique", "cp_alt": "(+ {n} autre(s) chemin(s))", "cp_label": "Diagramme de Gantt des tâches", "cp_table": "Tâches et dates", "dp_label": "Éléments à ranger dans des zones", "dp_hint": "Glisse un élément sur une zone, ou choisis sa zone dans la liste de l'élément (clavier compris).", "dp_name": "Nom de la nouvelle zone", "dp_add": "Créer la zone", "dp_suggest": "Noms proposés :", "dp_pool": "À ranger", "dp_zones": "Tes zones", "dp_none": "Non rangé", "dp_empty": "(vide)", "dp_place": "Zone de « {item} »", "dp_del": "Supprimer la zone {name}", "dp_compare": "Comparer avec la référence", "dp_need_zone": "Crée d'abord au moins une zone et range tes éléments.", "dp_need_all": "Il reste {n} élément(s) à ranger avant de comparer.", "dp_ref": "Découpage de référence", "dp_agree": "Accord avec la référence : {a} paires d'éléments sur {t} sont traitées pareil (ensemble ou séparées).", "dp_together": "Dans la référence, ces éléments vont ensemble : {items}.", "dp_you_together": "Toi aussi, tu les as rangés ensemble.", "dp_you_apart": "Toi, tu les as séparés : {where}.", "dp_mixed": "Ta zone « {name} » réunit des éléments que la référence sépare : {groups}.", "dp_ok": "Ta zone « {name} » correspond à une zone de la référence.", "dp_alt": "Autres découpages acceptables", "dp_notone": "La référence n'est pas la seule bonne réponse : un autre découpage peut tenir si tu sais le justifier.", "dp_why": "Pourquoi", "dp_in": "dans « {name} »"}, "simulations": [{"id": "fractions-somme", "notion": "Additionner des fractions de dénominateurs différents", "widget": "fraction-bars", "params": {"max_den": 12, "a": {"n": 1, "d": 2}, "b": {"n": 1, "d": 3}}, "mission": {"predict": "Tu vas additionner $\\dfrac{1}{2}$ et $\\dfrac{1}{3}$. Avant de toucher à quoi que ce soit : le résultat sera-t-il plus petit ou plus grand que 1 ? Peux-tu additionner directement les deux fractions telles qu'elles sont ? Écris ce que tu crois.", "manipulate": "Clique sur **Redécouper au dénominateur commun** et regarde les barres A et B changer de découpage. Lis le dénominateur commun et la somme. Puis change le numérateur de B (curseur « Numérateur de B ») pour obtenir $\\dfrac{1}{2}+\\dfrac{2}{3}$ : que devient la somme, et est-elle encore inférieure à 1 ? Pour comparer, clique sur **Figer cet essai**, change un seul réglage, puis compare : l'essai figé reste marqué sur la barre, et la ligne d'écart dit de combien la somme a bougé.", "explain": "Explique avec tes mots pourquoi il faut d'abord redécouper les deux fractions avant de les additionner, et pourquoi le dénominateur du résultat ne s'additionne pas.", "expected": "On ne peut additionner que des parts **de même taille** : des moitiés et des tiers ne se comptent pas ensemble. On redécoupe donc le tout en sixièmes : $\\dfrac{1}{2}=\\dfrac{3}{6}$ et $\\dfrac{1}{3}=\\dfrac{2}{6}$. Les parts ont alors la même taille, on additionne les numérateurs ($3+2=5$) et le dénominateur ne change pas, car la taille d'une part reste un sixième : $\\dfrac{5}{6}$. Avec $\\dfrac{1}{2}+\\dfrac{2}{3}$ on obtient $\\dfrac{3}{6}+\\dfrac{4}{6}=\\dfrac{7}{6}$, plus grand que 1."}}]}</script>
 <script>
 (function () {
 "use strict";
@@ -330,6 +337,74 @@ function svgPoint(svg, e, vbw, vbh) {
   return { x: (e.clientX - r.left) / r.width * vbw, y: (e.clientY - r.top) / r.height * vbh };
 }
 
+/* ---------- compare runs: pin up to 3 runs, show the difference, list them in a table ----------
+   Everything lives in page memory: nothing is stored, nothing is random, the same state gives the same
+   drawing. Each pinned run has a colour AND a dash pattern, so runs stay apart in grey print too. */
+var RUN_STYLE = [{ color: "#6e6e73", dash: "8 4" }, { color: "#9467bd", dash: "2 4" }, { color: "#8c564b", dash: "12 4 3 4" }];
+var MAX_RUNS = 3;
+function runSwatch(k) {
+  var st = RUN_STYLE[k];
+  return '<svg class="runsw" width="36" height="10" viewBox="0 0 36 10" aria-hidden="true" focusable="false"><line x1="1" y1="5" x2="35" y2="5" stroke="' + st.color + '" stroke-width="3" stroke-dasharray="' + st.dash + '"/></svg>';
+}
+function runAttrs(k, width) { var st = RUN_STYLE[k]; return { stroke: st.color, "stroke-width": width || 2.5, "stroke-dasharray": st.dash, fill: "none", opacity: 0.9 }; }
+function pctOf(a, b) { if (!isFinite(a) || !isFinite(b) || a === 0) return null; var pc = (b - a) / Math.abs(a) * 100; return Math.abs(pc) < 0.005 ? 0 : pc; }
+function pctText(pc) { return pc === null ? "" : "(" + (pc > 0 ? "+" : "") + nf(pc, Math.abs(pc) >= 10 ? 0 : 1) + " %)"; }
+function paramsText(s) { return s.params.map(function (q) { return q[0] + " = " + q[1]; }).join(", "); }
+function runTag(r) { return fill(T.run_n, { n: r.k + 1 }); }
+/* opt.snap() -> {params: [[label, text]], outs: [[key, label, value, text]], data: {...}} with a fixed shape;
+   opt.redraw() redraws the widget; opt.reset() puts the controls back to the values of the spec. */
+function addRuns(body, opt) {
+  var box = el("div", "runs"); body.appendChild(box);
+  var btns = el("div", "btns"); box.appendChild(btns);
+  function mk(txt, act) { var b = el("button", "", esc(txt)); b.type = "button"; b.setAttribute("data-act", act); btns.appendChild(b); return b; }
+  var bPin = mk(T.run_pin, "pin-run"), bClear = mk(T.run_clear, "clear-runs"), bReset = mk(T.run_reset, "reset-start");
+  var msg = el("p", "muted", ""); msg.setAttribute("role", "status"); box.appendChild(msg);
+  var delta = el("div", "delta"); delta.setAttribute("aria-live", "polite"); box.appendChild(delta);
+  var wrap = el("div", "tablewrap"); box.appendChild(wrap);
+  var R = { pinned: [], key: null };
+  bPin.addEventListener("click", function () {
+    if (R.pinned.length >= MAX_RUNS) { msg.textContent = fill(T.run_full, { n: MAX_RUNS }); return; }
+    var s = opt.snap(); s.k = R.pinned.length; R.pinned.push(s);
+    msg.textContent = fill(T.run_pinned, { n: R.pinned.length, params: paramsText(s) });
+    R.key = null; opt.redraw();
+  });
+  bClear.addEventListener("click", function () { R.pinned = []; msg.textContent = T.run_cleared; R.key = null; opt.redraw(); });
+  bReset.addEventListener("click", function () { opt.reset(); msg.textContent = T.run_restored; });
+  R.update = function () {
+    var cur = opt.snap();
+    var key = R.pinned.length + "|" + paramsText(cur) + "|" + cur.outs.map(function (o) { return o[3]; }).join("|");
+    if (key === R.key) return;
+    R.key = key;
+    box.setAttribute("data-runs", String(R.pinned.length));
+    if (!R.pinned.length) delta.innerHTML = '<p class="muted">' + esc(T.run_none) + "</p>";
+    else {
+      var last = R.pinned[R.pinned.length - 1];
+      var html = "<strong>" + esc(fill(T.run_delta, { n: last.k + 1 })) + "</strong><ul>";
+      if (!cur.outs.length) html += "<li>" + esc(paramsText(last)) + " → " + esc(paramsText(cur)) + "</li>";
+      cur.outs.forEach(function (o, i) {
+        var a = last.outs[i], pc = pctOf(a[2], o[2]);
+        html += '<li data-key="' + esc(o[0]) + '" data-pct="' + (pc === null ? "" : pc) + '">' +
+          esc(fill(T.run_line, { label: o[1], a: a[3], b: o[3], pct: pctText(pc) })) + "</li>";
+      });
+      delta.innerHTML = html + "</ul>";
+    }
+    var t = "<table><caption>" + esc(T.run_table) + '</caption><thead><tr><th scope="col">' + esc(T.run_col) + "</th>";
+    cur.params.forEach(function (q) { t += '<th scope="col">' + esc(q[0]) + "</th>"; });
+    cur.outs.forEach(function (o) { t += '<th scope="col">' + esc(o[1]) + "</th>"; });
+    t += "</tr></thead><tbody>";
+    function row(s, head, cls) {
+      var r = '<tr class="' + cls + '"><th scope="row">' + head + "</th>";
+      s.params.forEach(function (q) { r += "<td>" + esc(q[1]) + "</td>"; });
+      s.outs.forEach(function (o) { r += "<td>" + esc(o[3]) + "</td>"; });
+      return r + "</tr>";
+    }
+    R.pinned.forEach(function (s) { t += row(s, runSwatch(s.k) + esc(runTag(s)), "run"); });
+    t += row(cur, esc(T.run_now), "now");
+    wrap.innerHTML = t + "</tbody></table>";
+  };
+  return R;
+}
+
 /* ================= WIDGET: function-plot ================= */
 W["function-plot"] = function (host, p) {
   var names = ["x"].concat(p.sliders.map(function (s) { return s.name; }));
@@ -340,9 +415,10 @@ W["function-plot"] = function (host, p) {
   var view0 = { x0: p.view.xmin, x1: p.view.xmax, y0: p.view.ymin, y1: p.view.ymax }, view = { x0: view0.x0, x1: view0.x1, y0: view0.y0, y1: view0.y1 };
   var body = el("div", "wbody"); host.appendChild(body);
   var ctl = el("div", "ctls"); body.appendChild(ctl);
+  var sls = {};
   p.sliders.forEach(function (s) {
     env[s.name] = s.value;
-    addSlider(ctl, { key: s.name, label: (s.label || s.name), min: s.min, max: s.max, step: s.step, value: s.value }, function (v) { env[s.name] = v; draw(); });
+    sls[s.name] = addSlider(ctl, { key: s.name, label: (s.label || s.name), min: s.min, max: s.max, step: s.step, value: s.value }, function (v) { env[s.name] = v; draw(); });
   });
   var xt = null;
   if (p.track) {
@@ -372,6 +448,39 @@ W["function-plot"] = function (host, p) {
   var reads = addReads(body), setY = [], setI = null;
   if (p.track) fns.forEach(function (f, i) { setY.push(addRead(reads, "y" + i, "")); });
   if (fns.length === 2) setI = addRead(reads, "inter", T.fp_intersection);
+  function intersection(e) {
+    var f0 = fns[0].fn, f1 = fns[1].fn, found = null, M = 400;
+    function dd(x) { e.x = x; return f0(e) - f1(e); }
+    var px = view.x0, pd = dd(px);
+    for (var k = 1; k <= M && found === null; k++) {
+      var cx = view.x0 + (view.x1 - view.x0) * k / M, cd = dd(cx);
+      if (isFinite(pd) && isFinite(cd) && (pd === 0 || pd * cd < 0)) {
+        var lo = px, hi = cx, dl = pd;
+        for (var it = 0; it < 50; it++) { var mid = (lo + hi) / 2, dm = dd(mid); if (dl * dm <= 0) hi = mid; else { lo = mid; dl = dm; } }
+        var xm = (lo + hi) / 2;
+        if (Math.abs(dd(xm)) < 1e-3) found = xm;
+      }
+      px = cx; pd = cd;
+    }
+    return found;
+  }
+  function envCopy() { var e = Object.create(null); p.sliders.forEach(function (s) { e[s.name] = env[s.name]; }); return e; }
+  var runs = addRuns(body, {
+    snap: function () {
+      var e = envCopy(), x0 = xt ? xt.get() : null, outs = [];
+      if (p.track) fns.forEach(function (f, i) { e.x = x0; var y = f.fn(e); outs.push(["y" + i, f.label + "(" + nf(x0, 3) + ")", y, nf(y, 3)]); });
+      if (fns.length === 2) { var xi = intersection(e); outs.push(["inter", T.fp_intersection + " (x)", xi === null ? NaN : xi, xi === null ? "-" : nf(xi, 3)]); }
+      var params = p.sliders.map(function (s) { return [s.label || s.name, nf(e[s.name], decimals(s.step))]; });
+      if (p.track) params.push(["x", nf(x0, 3)]);
+      return { params: params, outs: outs, data: { env: e } };
+    },
+    redraw: function () { draw(); },
+    reset: function () {
+      p.sliders.forEach(function (s) { env[s.name] = s.value; sls[s.name].set(s.value); });
+      if (xt) xt.set(clamp(p.track_x, view0.x0, view0.x1));
+      draw();
+    }
+  });
   function sx(x) { return ML + (x - view.x0) / (view.x1 - view.x0) * pw; }
   function sy(y) { return MT + (view.y1 - y) / (view.y1 - view.y0) * ph; }
   function draw() {
@@ -388,6 +497,30 @@ W["function-plot"] = function (host, p) {
     if (view.y0 < 0 && view.y1 > 0) S("line", { x1: ML, x2: ML + pw, y1: sy(0), y2: sy(0), stroke: "#1d1d1f", "stroke-width": 1.4 }, gGrid);
     if (view.x0 < 0 && view.x1 > 0) S("line", { x1: sx(0), x2: sx(0), y1: MT, y2: MT + ph, stroke: "#1d1d1f", "stroke-width": 1.4 }, gGrid);
     var yr = view.y1 - view.y0, N = 360;
+    function curvePath(f, e) {
+      var d = "", pen = false, prev = null;
+      for (var k = 0; k <= N; k++) {
+        var x = view.x0 + (view.x1 - view.x0) * k / N;
+        e.x = x;
+        var y = f.fn(e);
+        if (!isFinite(y)) { pen = false; prev = null; continue; }
+        if (prev !== null && Math.abs(y - prev) > yr * 1.5) pen = false;
+        var yy = clamp(y, view.y0 - yr, view.y1 + yr);
+        d += (pen ? "L" : "M") + sx(x).toFixed(1) + " " + sy(yy).toFixed(1);
+        pen = true; prev = y;
+      }
+      return d || "M0 0";
+    }
+    runs.pinned.forEach(function (r) {
+      fns.forEach(function (f, i) {
+        var a = runAttrs(r.k, 2); a.d = curvePath(f, r.data.env); a["data-run"] = r.k; S("path", a, gCurves);
+        if (i === 0) {
+          var e = r.data.env, xl = view.x0 + (view.x1 - view.x0) * (0.12 + 0.2 * r.k); e.x = xl; var yl = f.fn(e);
+          if (isFinite(yl) && yl > view.y0 && yl < view.y1)
+            S("text", { x: sx(xl), y: sy(yl) - 8, "text-anchor": "middle", style: "fill:" + RUN_STYLE[r.k].color + ";font-weight:600" }, gTrack, runTag(r));
+        }
+      });
+    });
     fns.forEach(function (f) {
       var d = "", pen = false, prev = null;
       for (var k = 0; k <= N; k++) {
@@ -432,6 +565,7 @@ W["function-plot"] = function (host, p) {
       if (found !== null) { env.x = found; var yi = f0(env); setI("(" + nf(found, 3) + " ; " + nf(yi, 3) + ")", found); S("circle", { cx: sx(found), cy: sy(yi), r: 5, fill: "#fff", stroke: "#1d1d1f", "stroke-width": 2 }, gTrack); }
       else setI(T.fp_no_inter, "");
     }
+    runs.update();
   }
   draw();
 };
@@ -441,8 +575,9 @@ W["fraction-bars"] = function (host, p) {
   var st = { n1: p.a.n, d1: p.a.d, n2: p.b.n, d2: p.b.d }, t = 0, split = false, tw = null;
   var body = el("div", "wbody"); host.appendChild(body);
   var ctl = el("div", "ctls"); body.appendChild(ctl);
+  var st0 = { n1: p.a.n, d1: p.a.d, n2: p.b.n, d2: p.b.d }, sls = {};
   [["n1", T.fb_num_a, 0], ["d1", T.fb_den_a, 1], ["n2", T.fb_num_b, 0], ["d2", T.fb_den_b, 1]].forEach(function (c) {
-    addSlider(ctl, { key: c[0], label: c[1], min: c[2], max: p.max_den, step: 1, value: st[c[0]] }, function (v) { st[c[0]] = v; draw(); });
+    sls[c[0]] = addSlider(ctl, { key: c[0], label: c[1], min: c[2], max: p.max_den, step: 1, value: st[c[0]] }, function (v) { st[c[0]] = v; draw(); });
   });
   var btns = el("div", "btns"); body.appendChild(btns);
   var b = el("button", "", esc(T.fb_split)); b.type = "button"; btns.appendChild(b);
@@ -451,17 +586,33 @@ W["fraction-bars"] = function (host, p) {
     if (tw) tw.stop();
     tw = tween(t, split ? 1 : 0, 900, function (v) { t = v; draw(); });
   });
-  var VW = 640, VH = 260, X0 = 20, BW = 600, BH = 44;
+  var VW = 640, VH = 290, X0 = 20, BW = 600, BH = 44;
   var svg = S("svg", { viewBox: "0 0 " + VW + " " + VH, role: "img", "aria-label": T.fb_label }, body);
   var note = el("p", "muted", ""); note.style.marginTop = "8px"; body.appendChild(note);
   var reads = addReads(body);
   var rLcm = addRead(reads, "lcm", T.fb_common), rA = addRead(reads, "a2", T.fb_a), rB = addRead(reads, "b2", T.fb_b),
       rSum = addRead(reads, "sum", T.fb_sum), rDec = addRead(reads, "decimal", T.fb_decimal);
   function fr(n, d) { return n + "/" + d; }
+  function sumOf(q) {
+    var L = lcm(q.d1, q.d2), num = q.n1 * L / q.d1 + q.n2 * L / q.d2, g = gcd(num, L);
+    return { L: L, s: num / L, text: fr(num / g, L / g) };
+  }
+  var runs = addRuns(body, {
+    snap: function () {
+      var q = { n1: st.n1, d1: st.d1, n2: st.n2, d2: st.d2 }, r = sumOf(q);
+      return { params: [[T.fb_short_a, fr(q.n1, q.d1)], [T.fb_short_b, fr(q.n2, q.d2)]],
+               outs: [["sum", T.fb_sum, r.s, r.text + " = " + nf(r.s, 3)], ["lcm", T.fb_common, r.L, String(r.L)]],
+               data: { s: r.s } };
+    },
+    redraw: function () { draw(); },
+    reset: function () { ["n1", "d1", "n2", "d2"].forEach(function (k) { st[k] = st0[k]; sls[k].set(st0[k]); }); draw(); }
+  });
   function draw() {
     clear(svg);
     var L = lcm(st.d1, st.d2), a2 = st.n1 * L / st.d1, b2 = st.n2 * L / st.d2, a = st.n1 / st.d1, bb = st.n2 / st.d2, s = (a2 + b2) / L;
-    var scale = Math.max(1, Math.ceil(Math.max(a, bb, s) - 1e-9)), uw = BW / scale;
+    var smax = Math.max(a, bb, s);
+    runs.pinned.forEach(function (r) { smax = Math.max(smax, r.data.s); });
+    var scale = Math.max(1, Math.ceil(smax - 1e-9)), uw = BW / scale;
     function bar(y, label, segs, d, op) {
       var g = S("g", { opacity: op }, svg);
       S("text", { x: X0, y: y - 8, "font-weight": "600" }, g, label);
@@ -474,11 +625,17 @@ W["fraction-bars"] = function (host, p) {
     bar(30, T.fb_bar_a + " = " + fr(st.n1, st.d1), [[0, a, TAB[0]]], st.d1, 1);
     bar(100, T.fb_bar_b + " = " + fr(st.n2, st.d2), [[0, bb, TAB[1]]], st.d2, 1);
     bar(180, T.fb_bar_sum + " = " + fr(a2 + b2, L), [[0, a2 / L, TAB[0]], [a2 / L, s, TAB[1]]], L, 0.4 + 0.6 * t);
+    runs.pinned.forEach(function (r) {
+      var xr = X0 + r.data.s * uw, at = runAttrs(r.k, 3); at.x1 = xr; at.x2 = xr; at.y1 = 168; at.y2 = 180 + BH + 12; at["data-run"] = r.k;
+      S("line", at, svg);
+      S("text", { x: xr, y: 180 + BH + 26 + 14 * r.k, "text-anchor": "middle", style: "fill:" + RUN_STYLE[r.k].color + ";font-weight:600" }, svg, runTag(r));
+    });
     svg.setAttribute("aria-label", T.fb_label + ": " + fr(st.n1, st.d1) + " + " + fr(st.n2, st.d2));
     var g2 = gcd(a2 + b2, L), simp = fr((a2 + b2) / g2, L / g2);
     rLcm(String(L), L); rA(fr(a2, L), a2 / L); rB(fr(b2, L), b2 / L);
     rSum(fr(a2 + b2, L) + (g2 > 1 ? " = " + simp : ""), s); rDec(nf(s, 4), s);
     note.textContent = t >= 1 ? T.fb_equal : T.fb_unequal;
+    runs.update();
   }
   draw();
 };
@@ -529,6 +686,24 @@ W["geometry"] = function (host, p) {
   var rSmall = null, rBig = null, rRight = null;
   if (showPy) { rSmall = addRead(reads, "pythSmall", T.geo_small); rBig = addRead(reads, "pythBig", T.geo_big); }
   var verdict = el("p", "msg", ""); verdict.setAttribute("role", "status"); body.appendChild(verdict);
+  function measure(q) {
+    var A = q[0], B = q[1], C = q[2], sides = [dist(B, C), dist(C, A), dist(A, B)];
+    var flat = Math.abs((B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y)) / 2 < 1e-6;
+    var angs = flat ? [NaN, NaN, NaN] : [angleAt(A, B, C), angleAt(B, C, A), angleAt(C, A, B)];
+    var sq = sides.map(function (s) { return s * s; }).sort(function (x, y) { return x - y; });
+    return { sides: sides, angs: angs, small: sq[0] + sq[1], big: sq[2] };
+  }
+  var runs = addRuns(body, {
+    snap: function () {
+      var q = pts.map(function (v) { return { x: v.x, y: v.y }; }), m = measure(q), outs = [];
+      NAMES.forEach(function (n, k) { outs.push(["angle" + n, fill(T.geo_angle, { name: n }), m.angs[k], isFinite(m.angs[k]) ? nf(m.angs[k], 1) + "°" : "-"]); });
+      ["a", "b", "c"].forEach(function (n, k) { outs.push(["side" + n, n, m.sides[k], nf(m.sides[k], 2)]); });
+      if (showPy) { outs.push(["pythSmall", T.geo_small, m.small, nf(m.small, 2)]); outs.push(["pythBig", T.geo_big, m.big, nf(m.big, 2)]); }
+      return { params: q.map(function (v, k) { return [NAMES[k], "(" + nf(v.x, 2) + " ; " + nf(v.y, 2) + ")"]; }), outs: outs, data: { pts: q } };
+    },
+    redraw: function () { draw(); },
+    reset: function () { p.points.forEach(function (q, i) { pts[i].x = q[0]; pts[i].y = q[1]; }); draw(); }
+  });
   function dist(a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
   function angleAt(v, a, b) {
     var ux = a.x - v.x, uy = a.y - v.y, wx = b.x - v.x, wy = b.y - v.y, lu = Math.sqrt(ux * ux + uy * uy), lw = Math.sqrt(wx * wx + wy * wy);
@@ -536,6 +711,12 @@ W["geometry"] = function (host, p) {
   }
   function draw() {
     clear(gDyn);
+    runs.pinned.forEach(function (r) {
+      var a = runAttrs(r.k, 2.2), q = r.data.pts; a.points = q.map(function (v) { return PX(v) + "," + PY(v); }).join(" "); a["data-run"] = r.k;
+      S("polygon", a, gDyn);
+      var gx = (PX(q[0]) + PX(q[1]) + PX(q[2])) / 3, gy = (PY(q[0]) + PY(q[1]) + PY(q[2])) / 3;
+      S("text", { x: gx, y: gy + 4 + 14 * r.k, "text-anchor": "middle", style: "fill:" + RUN_STYLE[r.k].color + ";font-weight:600" }, gDyn, runTag(r));
+    });
     var A = pts[0], B = pts[1], C = pts[2];
     S("polygon", { points: pts.map(function (q) { return PX(q) + "," + PY(q); }).join(" "), fill: "#0066cc", "fill-opacity": 0.1, stroke: "#1d1d1f", "stroke-width": 2 }, gDyn);
     var sides = [dist(B, C), dist(C, A), dist(A, B)], area = Math.abs((B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y)) / 2;
@@ -588,6 +769,7 @@ W["geometry"] = function (host, p) {
     verdict.textContent = flat ? T.geo_flat : isRight ? T.geo_right : T.geo_notright;
     verdict.className = "msg " + (isRight ? "ok" : "");
     host.setAttribute("data-right", isRight ? "1" : "0");
+    runs.update();
   }
   draw();
 };
@@ -607,6 +789,16 @@ W["projectile"] = function (host, p) {
   var reads = addReads(body);
   var rR = addRead(reads, "range", T.pj_range), rH = addRead(reads, "hmax", T.pj_hmax), rT = addRead(reads, "time", T.pj_time);
   var last = null, active = null, k = 0, tw = null;
+  var runs = addRuns(body, {
+    snap: function () {
+      var tr = traj();
+      return { params: [[T.pj_short_v, nf(sv.get(), 1) + " m/s"], [T.pj_short_angle, nf(sa.get(), 1) + "°"], ["g", nf(sg.get(), 2) + " m/s²"]],
+               outs: [["range", T.pj_range, tr.range, nf(tr.range, 2) + " m"], ["hmax", T.pj_hmax, tr.hmax, nf(tr.hmax, 2) + " m"], ["time", T.pj_time, tr.tf, nf(tr.tf, 2) + " s"]],
+               data: { tr: tr } };
+    },
+    redraw: function () { draw(); },
+    reset: function () { sv.set(p.v.value); sa.set(p.angle.value); sg.set(p.g.value); draw(); }
+  });
   function traj() {
     var v = sv.get(), a = sa.get() * Math.PI / 180, g = sg.get(), h0 = p.h0, vx = v * Math.cos(a), vy = v * Math.sin(a);
     var tf = (vy + Math.sqrt(vy * vy + 2 * g * h0)) / g;
@@ -623,7 +815,7 @@ W["projectile"] = function (host, p) {
   });
   function draw() {
     clear(svg);
-    var cur = traj(), all = [cur].concat(last ? [last] : []).concat(active ? [active.tr] : []);
+    var cur = traj(), all = [cur].concat(last ? [last] : []).concat(active ? [active.tr] : []).concat(runs.pinned.map(function (r) { return r.data.tr; }));
     var xmax = 1, ymax = 1;
     all.forEach(function (tr) { xmax = Math.max(xmax, tr.range); ymax = Math.max(ymax, tr.hmax); });
     xmax *= 1.08; ymax *= 1.15;
@@ -645,6 +837,10 @@ W["projectile"] = function (host, p) {
       for (var i = 0; i <= N; i++) { var q = pos(tr, tmax * i / N); d += (i ? "L" : "M") + X(q[0]).toFixed(1) + " " + Y(Math.max(0, q[1])).toFixed(1); }
       attrs.d = d; attrs.fill = "none"; S("path", attrs, svg);
     }
+    runs.pinned.forEach(function (r) {
+      var a = runAttrs(r.k, 2.2); a["data-run"] = r.k; path(r.data.tr, 1, a);
+      S("text", { x: X(r.data.tr.range / 2), y: Y(r.data.tr.hmax) - 6, "text-anchor": "middle", style: "fill:" + RUN_STYLE[r.k].color + ";font-weight:600" }, svg, runTag(r));
+    });
     if (last) path(last, 1, { stroke: "#8e8e93", "stroke-width": 2.5 });
     path(cur, 1, { stroke: TAB[0], "stroke-width": 2, "stroke-dasharray": "6 5" });
     if (active) {
@@ -654,6 +850,7 @@ W["projectile"] = function (host, p) {
     }
     rR(nf(cur.range, 2) + " m", cur.range); rH(nf(cur.hmax, 2) + " m", cur.hmax); rT(nf(cur.tf, 2) + " s", cur.tf);
     svg.setAttribute("aria-label", T.pj_label + ": " + T.pj_range + " " + nf(cur.range, 1) + " m, " + T.pj_hmax + " " + nf(cur.hmax, 1) + " m");
+    runs.update();
   }
   draw();
 };
@@ -700,9 +897,62 @@ W["pendulum"] = function (host, p) {
   });
   var VW = 640, VH = 340, PX0 = 320, PY0 = 30;
   var svg = S("svg", { viewBox: "0 0 " + VW + " " + VH, role: "img", "aria-label": T.pd_label }, body);
+  var TW = 640, TH = 200, TL = 46, TR = 14, TT = 30, TB = 30;
+  var trace = S("svg", { viewBox: "0 0 " + TW + " " + TH, role: "img", "aria-label": T.pd_trace, "data-trace": "1" }, body);
   var reads = addReads(body);
   var rM = addRead(reads, "period", T.pd_measured), rT = addRead(reads, "theory", T.pd_theory), rD = addRead(reads, "diff", T.pd_diff), rE = addRead(reads, "elapsed", T.pd_elapsed);
+  var runs = addRuns(body, {
+    snap: function () {
+      var L = sl.get(), g = sg.get(), a = sa.get(), th = 2 * Math.PI * Math.sqrt(L / g);
+      return { params: [["L", nf(L, 2) + " m"], ["g", nf(g, 2) + " m/s²"], ["θ0", nf(a, 0) + "°"]],
+               outs: [["period", T.pd_period, tab.T, nf(tab.T, 2) + " s"], ["theory", T.pd_theory, th, nf(th, 2) + " s"]],
+               data: { L: L, amp: a, tab: tab } };
+    },
+    redraw: function () { draw(); },
+    reset: function () { sl.set(p.length.value); sg.set(p.g.value); sa.set(p.amplitude.value); recompute(); }
+  });
   function recompute() { tab = pendTable(sl.get(), sg.get(), sa.get()); tt = 0; sp.set(0); draw(); }
+  function drawTrace() {
+    clear(trace);
+    var all = [{ tab: tab, amp: sa.get(), L: sl.get(), k: -1 }].concat(runs.pinned.map(function (r) { return { tab: r.data.tab, amp: r.data.amp, L: r.data.L, k: r.k }; }));
+    var span = 0, am = 1;
+    all.forEach(function (c) { span = Math.max(span, c.tab.T); am = Math.max(am, c.amp); });
+    span = Math.ceil(span * 2 * 2) / 2;
+    var pw = TW - TL - TR, ph = TH - TT - TB;
+    function X(s) { return TL + s / span * pw; }
+    function Y(a) { return TT + ph / 2 - a / (am * 1.1) * ph / 2; }
+    S("rect", { x: TL, y: TT, width: pw, height: ph, fill: "#fff", stroke: "#c7c7cc" }, trace);
+    ticksOf(0, span, 8).forEach(function (v) {
+      S("line", { x1: X(v), x2: X(v), y1: TT, y2: TT + ph, stroke: "#e5e5ea" }, trace);
+      S("text", { x: X(v), y: TH - 14, "text-anchor": "middle" }, trace, nf(v, 2));
+    });
+    [-am, 0, am].forEach(function (v) {
+      S("line", { x1: TL, x2: TL + pw, y1: Y(v), y2: Y(v), stroke: v === 0 ? "#8e8e93" : "#e5e5ea" }, trace);
+      S("text", { x: TL - 6, y: Y(v) + 4, "text-anchor": "end" }, trace, nf(v, 0) + "°");
+    });
+    S("text", { x: TL + pw, y: TH - 1, "text-anchor": "end" }, trace, T.pd_time);
+    function curve(c, attrs) {
+      var d = "", N = 240;
+      for (var i = 0; i <= N; i++) { var s = span * i / N, a = c.tab.theta(s / c.tab.T) * 180 / Math.PI; d += (i ? "L" : "M") + X(s).toFixed(1) + " " + Y(a).toFixed(1); }
+      attrs.d = d; attrs.fill = "none"; S("path", attrs, trace);
+    }
+    var lx = TL;
+    all.forEach(function (c) {
+      var cur = c.k < 0, st = cur ? { color: TAB[0], dash: "" } : RUN_STYLE[c.k];
+      var a = cur ? { stroke: TAB[0], "stroke-width": 2.5 } : runAttrs(c.k, 2.2);
+      if (!cur) a["data-run"] = c.k;
+      if (!cur) curve(c, a);
+      var label = (cur ? T.run_now : fill(T.run_n, { n: c.k + 1 })) + (LANG === "fr" ? " : " : ": ") + "L = " + nf(c.L, 2) + " m";
+      var ln = { x1: lx, x2: lx + 26, y1: 14, y2: 14, stroke: st.color, "stroke-width": 3 };
+      if (st.dash) ln["stroke-dasharray"] = st.dash;
+      S("line", ln, trace);
+      S("text", { x: lx + 32, y: 18, style: "font-weight:600" }, trace, label);
+      lx += 44 + label.length * 6.6;
+    });
+    curve(all[0], { stroke: TAB[0], "stroke-width": 2.5 });
+    var tc = tt % span;
+    S("line", { x1: X(tc), x2: X(tc), y1: TT, y2: TT + ph, stroke: "#1d1d1f", "stroke-dasharray": "3 3" }, trace);
+  }
   function draw() {
     clear(svg);
     var L = sl.get(), amp = sa.get(), u = tt / tab.T, th = tab.theta(u), Lpx = 70 + (L / p.length.max) * 230;
@@ -713,14 +963,24 @@ W["pendulum"] = function (host, p) {
       S("line", { x1: PX0, y1: PY0, x2: PX0 + Math.sin(a) * Lpx, y2: PY0 + Math.cos(a) * Lpx, stroke: "#c7c7cc", "stroke-dasharray": "2 4" }, svg);
     });
     S("line", { x1: PX0 - 60, x2: PX0 + 60, y1: PY0, y2: PY0, stroke: "#1d1d1f", "stroke-width": 4 }, svg);
+    runs.pinned.forEach(function (r) {
+      var lp = 70 + (r.data.L / p.length.max) * 230, thr = r.data.tab.theta(tt / r.data.tab.T), st = RUN_STYLE[r.k];
+      var gx = PX0 + Math.sin(thr) * lp, gy = PY0 + Math.cos(thr) * lp;
+      S("line", { x1: PX0, y1: PY0, x2: gx, y2: gy, stroke: st.color, "stroke-width": 2, "stroke-dasharray": st.dash }, svg);
+      S("circle", { cx: gx, cy: gy, r: 12, fill: "#fff", stroke: st.color, "stroke-width": 2.5, "stroke-dasharray": st.dash, "data-run": r.k }, svg);
+      var left = gx < PX0 + Math.sin(th) * Lpx;
+      S("text", { x: gx + (left ? -18 : 18), y: gy + 4, "text-anchor": left ? "end" : "start", style: "fill:" + st.color + ";font-weight:600" }, svg, runTag(r) + " · L = " + nf(r.data.L, 2) + " m");
+    });
     var bx = PX0 + Math.sin(th) * Lpx, by = PY0 + Math.cos(th) * Lpx;
     S("line", { x1: PX0, y1: PY0, x2: bx, y2: by, stroke: "#1d1d1f", "stroke-width": 2 }, svg);
     S("circle", { cx: bx, cy: by, r: 16, fill: TAB[0], stroke: "#fff", "stroke-width": 2 }, svg);
-    S("text", { x: PX0 + 12, y: PY0 + Lpx / 2, style: "font-weight:600" }, svg, "L = " + nf(L, 2) + " m");
+    S("text", { x: (PX0 + bx) / 2 + 12, y: (PY0 + by) / 2, style: "font-weight:600" }, svg, "L = " + nf(L, 2) + " m");
     rM(nf(tab.T, 3) + " s", tab.T); rT(nf(theory, 3) + " s", theory);
     var diff = (tab.T - theory) / theory * 100; rD((diff >= 0 ? "+" : "") + nf(diff, 2) + " %", diff);
     rE(nf(tt, 1) + " s", tt);
     svg.setAttribute("aria-label", T.pd_label + ": " + T.pd_measured + " " + nf(tab.T, 2) + " s");
+    drawTrace();
+    runs.update();
   }
   function loop() {
     if (raf) cancelAnimationFrame(raf);
@@ -745,9 +1005,10 @@ W["circuit-ohm"] = function (host, p) {
   var su = addSlider(ctl, { key: "u", label: T.ck_u, min: p.u.min, max: p.u.max, step: p.u.step, value: p.u.value, unit: "V" }, draw);
   var s1 = addSlider(ctl, { key: "r1", label: T.ck_r1, min: p.r1.min, max: p.r1.max, step: p.r1.step, value: p.r1.value, unit: "Ω" }, draw);
   var s2 = addSlider(ctl, { key: "r2", label: T.ck_r2, min: p.r2.min, max: p.r2.max, step: p.r2.step, value: p.r2.value, unit: "Ω" }, draw);
+  var sel = null;
   if (p.mode_choice) {
     var mrow = el("div", "ctl"), ml = el("label", "", esc(T.ck_mode)), id = "c" + (++uid); ml.htmlFor = id;
-    var sel = document.createElement("select"); sel.id = id; sel.setAttribute("data-ctl", "mode");
+    sel = document.createElement("select"); sel.id = id; sel.setAttribute("data-ctl", "mode");
     [["single", T.ck_single], ["series", T.ck_series], ["parallel", T.ck_parallel]].forEach(function (o) {
       var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; if (o[0] === mode) op.selected = true; sel.appendChild(op);
     });
@@ -761,6 +1022,22 @@ W["circuit-ohm"] = function (host, p) {
   var rReq = addRead(reads, "req", T.ck_req), rI = addRead(reads, "current", T.ck_i), rP = addRead(reads, "power", T.ck_p),
       rU1 = addRead(reads, "u1", T.ck_u1), rU2 = addRead(reads, "u2", T.ck_u2), rI1 = addRead(reads, "i1", T.ck_i1), rI2 = addRead(reads, "i2", T.ck_i2);
   body.appendChild(el("p", "muted", esc(T.ck_law)));
+  var MODES = { single: T.ck_single, series: T.ck_series, parallel: T.ck_parallel };
+  function calc() {
+    var U = su.get(), R1 = s1.get(), R2 = s2.get(), req;
+    if (mode === "single") req = R1; else if (mode === "series") req = R1 + R2; else req = R1 * R2 / (R1 + R2);
+    return { U: U, R1: R1, R2: R2, req: req, I: U / req, P: U * U / req };
+  }
+  var runs = addRuns(body, {
+    snap: function () {
+      var c = calc();
+      return { params: [[T.ck_mode, MODES[mode]], ["U", nf(c.U, 1) + " V"], ["R1", nf(c.R1, 1) + " Ω"], ["R2", mode === "single" ? "-" : nf(c.R2, 1) + " Ω"]],
+               outs: [["req", T.ck_req, c.req, nf(c.req, 2) + " Ω"], ["current", T.ck_i, c.I, fmtI(c.I)], ["power", T.ck_p, c.P, nf(c.P, 2) + " W"]],
+               data: {} };
+    },
+    redraw: function () { draw(); },
+    reset: function () { su.set(p.u.value); s1.set(p.r1.value); s2.set(p.r2.value); mode = p.mode; if (sel) sel.value = p.mode; draw(); }
+  });
   var paths = [], dotsOff = 0, raf = null, lastTs = null;
   function fmtI(i) { return i >= 1 ? nf(i, 3) + " A" : nf(i * 1000, 1) + " mA"; }
   function wire(pts) { S("polyline", { points: pts.map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "#1d1d1f", "stroke-width": 2.5 }, gStatic); }
@@ -829,6 +1106,7 @@ W["circuit-ohm"] = function (host, p) {
     rI2(mode === "single" ? "-" : fmtI(i2), mode === "single" ? "" : i2);
     svg.setAttribute("aria-label", T.ck_label + ": I = " + fmtI(I));
     drawDots();
+    runs.update();
   }
   draw();
   if (!reduced()) raf = requestAnimationFrame(frame);

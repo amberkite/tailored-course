@@ -35,6 +35,23 @@ The structure is inspired by Richard Feynman (his own texts, not the popularised
 and Josh Waitzkin's *The Art of Learning*, and rests on learning-science practices rated by
 strength of evidence (`references/principles.md`).
 
+## Skins: choose the look
+
+The intake asks which skin to use; the course header carries it (`skin: lisible`), or pass
+`--skin <name>` to the renderer. Every skin keeps every feature, and a text column of 45 to 70
+characters per line.
+
+| Skin | For whom |
+|---|---|
+| `clean` (default) | most learners; calm, one accent colour, screen or colour print |
+| `basic` | those who prefer the first prototype's look: blue titles, tinted boxes |
+| `lisible` | children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5, after the British Dyslexia Association style guide |
+| `encre` | black-and-white laser print, adults in training: rules and symbols, no colour fill |
+
+See them side by side: `examples/skins/Skins_showcase.pdf`. The practice, Explore and video pages
+take the same font and colours. Every HTML page is deterministic and self-contained: no AI, no key,
+no network at run time besides the pinned KaTeX, and the same JSON always gives the same page.
+
 ## Install
 
 ```bash
@@ -74,7 +91,8 @@ Professional example:
 
 `examples/fractions-fr/` is a complete, fictional delivery (a French course on adding fractions for "Léa, 13"):
 three notions, figures drawn with `scripts/svg_kit.py`, prerequisites with a made-up programme as source, every
-output, `Components/` and its zip. Its README gives the commands to rebuild it.
+output, `Components/` and its zip. Its README gives the commands to rebuild it. `examples/ddd-en/` is a
+professional example in English (domain-driven design), and `examples/skins/` shows the four skins.
 
 ## Privacy
 

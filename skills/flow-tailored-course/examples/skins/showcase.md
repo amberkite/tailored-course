@@ -55,9 +55,6 @@ How sure are you? <!-- rating -->
 > [!companion] For the person helping
 > Ask for the unit first: a slope of 45 means nothing until it reads "45 km per hour".
 
-> [!question] Before you start
-> Which step do you expect to be the hardest? ____
-
 ### Question 1 - The delivery van (6 points)
 
 > [!example] The case
@@ -97,6 +94,9 @@ Answer each part in the zone below it.
 | positive | goes up |
 | zero | stays flat |
 | negative | goes down |
+
+> [!question] Before you check
+> Which blank was the hardest to fill? ____
 
 > [!quote] Keep in mind
 > "The first principle is that you must not fool yourself." Richard Feynman, 1974.

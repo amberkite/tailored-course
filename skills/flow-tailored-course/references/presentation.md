@@ -1,6 +1,8 @@
 # Presentation - 15 checkable layout rules and the 5 common errors
 
 Read at steps 3, 5 and 8. Research compiled on 2026-12-11. Ratings as in `principles.md` §1.
+For paper specifically (labels inside figures, faded examples, type size, 45 to 70 characters per line),
+read also `print.md`. The four skins of the renderer are described in §6.
 
 **General caveat.** Nearly all of Mayer's studies use adult students and screen media
 (animation, narration), not printed A4 for struggling 10-18 year olds. The rules below are
@@ -64,7 +66,8 @@ Synthesis from the principles above; their relative frequency is not measured by
 
 ## 4. Not found or not verified (do not claim)
 
-- Full text of the British Dyslexia Association style guide; its exact sizes and spacing.
+- Full text of the British Dyslexia Association style guide: the 2023 PDF refused automated reading
+  (403); its figures in §6 come from the search summary of that PDF and from copies hosted by third parties.
 - Prevalence of colour blindness; the Okabe-Ito palette.
 - Specific evidence for bar models and number lines with struggling learners.
 - Evidence for a precise cheat-sheet or sketchnote format for 10-18 year olds.
@@ -79,3 +82,38 @@ Synthesis from the principles above; their relative frequency is not measured by
 - Wery and Diliberto: PMC5629233. Kuster et al.: PMC5934461. Zorzi et al.: PubMed 22665803.
 - ISO 24495-1:2023, iso.org/standard/78907.html.
 - Chromium tagged PDF test against veraPDF: dev.classmethod.jp, "accessible-pdf-generation".
+
+## 6. The four skins
+
+One stylesheet per skin in `skins/<name>.css` (tokens as CSS variables, then the rules), chosen by
+`skin:` in the course header or `--skin <name>` (the option wins). Every skin keeps every feature and
+a text column of 45 to 70 characters per line in A4 single column (`print.md` §4), measured by the
+renderer's autotest on the text extracted from the PDF.
+
+| Skin | For whom | What it sets |
+|---|---|---|
+| `clean` (default) | most learners; screen or colour print | SF Pro or the system sans-serif, 12 pt, line height 1.47, one action blue, light grey panels |
+| `basic` | those who prefer the first prototype's look | Helvetica 12 pt, Tableau blue titles, an orange bar on question titles, tinted boxes with a 4 px coloured bar, bordered tables |
+| `lisible` | children, struggling readers, readers with dyslexia | Atkinson Hyperlegible 13 pt, line height 1.5, slightly wider letter and word spacing, cream sheet, bold as the only emphasis (no italics, no underline), left-aligned, space between paragraphs, larger bold headings |
+| `encre` | black-and-white print on a monochrome laser; adults in training | Helvetica 12 pt, line height 1.3, black ink and greys only, no colour fill, boxes drawn with one line style per type and a monochrome symbol, figures printed in greys |
+
+**Source of `lisible`: British Dyslexia Association, *Dyslexia Style Guide* (2023),
+cdn.bdadyslexia.org.uk/uploads/documents/Advice/style-guide/BDA-Style-Guide-2023.pdf, consulted
+2026-12-12 through a search summary (the PDF itself refused automated reading).** Retained: a plain
+sans-serif font; body text 12 to 14 pt (1 to 1.2 em), some readers preferring larger; line spacing
+about 1.5; a single-colour background that is light but not white, with dark text; emphasis in bold,
+not italics or underlining; left alignment without justification; short paragraphs with space between
+them. "Cream or a soft pastel colour" instead of white is the wording of an earlier edition hosted by a
+local authority (wigan.gov.uk, *Dyslexia Style Guide*): to check against the 2023 text.
+Level **C** (expert guide), not an efficacy study: the evidence in §1 (Zorzi et al. 2012 on spacing,
+Rello and Baeza-Yates 2013 on italics) and in `print.md` §3 and §4 is what supports the choices.
+
+**Font of `lisible`: Atkinson Hyperlegible**, Braille Institute of America, SIL Open Font License 1.1,
+shipped in `assets/fonts/` with its `OFL.txt` (regular and bold, woff2, from the font's public
+repository) and embedded in every output, so it needs no network. It is a legibility choice: no
+independent study shows a reading gain (`print.md`, "Not retained"); it is not a "dyslexia font".
+
+**`encre`, no colour alone.** The box types differ by line style (solid, dashed, dotted, double, thick
+left bar) and by a symbol before the title, in addition to the written title; the pinned runs of the
+Explore page differ by dash pattern. Figures drawn with `svg_kit.py` keep their colours in the SVG;
+the skin prints them in greys, so labels and positions must carry the meaning (rule 5 above).

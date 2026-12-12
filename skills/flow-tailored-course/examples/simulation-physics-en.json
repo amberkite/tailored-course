@@ -29,7 +29,7 @@
       },
       "mission": {
         "predict": "A pendulum 1 m long swings with a period of about 2 seconds. If you make the string four times longer, will the period double, quadruple, or stay the same? Does the starting amplitude matter?",
-        "manipulate": "Set the length to 0.25 m, then to 1 m (four times longer), writing down the measured period each time and comparing it with the theoretical value $2\\pi\\sqrt{L/g}$. Then keep $L = 1$ m and raise the amplitude from 5 to 60 degrees: watch the gap between measured and theoretical values.",
+        "manipulate": "Set the length to 0.25 m, then to 1 m (four times longer), writing down the measured period each time and comparing it with the theoretical value $2\\pi\\sqrt{L/g}$. Then keep $L = 1$ m and raise the amplitude from 5 to 60 degrees: watch the gap between measured and theoretical values. To compare, click **Pin this run** at $L = 1$ m, change one setting only, then compare: the pinned run stays drawn, and the difference line gives the change in period.",
         "explain": "Explain how the period depends on the length and on the gravity, why the amplitude hardly matters for small swings, and where the theoretical formula stops being accurate.",
         "expected": "The period grows with the **square root** of the length: four times the length gives a period twice as long, and $T = 2\\pi\\sqrt{L/g}$ does not contain the mass. The formula assumes small swings, where $\\sin\\theta \\approx \\theta$. For amplitudes up to about 15 degrees the error stays below half a percent; at 60 degrees the real swing is about 7 percent slower than the formula predicts."
       }

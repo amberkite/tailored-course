@@ -35,6 +35,24 @@ La structure s'inspire de Richard Feynman (ses propres textes, pas la « techniq
 vulgarisée) et de *The Art of Learning* de Josh Waitzkin, et s'appuie sur des pratiques des
 sciences de l'apprentissage cotées selon la force de leurs preuves (`references/principles.md`).
 
+## Habillages (skins) : choisir l'aspect
+
+L'accueil demande quel habillage utiliser ; l'en-tête du cours le porte (`skin: lisible`), ou
+l'option `--skin <nom>` du rendu. Chaque habillage garde toutes les fonctions, et une colonne de
+texte de 45 à 70 caractères par ligne.
+
+| Habillage | Pour qui |
+|---|---|
+| `clean` (par défaut) | la plupart des apprenants ; sobre, une couleur d'accent, écran ou impression couleur |
+| `basic` | ceux qui préfèrent l'aspect du premier prototype : titres bleus, encadrés teintés |
+| `lisible` | enfant, lecteur en difficulté ou dyslexique : Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5, d'après le guide de style de la British Dyslexia Association |
+| `encre` | impression noir et blanc sur laser, adulte en formation : filets et pictogrammes, aucun aplat de couleur |
+
+Les quatre côte à côte : `examples/skins/Skins_showcase.pdf`. Les pages d'entraînement, Explore et
+vidéo prennent la même police et les mêmes couleurs. Toute page HTML est déterministe et autonome :
+sans IA, sans clé, sans réseau à l'exécution hormis KaTeX épinglé, et un même JSON donne toujours la
+même page.
+
 ## Installation
 
 ```bash

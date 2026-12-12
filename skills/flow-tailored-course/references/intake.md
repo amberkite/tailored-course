@@ -16,7 +16,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   sent to an outside service.
 - Suggested turn plan: turn 1 = block A; turn 2 = block B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F; turn 6 = recap.
+  turn 5 = block F, F1 to F4 (F4: the skin); turn 6 = F5 (the outputs); turn 7 = recap.
 
 ## 2. The six blocks (one piece of information, one block)
 
@@ -77,7 +77,12 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 | F1 | Alone or with a companion? | Seul ou accompagné ? | alone; **with a companion** |
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
+| F4 | Which skin (look) for the course? Show the four with one line each (labels in `templates/<lang>.json`, key `skins`) and the recommendation below | Quel habillage (skin) pour le cours ? | **recommended**: `lisible` for a child or a struggling or dyslexic reader (D4 "larger and more spaced" also points here); `encre` when it will be printed in black and white (F2 printed on a monochrome laser); `clean` otherwise; `basic` on request (the first prototype's look) |
+| F5 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
+
+Showcase to show if the user hesitates: `examples/skins/Skins_showcase.pdf` (the same two pages in each skin).
+The choice becomes `skin: <name>` in the header of `course.md` and of the mock-exam sources (or `--skin <name>` at
+render time) and the `"skin"` key of `practice.json` and `simulation.json`.
 
 Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if unclear.
 
@@ -93,7 +98,7 @@ Prerequisites (tested first, catch-up page each): ... - source: <programme or fr
 Goal and deadline: <goal> - <date or none> - <time per week>
 Starting point: gaps <...> ; mastered <...> ; draft <yes/no>
 Learner: interests <...> ; goal <...> ; inspiration <...> ; humour <yes/no>
-Conditions: <alone/companion> ; <print/screen> ; cards on <device> ; layout <standard/larger>
+Conditions: <alone/companion> ; <print/screen> ; cards on <device> ; layout <standard/larger> ; skin <clean/basic/lisible/encre>
 Outputs: <course PDF, deck, mock exam, options>
 To complete: <fields>
 Privacy: these details stay on this machine; exports carry the course only.
@@ -110,7 +115,7 @@ Prérequis (testés d'abord, une page de rattrapage chacun) : ... - source : <se
 But et échéance : <but> - <date ou aucune> - <temps par semaine>
 Point de départ : lacunes <...> ; acquis <...> ; brouillon <oui/non>
 Apprenant : centres d'intérêt <...> ; objectif <...> ; inspiration <...> ; humour <oui/non>
-Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil> ; mise en page <standard/agrandie>
+Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil> ; mise en page <standard/agrandie> ; habillage <clean/basic/lisible/encre>
 Sorties : <cours PDF, deck, interro blanche, options>
 À compléter : <champs>
 Confidentialité : ces informations restent sur cette machine ; les exports ne portent que le cours.
@@ -120,5 +125,5 @@ Je produis ce cours ? (oui / modifier ...)
 ## 5. Defaults when the user says "you decide"
 
 Course PDF + deck + mock exam; user's language; "tu" for a minor, "vous" for an adult;
-printed; cards on computer; standard layout; humour a little; 3 to 5 notions; no quote if
+printed; cards on computer; standard layout; skin `clean` (`lisible` for a struggling child, `encre` for a black-and-white print); humour a little; 3 to 5 notions; no quote if
 no inspiring person is named (a sure classic author may be used instead).

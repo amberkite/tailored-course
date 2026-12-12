@@ -304,6 +304,32 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None):
     return 0, info
 
 
+def line_measure(pdf_path):
+    """Mean number of characters of the full lines of running text (references/print.md §4).
+
+    Running text = the most frequent font size; a full line reaches at least 85 % of the widest
+    line at that size (the last line of a paragraph is shorter and left out)."""
+    import collections
+    import fitz
+    lines, sizes = [], collections.Counter()
+    for page in fitz.open(pdf_path):
+        for block in page.get_text("dict")["blocks"]:
+            for line in block.get("lines", []):
+                if not line["spans"]:
+                    continue
+                text = "".join(s["text"] for s in line["spans"])
+                size = round(max(s["size"] for s in line["spans"]), 1)
+                sizes[size] += len(text)
+                lines.append((size, len(text), line["bbox"][2] - line["bbox"][0]))
+    if not sizes:
+        return 0.0
+    body = sizes.most_common(1)[0][0]
+    at_size = [x for x in lines if x[0] == body]
+    widest = max(x[2] for x in at_size)
+    full = [n for _, n, w in at_size if w > 0.85 * widest]
+    return sum(full) / len(full) if full else 0.0
+
+
 def is_tagged(pdf_path):
     """True when the PDF declares itself tagged (pdfinfo, else the catalog's MarkInfo)."""
     if shutil.which("pdfinfo"):
@@ -454,6 +480,90 @@ footer: Figure
 }
 
 
+# One course that uses every feature, rendered in every skin by the autotest.
+SKINS_COURSE = """title: Skins
+subtitle: Every feature, every skin
+kicker: Autotest
+for: A test reader.
+lang: en
+footer: Skins
+cheat: 2
+---
+# Notion
+*Running text long enough to measure the line length*
+
+A walker keeps a steady pace on a flat path. After each hour, she has covered the same distance. On a graph of distance against time, her walk draws a straight line. The steeper the line, the faster she walks. The slope puts one number on that steepness, and the reader can compare two walks at a glance. To compute it, pick two points of the line, then divide the rise by the run, always in the same order.
+
+A second paragraph keeps the measure honest. It has several full lines of ordinary prose, the kind a learner reads in every section, so the mean length of a line reflects the real text column of the skin and not a heading or a caption.
+
+$$m = \\frac{y_2 - y_1}{x_2 - x_1}$$
+
+| Line | Slope |
+|---|---|
+| Walker | 2/3 |
+
+> [!tip]
+> A tip.
+
+> [!question]
+> A question.
+
+> [!info]
+> More, see [section 1](#s1).
+
+> [!warning]
+> A warning.
+
+> [!danger]
+> A trap.
+
+> [!abstract]
+> A takeaway.
+
+> [!example]
+> An example.
+
+> [!quote]
+> "A quote."
+
+> [!feynman]
+> Explain it.
+
+> [!companion]
+> A note.
+
+<!-- rating -->
+
+# Check
+*Question*
+
+### Question 1 - The van (4 points)
+
+> [!example] The case
+> A van drives 90 km in 2 h.
+
+Answer below.
+
+- **(a) Compute** the slope (2 points)
+<!-- zone: 2 -->
+- **(b) Explain** it (2 points)
+<!-- zone: 2 -->
+
+A ____ to fill in. Back to [section 0](#s0).
+
+# Cheat
+*Cheat sheet*
+
+## Cheat sheet
+
+> [!abstract] The rule
+> Slope = rise / run.
+
+> [!danger] The trap
+> Run / rise.
+"""
+
+
 def autotest():
     import fitz
     bad = []
@@ -502,6 +612,36 @@ def autotest():
             md_meta = doc.metadata or {}
             if "Chrome" in (md_meta.get("creator") or "") or "Chrome" in (md_meta.get("producer") or ""):
                 bad.append(f"{lang}: browser identity left in the PDF metadata")
+        # Every skin renders every feature, with no dead link and a measure of 45 to 70 characters.
+        src = d / "skins.md"
+        src.write_text(SKINS_COURSE, encoding="utf-8")
+        for skin in skins.available():
+            pdf = d / f"skin-{skin}.pdf"
+            code, info = render(src, pdf, skin)
+            if code != 0:
+                bad.append(f"skin {skin}: render failed with code {code}")
+                continue
+            if info.get("skin") != skin:
+                bad.append(f"skin {skin}: rendered with {info.get('skin')}")
+            doc = fitz.open(pdf)
+            full = "\n".join(p.get_text() for p in doc)
+            for word in ("Question 1", "(a) Compute", "Pitfall", "For the person helping", "Again", "Cheat"):
+                if word not in full:
+                    bad.append(f"skin {skin}: text lost: {word}")
+            if "@@" in full or "**" in full:
+                bad.append(f"skin {skin}: raw marker left in the text")
+            dead = [l for p in doc for l in p.get_links()
+                    if l["kind"] == fitz.LINK_GOTO and not 0 <= l.get("page", -1) < len(doc)]
+            if dead or info["internal_links"] <= 0:
+                bad.append(f"skin {skin}: dead or missing internal links ({len(dead)} dead)")
+            measure = line_measure(pdf)
+            if not 45 <= measure <= 70:
+                bad.append(f"skin {skin}: {measure:.0f} characters per line, outside 45-70")
+            if skin == "lisible" and not any("Atkinson" in f[3] for p in doc for f in p.get_fonts()):
+                bad.append("skin lisible: Atkinson Hyperlegible not embedded")
+        code, _ = render(src, d / "nope.pdf", "nope")
+        if code != 2:
+            bad.append("an unknown skin did not stop with exit code 2")
     page = page_html({"title": "t"}, [("s", "", "x")], pathlib.Path("."), load_labels("en"))
     if not cdn_assets.offline_dir():
         bad += cdn_assets.check_page_sri(page)

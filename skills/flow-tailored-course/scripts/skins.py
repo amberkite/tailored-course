@@ -165,6 +165,12 @@ def autotest():
                 bad.append(f"{n}: no HTML override")
         except SkinError as e:
             bad.append(str(e))
+    import json
+    for tpl in sorted((HERE.parent / "templates").glob("*.json")):
+        labels = json.loads(tpl.read_text(encoding="utf-8")).get("skins", {})
+        missing = [n for n in names + ["question", "recommend"] if n not in labels]
+        if missing:
+            bad.append(f"{tpl.name}: no intake label for {', '.join(missing)}")
     if html_override(DEFAULT) != "":
         bad.append("the default skin must not change the HTML outputs")
     try:

@@ -22,5 +22,13 @@
       "feynman": "Explain it in your own words",
       "companion": "For the person helping"
     }
+  },
+  "skins": {
+    "question": "Which skin for the course?",
+    "clean": "clean (default): calm and airy, one accent colour; screen or colour print",
+    "basic": "basic: the look of the first prototype, blue titles, tinted boxes with a coloured bar",
+    "lisible": "lisible: child, struggling or dyslexic reader; Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5",
+    "encre": "encre: black-and-white laser print, adult in training; rules and symbols, no colour fill",
+    "recommend": "Recommended for this learner: {skin}"
   }
 }

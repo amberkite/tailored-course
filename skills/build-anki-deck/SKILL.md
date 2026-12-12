@@ -14,6 +14,7 @@ description: >-
 scope: transverse
 lang: [en, fr]
 status: stable
+public: true
 depends_on: []
 version: '1.4.0'
 io:

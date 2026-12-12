@@ -17,7 +17,8 @@ description: >-
 scope: transverse
 lang: [en, fr]
 status: draft
-version: '0.2.3'
+public: true
+version: '0.3.0'
 io:
   consumes: [document-source]
   produces: [pdf-imprimable, deck-anki, html-autonome]
@@ -61,6 +62,21 @@ companion** (parent, tutor, manager, mentor).
 
 The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
 
+**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4) and written
+`skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
+`clean` (default; calm, one accent colour), `basic` (the first prototype's look), `lisible` (children,
+struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5, emphasis in bold
+only) and `encre` (black-and-white laser print, adults in training: rules and symbols, no colour fill).
+Every skin keeps every feature (zones, typed boxes, pagination per section, cheat sheet, questions kept on
+one page, cover, contents) and a text column of 45 to 70 characters per line (`references/print.md` §4).
+The practice, Explore and video pages take the skin's font and colours. Showcase: `examples/skins/`.
+
+**HTML pages are self-contained and deterministic.** Practice, Explore and video pages run without AI,
+without a key and without network at run time (only the pinned KaTeX from the CDN with its integrity hash,
+or `--offline-assets`); no randomness: generated numbers come from a seeded generator, so the same JSON
+gives the same page, byte for byte, and the same page shows the same exercises at every opening. The
+builders refuse a page that breaks this (`scripts/page_guard.py`).
+
 **Where the code runs.** Everything is rendered on your machine, in Chrome driven by Playwright: the course
 and the learner header are read from local files and are never uploaded. The pages load KaTeX and marked
 from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
@@ -103,7 +119,10 @@ Run the dialogue of `references/intake.md`: six blocks (A for whom, B what, C wh
 when, D starting point, E who the learner is, F how), **at most 4 questions per turn**, each
 with options and a default. "I don't know" becomes a "to complete" field; never guess. In
 block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
-one-page recap of `references/intake.md` §4 and wait for an explicit yes.
+one-page recap of `references/intake.md` §4 and wait for an explicit yes. Question F4 sets the
+skin: propose the four with a recommendation from the audience (a struggling child, or the
+layout offer of D4 accepted: `lisible`; a black-and-white print: `encre`; otherwise `clean`),
+and show `examples/skins/Skins_showcase.pdf` if the user hesitates.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
   deadline, known gaps, profile, conditions and the chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
@@ -230,6 +249,7 @@ numbers. Verify the answers like step 4.
 
 ### 8. Render
 ```bash
+# the skin comes from `skin:` in each header, or add --skin <name> to every command below
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/course.md "<YYMMDD>_<Subject>_Course.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Subject>_MockExam.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
@@ -246,6 +266,10 @@ python3 "$SKILL_DIR/scripts/export_video_storyboard.py" Components/course.md vid
   capitalised words left, read that list before handing the folder over.
 - Practice: schema in the script's docstring; a full example ships in
   `examples/fractions-fr/Components/practice.json`.
+- Practice and Explore take the skin from their `"skin"` key or `--skin`; the video slideshows from the
+  course header or `--skin` (font and accent only: the stage stays dark).
+- Explore runs can be compared: the mission "Manipulate" may ask "pin a run, change one setting only,
+  compare" (control of variables); the page keeps up to 3 pinned runs, a difference line and a runs table.
 - Explore: only for a notion whose parameters vary (a function, a fraction, a trajectory, a
   circuit, a critical path), each with a guided mission "predict, manipulate, explain":
   unguided discovery teaches poorly (`references/optional-outputs.md` §3).
@@ -300,7 +324,8 @@ profile data in any export.
 | `references/intake.md` | step 0 |
 | `references/audiences.md` | steps 2 to 4 |
 | `references/principles.md` | step 3, and section 0 of the course |
-| `references/presentation.md` | steps 3, 5, 8 |
+| `references/presentation.md` | steps 3, 5, 8 (skins: §6) |
+| `references/print.md` | steps 3, 5, 8: four evidence-based rules for paper (labels in figures, faded examples, type size, line length) |
 | `references/course-structure.md` | steps 3, 4 |
 | `references/anki-guide.md` | steps 4 (section 6), 6 |
 | `references/mock-exam.md` | step 7 |
