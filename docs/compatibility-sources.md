@@ -44,5 +44,8 @@ compatibility table as a fact.
 - `scripts/check_frontmatter.py` (and its `--autotest`): exit 0 on both skills.
 - `scripts/install.sh --autotest`: 14 dry runs (7 agents, 2 scopes), a link, a copy, the
   `AGENTS.md` block, skip and force, in a temporary `HOME`; exit 0 under `sh` and `dash` on macOS.
-- Not tried in a live session of OpenCode, Codex, Gemini CLI, Cursor, Copilot, Claude.ai or the
+- Tried in a live session of OpenCode on 2026-12-12 (release zip v0.2.0, reported by the maintainer):
+  the skill loaded and produced a course; the intake skipped the style and layout questions
+  (fixed in flow-tailored-course 0.7.1).
+- Not tried in a live session of Codex, Gemini CLI, Cursor, Copilot, Claude.ai or the
   Claude API: only the files and paths were checked. Reports are welcome.
