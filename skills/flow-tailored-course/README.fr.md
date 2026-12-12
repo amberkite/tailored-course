@@ -124,6 +124,10 @@ cd ~/.claude/skills/flow-tailored-course
 pip install -r requirements.txt
 playwright install chromium
 ```
+Le dossier `~/.claude/skills/` est celui de Claude Code. Pour OpenCode, Codex, Gemini CLI, Cursor, Copilot ou
+tout autre agent, voir [Utiliser avec votre agent](../../docs/agents.fr.md), ou lancer
+`sh scripts/install.sh --agent <nom>` depuis la racine du dépôt.
+
 Le rendu PDF utilise Chrome par Playwright s'il est présent, Chromium sinon. Le rendu se fait sur votre
 machine : le cours et l'en-tête de l'apprenant sont lus dans des fichiers locaux et ne sont jamais envoyés.
 KaTeX et le lecteur Markdown se chargent depuis le CDN jsDelivr, chacun avec une empreinte d'intégrité

@@ -64,6 +64,9 @@ pip install -r requirements.txt
 
 or, without a virtual environment: `pip install --user -r requirements.txt`. Python 3.10 or later.
 
+To put the skill in your agent's skills folder (Claude Code, OpenCode, Codex, Gemini CLI, Cursor,
+Copilot or any other agent), see [Use with your agent](../../docs/agents.md).
+
 Check the install: every script has a self-test.
 
 ```bash

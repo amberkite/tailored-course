@@ -22,12 +22,22 @@ flowchart LR
    (`feat!: ...`). release-please reads them to compute versions and the changelog.
 4. **Before you submit**, run every script's self-test from the skill folder:
    `python3 scripts/<script>.py --autotest`. All must exit with code 0. CI runs them too.
+   If you touch `scripts/install.sh`, also run `sh scripts/install.sh --autotest`.
 5. **Rules a change must keep**:
    - generated HTML stays deterministic and offline: no AI, no keys, no network calls;
    - no personal data in examples: fictional learners only;
    - every learning-science claim cites its source in `references/`;
    - documentation in English and French: update both versions of every file you touch
-     (`X.md` in English, `X.fr.md` in French).
+     (`X.md` in English, `X.fr.md` in French);
+   - the skills stay agent-neutral: `SKILL.md` uses only the Agent Skills frontmatter fields
+     (`name`, `description` up to 1024 characters, `license`, `compatibility`, `metadata`,
+     `allowed-tools`; anything else under `metadata`, as strings), and a step that needs a
+     capability some agents lack (question tool, subagents, web search, image input) says what
+     to do without it.
+6. **Test on another agent when you can.** Besides Claude Code, try the change on at least one
+   other agent (OpenCode, Codex, Gemini CLI, Cursor, Copilot...) and name it and its version in the
+   pull request. A change to [docs/agents.md](docs/agents.md) cites its source in
+   [docs/compatibility-sources.md](docs/compatibility-sources.md).
 
 > [!TIP]
 > A self-test takes seconds. Run it before you push: a red CI costs a round trip.
