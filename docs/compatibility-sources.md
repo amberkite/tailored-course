@@ -45,7 +45,7 @@ compatibility table as a fact.
 - `scripts/install.sh --autotest`: 14 dry runs (7 agents, 2 scopes), a link, a copy, the
   `AGENTS.md` block, skip and force, in a temporary `HOME`; exit 0 under `sh` and `dash` on macOS.
 - Tried in a live session of OpenCode on 2026-12-12 (release zip v0.2.0, reported by the maintainer):
-  the skill loaded and produced a course; the intake skipped the style and layout questions
+  the skill loaded and produced a course; the intake skipped the style and layout questions and spoke English to a French speaker
   (fixed in flow-tailored-course 0.7.1).
 - Not tried in a live session of Codex, Gemini CLI, Cursor, Copilot, Claude.ai or the
   Claude API: only the files and paths were checked. Reports are welcome.

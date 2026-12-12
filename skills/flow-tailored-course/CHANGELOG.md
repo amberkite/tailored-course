@@ -3,6 +3,7 @@
 ## 0.7.1 - 2026-12-12
 **The intake always asks the style and the layout.** Tested from another agent, the intake skipped them: the skin was shown only "if the user asks", inside the layout question.
 - F4 is now its own question: the four skins with their one-line description, the recommended one marked, and the showcase `examples/layout/Skins_showcase.pdf`. F5 is the layout (profile and settings), F6 the outputs.
+- The agent speaks the user's language from the first message (key rule 0): tested in OpenCode, it asked the intake questions in English to a French speaker, because the instructions are in English.
 - F4 and F5 have a turn of their own and are never skipped, even when the user says "you decide" for the rest; the recap must list the chosen skin and layout before the yes.
 
 ## 0.7.0 - 2026-12-12

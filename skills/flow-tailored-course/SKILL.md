@@ -121,6 +121,12 @@ in `assets/offline/`, taken by default: then no page needs the network.
 
 ## Key rules
 
+0. **Speak the user's language from the first message.** This file is written in English; the
+   conversation is not. Detect the language of the user's first message and use it for every
+   question, option, recap and progress note, and for the course itself unless the user asks
+   otherwise. French and English labels are ready in `references/intake.md` and
+   `templates/<lang>.json`; for any other language, translate them faithfully. Never switch to
+   English because the instructions are in English.
 1. **Sourced facts only.** Every fact, rule, figure or date traces to the source document,
    the official programme or a cited reference. What you do not have stays "to complete".
    Never invent a fact; an invented number in an exercise announces itself ("Imagine...").

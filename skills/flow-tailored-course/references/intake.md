@@ -4,7 +4,9 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 
 ## 1. Rules of the dialogue
 
-- Ask in the user's language (French or English below; translate faithfully for others).
+- Ask in the user's language, detected from their first message: the French column below for a
+  French speaker, the English column for an English speaker, a faithful translation for any other
+  language. Never ask in English because these instructions are in English.
 - **At most 4 questions per turn.** Each question offers options and marks a default.
   Use a structured question tool when the client has one; otherwise a numbered list the
   user can answer with "1b, 2a...".
