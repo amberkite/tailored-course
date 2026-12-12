@@ -17,7 +17,8 @@ Instructions for coding agents working in this repository. *Français plus bas.*
 
 - Read `CONTRIBUTING.md`. Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`...).
 - Before you finish, run every self-test from the skill folder:
-  `python3 scripts/<script>.py --autotest` (all exit 0), and `sh scripts/install.sh --autotest`.
+  `python3 scripts/<script>.py --autotest` (all exit 0), `sh scripts/install.sh --autotest` and
+  `python3 scripts/package.py --autotest` (the release zips; `--check` builds and tests them).
 - `SKILL.md` frontmatter: only `name`, `description`, `license`, `compatibility`, `metadata`,
   `allowed-tools`; `description` at most 1024 characters. Other fields go under `metadata`, as strings.
 - Human-facing docs exist twice: `X.md` (English) and `X.fr.md` (French), updated together.
