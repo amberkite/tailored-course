@@ -758,7 +758,8 @@ def build(practice_path, out_path, skin=None, template=None):
 def static_checks(html_path, spec):
     problems = []
     html = Path(html_path).read_text(encoding="utf-8")
-    for url in re.findall(r"https?://[^\s\"'<>)]+", html):
+    # the inline copies of the pinned libraries (offline mode) are checked by hash, not scanned
+    for url in re.findall(r"https?://[^\s\"'<>)]+", page_guard.strip_pinned(html)):
         if not url.startswith(CDN_PREFIX):
             problems.append("external URL: " + url)
     if not cdn_assets.offline_dir():
@@ -885,15 +886,16 @@ def browser_checks(html_path, spec):
                 if prompt() != set2:
                     problems.append("set 2 is not the same at every opening")
 
-            # fallback rendering without KaTeX
-            page2 = ctx.new_page()
-            page2.route(re.compile(r".*cdn\.jsdelivr\.net.*"), lambda r: r.abort())
-            page2.goto(url, wait_until="load")
-            text = page2.locator("#items").inner_text()
-            if "\\dfrac" in text or "\\frac" in text:
-                problems.append("fallback shows raw LaTeX when KaTeX is unavailable")
-            if "/" not in text:
-                problems.append("fallback shows no readable fractions")
+            # fallback rendering without KaTeX (online pages only: offline, KaTeX is in the page)
+            if not cdn_assets.offline_dir():
+                page2 = ctx.new_page()
+                page2.route(re.compile(r".*cdn\.jsdelivr\.net.*"), lambda r: r.abort())
+                page2.goto(url, wait_until="load")
+                text = page2.locator("#items").inner_text()
+                if "\\dfrac" in text or "\\frac" in text:
+                    problems.append("fallback shows raw LaTeX when KaTeX is unavailable")
+                if "/" not in text:
+                    problems.append("fallback shows no readable fractions")
 
             real = [e for e in errors if "jsdelivr" not in e and "Failed to load resource" not in e and "ERR_" not in e]
             if real:

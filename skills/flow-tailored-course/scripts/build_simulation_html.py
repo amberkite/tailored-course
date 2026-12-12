@@ -2574,7 +2574,8 @@ BAD_BOOLS = ["alert(1)", "A and", "A B", "constructor", "__proto__", "A && ", "(
 def static_checks(html_path, spec):
     problems = []
     html = Path(html_path).read_text(encoding="utf-8")
-    for url in re.findall(r"https?://[^\s\"'<>)]+", html):
+    # the inline copies of the pinned libraries (offline mode) are checked by hash, not scanned
+    for url in re.findall(r"https?://[^\s\"'<>)]+", page_guard.strip_pinned(html)):
         if not url.startswith(CDN_PREFIX) and url != "http://www.w3.org/2000/svg":
             problems.append("external URL: " + url)
     if not cdn_assets.offline_dir():

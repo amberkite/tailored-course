@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 - 2026-12-12
+Feature: offline by default from the release zip. `scripts/cdn_assets.py` now takes the skill's `assets/offline/` when it holds KaTeX, marked (and Paged.js): the release zips built by `scripts/package.py` of the repository ship that folder, so the PDF and the HTML pages need no network. Order: `--offline-assets`, then `FLOW_TAILORED_COURSE_ASSETS`, then `assets/offline/`, then the CDN; `FLOW_TAILORED_COURSE_ASSETS=cdn` forces the CDN. In a git checkout the folder is absent and nothing changes. The self-tests of `build_practice_html.py`, `build_simulation_html.py` and `build_layout_explorer.py` now pass in offline mode too: the inline copies of the pinned libraries are checked by hash, not scanned for addresses, and the "KaTeX blocked" fallback test runs only online.
+
 ## 0.4.1 - 2026-12-12
 Fix: header and fallbacks for any agent. `metadata.requires-python` becomes `metadata.python-packages` (items separated by `; `; `requirements.txt` stays the source of truth), so the header conforms to Agent Skills and `scripts/check_frontmatter.py` (run in CI) passes. The README gains a "Manual run" section and the Windows commands (`py`, PowerShell). Fallbacks for an agent without a question tool, subagents, web search or image input are stated in `SKILL.md` and `docs/agents.md`.
 

@@ -596,7 +596,7 @@ def autotest():
                 bad.append("two builds of the same course differ")
             if page_guard.problems(page_guard.strip_pinned(html)):
                 bad.append("the page holds a forbidden construct: " + "; ".join(page_guard.problems(html)))
-            if cdn_assets.check_page_sri(html) or "file://" in html or "data:image/svg+xml;base64," not in html:
+            if cdn_assets.check_page_sri(html) or "file://" in page_guard.strip_pinned(html) or "data:image/svg+xml;base64," not in html:
                 bad.append("CDN tag without integrity, a local address left, or the figure not embedded")
             data = json.loads(html.split('type="application/json">', 1)[1].split("</script>", 1)[0].replace("<\\/", "</"))
             if len(data["rules"]) != 4 * 54 or data["zoneMm"]["normal"] != {"3": 23.4}:

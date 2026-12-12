@@ -144,3 +144,8 @@ To work without the network, download the files once (steps and folder layout in
 environment variable `FLOW_TAILORED_COURSE_ASSETS`. The copies are checked against the same hashes
 (a different file is refused) and **embedded in the page**, so the output is one file that never
 touches the network.
+
+The release zips (built by `scripts/package.py` of the repository) ship these copies in the skill's
+`assets/offline/`, KaTeX fonts and licences included. When that folder holds them, it is the default:
+no option to pass. Order: `--offline-assets`, then `FLOW_TAILORED_COURSE_ASSETS`, then
+`assets/offline/`, then the CDN; `FLOW_TAILORED_COURSE_ASSETS=cdn` forces the CDN.
