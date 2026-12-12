@@ -127,5 +127,5 @@ if ($AgentsMd) {
 
 Write-Output 'next: install the Python dependencies of each skill (Python 3.10+):'
 foreach ($s in $Skill) { Write-Output "  py -m pip install -r `"$Root\skills\$s\requirements.txt`"" }
-if ($Skill -contains 'flow-tailored-course') { Write-Output '  py -m playwright install chromium' }
+if ($Skill -contains 'flow-tailored-course') { Write-Output '  py -m playwright install chromium   # optional: fallback PDF engine' }
 Write-Output 'then restart the agent so it discovers the skills.'

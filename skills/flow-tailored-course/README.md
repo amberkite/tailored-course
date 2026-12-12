@@ -126,6 +126,8 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
+The last line is optional: Chromium only serves the fallback engine (`--engine chromium`) and some self-tests.
+
 On Windows (PowerShell):
 
 ```powershell
@@ -138,7 +140,7 @@ The `~/.claude/skills/` folder is Claude Code's. For OpenCode, Codex, Gemini CLI
 other agent, see [Use with your agent](../../docs/agents.md), or run `sh scripts/install.sh --agent <name>`
 from the repository root.
 
-The PDF renderer uses Chrome through Playwright when available, Chromium otherwise. Rendering happens
+The PDF is laid out by Typst; the fallback engine (`--engine chromium`) uses Chrome through Playwright when available, Chromium otherwise. Rendering happens
 on your machine: the course and the learner header are read from local files and never uploaded.
 KaTeX and the Markdown parser load from the jsDelivr CDN, each with an integrity hash
 (`integrity="sha384-..."`): a script whose bytes differ is refused by the browser. To avoid the CDN,

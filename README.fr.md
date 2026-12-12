@@ -30,9 +30,10 @@ Chaque skill a son propre README en anglais et en français, avec l'installation
    dossier des skills de votre agent, par exemple `~/.claude/skills/` pour Claude Code (tous les agents : [Installer](docs/install.fr.md#3-dézipper-là-où-lagent-regarde)).
    Claude.ai : téléversez le zip de la skill tel quel. Claude Code a aussi un plugin :
    `/plugin marketplace add amberkite/tailored-course` puis `/plugin install tailored-learning@tailored-course`.
-2. **Installer les paquets Python**, dans le dossier de la skill : `python3 -m pip install -r requirements.txt`, puis
-   `python3 -m playwright install chromium` pour `flow-tailored-course`
-   (Windows : `py -m pip install -r requirements.txt`, puis `py -m playwright install chromium`).
+2. **Installer les paquets Python**, dans le dossier de la skill : `python3 -m pip install -r requirements.txt`
+   (Windows : `py -m pip install -r requirements.txt`). Chromium pour Playwright est facultatif
+   (`python3 -m playwright install chromium`) : seuls le moteur PDF de repli de `flow-tailored-course`
+   (`--engine chromium`) et quelques autotests s'en servent.
 3. **Demander à l'agent** avec vos mots, par exemple : *« Ma fille a 13 ans. Elle additionne les
    numérateurs et les dénominateurs. Elle adore les chevaux. Tu peux lui faire un cours ? »*
 

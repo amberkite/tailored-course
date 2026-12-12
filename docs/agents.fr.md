@@ -21,8 +21,9 @@ dossier par skill, un `SKILL.md` limité aux champs standard de l'en-tête, puis
 
 - **Python 3.10 ou plus** et `pip`. La CI tourne sous Python 3.11.
 - Les paquets de chaque skill : `python3 -m pip install -r skills/<skill>/requirements.txt` (Windows : `py -m pip install -r skills\<skill>\requirements.txt`). `requirements.txt` fait foi ; la ligne `python-packages` de l'en-tête d'un `SKILL.md` n'en est qu'un résumé.
-- Pour `flow-tailored-course` seulement : Chromium pour Playwright, `python3 -m playwright install chromium`
-  (les PDF sont rendus dans un navigateur sans interface, sur votre machine). Windows : `py -m playwright install chromium`.
+- Facultatif, pour `flow-tailored-course` seulement : Chromium pour Playwright, `python3 -m playwright install chromium`
+  (Windows : `py -m playwright install chromium`). Les PDF sont mis en page par Typst ; Chromium sert au moteur
+  de repli (`--engine chromium`) et à quelques autotests.
 - Un shell que l'agent peut utiliser. Sans shell, les skills mènent encore le dialogue et la
   conception, mais ne produisent aucun fichier : elles le disent et s'arrêtent.
 

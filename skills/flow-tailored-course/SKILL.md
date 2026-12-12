@@ -109,7 +109,8 @@ or `--offline-assets`); no randomness: generated numbers come from a seeded gene
 gives the same page, byte for byte, and the same page shows the same exercises at every opening. The
 builders refuse a page that breaks this (`scripts/page_guard.py`).
 
-**Where the code runs.** Everything is rendered on your machine, in Chrome driven by Playwright: the course
+**Where the code runs.** Everything is rendered on your machine: the PDF by Typst (Chrome driven by Playwright only for the
+fallback `--engine chromium`), the HTML pages in your browser. The course
 and the learner header are read from local files and are never uploaded. The pages load KaTeX and marked
 (and Paged.js for the layout explorer) from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
 an altered script is refused by the browser. One version of each library serves every script
