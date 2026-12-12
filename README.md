@@ -1,33 +1,122 @@
-# Agent skills
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Tailored course: a course built for one learner" width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/amberkite/tailored-course" alt="License: MIT"></a>
+  <a href="https://github.com/amberkite/tailored-course/actions/workflows/ci.yml"><img src="https://github.com/amberkite/tailored-course/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/amberkite/tailored-course/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Famberkite%2Ftailored-course%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=release&color=blue" alt="Latest release"></a>
+</p>
+
+# Agent skills for tailored learning
 
 Skills for AI agents (Claude Code, Claude.ai, and any agent that reads the `SKILL.md`
 format). Each skill is self-contained: its instructions, references, scripts, templates
 and a complete worked example live in its own folder.
 
-*Lire en français : [README.fr.md](README.fr.md).*
-
-## Skills
-
 | Skill | What it does |
 |---|---|
-| [`flow-tailored-course`](skills/flow-tailored-course/) | Builds a course for one learner (a struggling child, or an adult in professional training): a PDF paginated by section, an Anki deck and a mock exam; options: NotebookLM pack, HTML practice, guided simulations, video storyboards. |
-| [`build-anki-deck`](skills/build-anki-deck/) | Builds a pedagogically structured Anki deck (`.apkg`) and a review plan from a PDF, DOCX, PPTX, EPUB, photo or topic. |
+| [`flow-tailored-course`](skills/flow-tailored-course/README.md) | Builds a course for one learner (a struggling child, or an adult in professional training): a PDF paginated by section, an Anki deck and a mock exam; options: NotebookLM pack, HTML practice, guided simulations, video storyboards. |
+| [`build-anki-deck`](skills/build-anki-deck/README.md) | Builds a pedagogically structured Anki deck (`.apkg`) and a review plan from a PDF, DOCX, PPTX, EPUB, photo or topic. |
 
 Each skill has its own README in English and French, with install steps and an example.
 
+## Quick start in 3 steps
+
+1. **Install the plugin** in Claude Code:
+   ```
+   /plugin marketplace add amberkite/tailored-course
+   /plugin install tailored-learning@tailored-course
+   ```
+2. **Install the Python dependencies** of the skill:
+   `pip install -r skills/flow-tailored-course/requirements.txt`, then `playwright install chromium`.
+3. **Ask your agent** in plain words, for example: *"My daughter is 13. She adds numerators and
+   denominators when adding fractions. She loves horses. Can you make her a course?"*
+
+> [!TIP]
+> Nothing is produced before you say yes: the skill first asks a few grouped questions, then
+> shows a one-page recap.
+
+## How a course is built
+
+```mermaid
+flowchart LR
+    A["Intake<br/>who, what, why, by when"] --> B["Prerequisites<br/>tested first, catch-up pages"]
+    B --> C["Course PDF"]
+    B --> D["Anki deck"]
+    B --> E["Mock exam<br/>and answer key"]
+    C --> F{"Options"}
+    D --> F
+    E --> F
+    F --> G["NotebookLM pack"]
+    F --> H["HTML practice"]
+    F --> I["Guided simulations"]
+    F --> J["Video storyboards"]
+```
+
+## What you get
+
+| | Output | Use |
+|---|---|---|
+| 📘 | Course PDF | learn and measure oneself; each section paginated on its own, internal links, bookmarks, tagged PDF |
+| 🃏 | Anki deck (`.apkg`) | remember over time; stable identifiers, so an updated deck keeps progress |
+| 📝 | Mock exam and answer key (PDF) | rehearse exam conditions; separate answer key |
+| 🎧 | NotebookLM pack (option) | one source per section worth listening to, without any learner profile |
+| ✍️ | Practice page (option, HTML) | exercises with instant feedback, in a single offline file |
+| 🔬 | Guided simulations (option, HTML) | predict, manipulate, explain, for the notions whose parameters vary |
+| 🎬 | Video storyboards (option) | per notion, a storyboard and a playable slideshow with subtitles |
+| 📦 | `Components/` and its zip | everything needed to rebuild or fix the course |
+
+The recommended minimum is course + deck + mock exam.
+
+## See it
+
+Pages rendered from the fictional examples in
+[`skills/flow-tailored-course/examples/`](skills/flow-tailored-course/examples/).
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/assets/course-cover.png" alt="Course cover and contents, fractions example in French"><br><sub>Cover and contents</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/course-notion.png" alt="A notion page with an explanatory figure and a worked example"><br><sub>A notion and its figure</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/mock-exam-question.png" alt="A mock-exam question with a case box and answer zones"><br><sub>A mock-exam question</sub></td>
+    <td align="center" width="25%"><img src="docs/assets/course-cheat-sheet.png" alt="The guided cheat sheet with hints, fractions example in French"><br><sub>The guided cheat sheet</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Four skins and a layout explorer</b></summary>
+
+<br>
+
+The same short course in the four skins (`basic`, `clean`, `lisible`, `encre`):
+
+<img src="docs/assets/skins-showcase.png" alt="The same course pages in the four skins">
+
+The layout explorer paginates a course live in the browser at each change of profile, skin or setting:
+
+<img src="docs/assets/layout-explorer.png" alt="The layout explorer: profiles and settings on the left, the paginated course and its page count on the right">
+
+</details>
+
+<details>
+<summary><b>A guided simulation: the pendulum, with pinned runs</b></summary>
+
+<br>
+
+Pin a run, change one setting, compare: pinned runs stay drawn and the table gives the change.
+
+<img src="docs/assets/simulation-pendulum.png" alt="Pendulum simulation with two pinned runs and a table comparing them" width="560">
+
+</details>
+
 ## Install
 
-1. Copy the skill folder into your agent's skills folder, for example
-   `~/.claude/skills/flow-tailored-course/` for Claude Code.
-2. Install its Python dependencies: `pip install -r skills/<name>/requirements.txt`.
-3. Follow the "Install" section of the skill's README (some skills need a headless browser:
-   `playwright install chromium`).
+<details>
+<summary><b>As a Claude Code plugin</b></summary>
 
-On Claude.ai, zip the skill folder and upload it in Settings, Capabilities, Skills.
-
-## Install as a plugin
-
-In Claude Code:
+<br>
 
 ```
 /plugin marketplace add amberkite/tailored-course
@@ -36,6 +125,30 @@ In Claude Code:
 
 The plugin exposes both skills from this repository. Python dependencies still need
 `pip install -r skills/<name>/requirements.txt`.
+
+</details>
+
+<details>
+<summary><b>By hand, for any agent</b></summary>
+
+<br>
+
+1. Copy the skill folder into your agent's skills folder, for example
+   `~/.claude/skills/flow-tailored-course/` for Claude Code.
+2. Install its Python dependencies: `pip install -r skills/<name>/requirements.txt`.
+3. Follow the "Install" section of the skill's README (some skills need a headless browser:
+   `playwright install chromium`).
+
+</details>
+
+<details>
+<summary><b>On Claude.ai</b></summary>
+
+<br>
+
+Zip the skill folder and upload it in Settings, Capabilities, Skills.
+
+</details>
 
 ## Principles
 
@@ -47,10 +160,25 @@ The plugin exposes both skills from this repository. Python dependencies still n
   See each skill's `references/`.
 - **Copyright.** A protected source is reformulated and cited by section, never copied.
 
+> [!NOTE]
+> Every example in this repository is fictional: no real learner, school or company.
+
 ## Contributing
 
-Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md),
+[GOVERNANCE.md](GOVERNANCE.md), the [roadmap](ROADMAP.md) and the [glossary](GLOSSARY.md).
 
-## Licence
+```mermaid
+flowchart LR
+    A["Branch<br/>feat/... or fix/..."] --> B["Pull request<br/>conventional title"]
+    B --> C["CI<br/>self-tests and gitleaks"]
+    C --> D["Review and merge<br/>into main"]
+    D --> E["release-please<br/>version and changelog"]
+```
+
+Security problems go to the private report: see [SECURITY.md](SECURITY.md). Everyone follows the
+[code of conduct](CODE_OF_CONDUCT.md). Design decisions are recorded in [`docs/adr/`](docs/adr/).
+
+## License
 
 MIT: see [LICENSE](LICENSE). Each skill also carries its own `LICENSE`.

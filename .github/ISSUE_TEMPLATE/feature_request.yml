@@ -1,8 +1,12 @@
-name: Feature request / Proposer une fonctionnalité
+name: Feature / Fonctionnalité
 description: Suggest an improvement. / Proposer une amélioration.
 title: "[Feature] "
 labels: ["needs-triage", "enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or French. Check the roadmap first (ROADMAP.md). / Écrivez en anglais ou en français. Voyez d'abord la feuille de route (ROADMAP.fr.md).
   - type: textarea
     id: problem
     attributes:
@@ -23,7 +27,7 @@ body:
       multiple: true
       options:
         - Child / Enfant
-        - Parent
+        - Parent / Parent
         - Adult in training / Adulte en formation
     validations:
       required: true

@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
 # Tailored course example: strategic domain-driven design (English, adult)
 
 A complete, fictional output of `flow-tailored-course`: "Sam", 41, project manager in an invented logistics company, learns core/supporting/generic subdomains, the ubiquitous language, bounded contexts and the context map before a workshop with developers. No real person, company or place.

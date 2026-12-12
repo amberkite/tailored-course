@@ -1,3 +1,5 @@
+<p align="center"><a href="README.md">English</a> · <b>Français</b></p>
+
 # flow-tailored-course
 
 Une skill Claude qui fabrique un cours pour **un** apprenant : un enfant ou un adolescent en
@@ -6,22 +8,44 @@ seul nom du cours (elle cherche alors le programme officiel ou le référentiel)
 questions d'accueil, et produit un cours qui part de ce que cet apprenant ne sait pas encore
 et parle de ce qu'il aime.
 
-*Read in English: [README.md](README.md).*
+```mermaid
+flowchart LR
+    A["Accueil<br/>pour qui, quoi, pourquoi, pour quand"] --> B["Prérequis<br/>testés d'abord, pages de rattrapage"]
+    B --> C["Cours PDF"]
+    B --> D["Deck Anki"]
+    B --> E["Interro blanche<br/>et corrigé"]
+    C --> F{"Options"}
+    D --> F
+    E --> F
+    F --> G["Pack NotebookLM"]
+    F --> H["Entraînement HTML"]
+    F --> I["Simulations guidées"]
+    F --> J["Storyboards vidéo"]
+```
 
 ## Ce que vous obtenez
 
-| Sortie | Usage |
-|---|---|
-| `<AAMMJJ>_<Sujet>_Course.pdf` | apprendre et se mesurer ; chaque section paginée à part, liens internes, signets, PDF balisé |
-| `<AAMMJJ>_<Sujet>_Deck.apkg` | retenir dans la durée avec Anki ; identifiants stables, une mise à jour garde la progression |
-| `<AAMMJJ>_<Sujet>_MockExam.pdf` et `_MockExam_Answers.pdf` | se mettre en conditions d'examen ; le corrigé à part |
-| `notebooklm/` (option) | une source par section à écouter (notions, correctif, thésaurus par défaut), sans aucun profil de l'apprenant |
-| `<AAMMJJ>_<Sujet>_Practice.html` (option) | une page d'entraînement en un seul fichier, correction immédiate |
-| `<AAMMJJ>_<Sujet>_Explore.html` (option) | un fichier qui réunit les simulations guidées (prédire, manipuler, expliquer) des notions dont les paramètres varient |
-| `video/` (option) | par notion, un scénario (JSON, Markdown) et un diaporama HTML jouable, sous-titré |
-| `Components/` et son zip | tout ce qu'il faut pour refaire ou corriger le cours |
+| | Sortie | Usage |
+|---|---|---|
+| 📘 | `<AAMMJJ>_<Sujet>_Course.pdf` | apprendre et se mesurer ; chaque section paginée à part, liens internes, signets, PDF balisé |
+| 🃏 | `<AAMMJJ>_<Sujet>_Deck.apkg` | retenir dans la durée avec Anki ; identifiants stables, une mise à jour garde la progression |
+| 📝 | `<AAMMJJ>_<Sujet>_MockExam.pdf` et `_MockExam_Answers.pdf` | se mettre en conditions d'examen ; le corrigé à part |
+| 🎧 | `notebooklm/` (option) | une source par section à écouter (notions, correctif, thésaurus par défaut), sans aucun profil de l'apprenant |
+| ✍️ | `<AAMMJJ>_<Sujet>_Practice.html` (option) | une page d'entraînement en un seul fichier, correction immédiate |
+| 🔬 | `<AAMMJJ>_<Sujet>_Explore.html` (option) | un fichier qui réunit les simulations guidées (prédire, manipuler, expliquer) des notions dont les paramètres varient |
+| 🎬 | `video/` (option) | par notion, un scénario (JSON, Markdown) et un diaporama HTML jouable, sous-titré |
+| 📦 | `Components/` et son zip | tout ce qu'il faut pour refaire ou corriger le cours |
 
 Le minimum recommandé : cours, deck et interro blanche.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="../../docs/assets/course-cover.png" alt="Couverture et sommaire du cours, exemple des fractions"><br><sub>Couverture et sommaire</sub></td>
+    <td align="center" width="25%"><img src="../../docs/assets/course-notion.png" alt="Une page de notion avec une figure explicative et un exemple résolu, exemple en anglais"><br><sub>Une notion et sa figure</sub></td>
+    <td align="center" width="25%"><img src="../../docs/assets/mock-exam-question.png" alt="Une question d'interro blanche avec un encadré de cas et des zones de réponse, exemple en anglais"><br><sub>Une question d'interro</sub></td>
+    <td align="center" width="25%"><img src="../../docs/assets/course-cheat-sheet.png" alt="La cheat sheet guidée avec ses indices"><br><sub>La cheat sheet guidée</sub></td>
+  </tr>
+</table>
 
 Le cours a neuf sections : comment fonctionne ce cours (la science, un principe par ligne, et
 Anki avec ses options gratuites), autoévaluation d'entrée sur les quatre notes d'Anki, les
@@ -48,7 +72,11 @@ texte de 45 à 70 caractères par ligne.
 | `lisible` | enfant, lecteur en difficulté ou dyslexique : Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5, d'après le guide de style de la British Dyslexia Association |
 | `encre` | impression noir et blanc sur laser, adulte en formation : filets et pictogrammes, aucun aplat de couleur |
 
-Les quatre côte à côte : `examples/layout/Skins_showcase.pdf`. Les pages d'entraînement, Explore et
+Les quatre côte à côte : [`examples/layout/Skins_showcase.pdf`](examples/layout/Skins_showcase.pdf).
+
+<img src="../../docs/assets/skins-showcase.png" alt="Les mêmes pages de cours dans les quatre habillages">
+
+Les pages d'entraînement, Explore et
 vidéo prennent la même police et les mêmes couleurs. Toute page HTML est déterministe et autonome :
 sans IA, sans clé, sans réseau à l'exécution hormis KaTeX épinglé, et un même JSON donne toujours la
 même page.
@@ -81,9 +109,14 @@ page standard, avec le conseil de chaque réglage. Ce nombre est une estimation 
 ```bash
 python3 scripts/build_layout_explorer.py Components/course.md Explorateur_mise_en_page.html --learner "age=13"
 ```
-Exemple : `examples/layout/Layout_explorer.html`.
+Exemple : [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explorer.html).
+
+<img src="../../docs/assets/layout-explorer.png" alt="L'explorateur de mise en page : profils et réglages à gauche, le cours paginé et son nombre de pages à droite">
 
 ## Installation
+
+<details open>
+<summary><b>Installer et vérifier</b></summary>
 
 ```bash
 cp -R flow-tailored-course ~/.claude/skills/
@@ -105,6 +138,11 @@ python3 scripts/render_pdf.py --autotest
 python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
+
+</details>
+
+> [!TIP]
+> Le rendu se fait sur votre machine : rien de l'apprenant n'est envoyé.
 
 ## Exemple de demande
 
@@ -129,7 +167,27 @@ sur un programme inventé, toutes les sorties, `Components/` et son zip. Son REA
 refaire. `examples/ddd-en/` est un exemple professionnel en anglais (domain-driven design), et
 `examples/layout/` montre les quatre habillages et l'explorateur de mise en page.
 
+| Exemple | Langue | Apprenant |
+|---|---|---|
+| [`examples/fractions-fr/`](examples/fractions-fr/README.fr.md) | français | une élève fictive, 13 ans |
+| [`examples/ddd-en/`](examples/ddd-en/README.fr.md) | anglais | un adulte fictif en formation |
+| [`examples/layout/`](examples/layout/README.fr.md) | anglais | aucun : habillages et mise en page |
+
+<details>
+<summary><b>Une simulation guidée : le pendule, avec des essais figés</b></summary>
+
+<br>
+
+Construite depuis [`examples/simulation-physics-en.json`](examples/simulation-physics-en.json) avec `scripts/build_simulation_html.py`. Figer un essai, changer un seul réglage, comparer : les essais figés restent tracés et le tableau donne l'écart.
+
+<img src="../../docs/assets/simulation-pendulum.png" alt="Simulation du pendule avec deux essais figés et un tableau qui les compare" width="560">
+
+</details>
+
 ## Confidentialité
+
+> [!IMPORTANT]
+> Le zip de `Components` contient le profil de l'apprenant : à partager avec prudence.
 
 Les informations sur l'apprenant (prénom, âge, centres d'intérêt, difficultés) restent sur
 votre machine, dans `Components/`. Les exports vers des services tiers (NotebookLM, outils

@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
 # Tailored course example: adding fractions (French)
 
 A complete, **fictional** delivery of the `flow-tailored-course` skill: a course for "Léa, 13" on adding fractions

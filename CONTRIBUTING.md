@@ -1,10 +1,16 @@
-# Contributing / Contribuer
+<p align="center"><b>English</b> · <a href="CONTRIBUTING.fr.md">Français</a></p>
 
-*English first, then French.*
-
-## English
+# Contributing
 
 Thank you for helping. Project rules: [GOVERNANCE.md](GOVERNANCE.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+```mermaid
+flowchart LR
+    A["Branch<br/>feat/... or fix/..."] --> B["Pull request<br/>conventional title"]
+    B --> C["CI<br/>self-tests and gitleaks"]
+    C --> D["Review and merge<br/>into main"]
+    D --> E["release-please<br/>version and changelog"]
+```
 
 1. **Report a problem**: open an issue with the form (skill, version, what you asked the
    agent, what you got, what you expected). Attach no personal data about a learner.
@@ -20,24 +26,21 @@ Thank you for helping. Project rules: [GOVERNANCE.md](GOVERNANCE.md) and [CODE_O
    - generated HTML stays deterministic and offline: no AI, no keys, no network calls;
    - no personal data in examples: fictional learners only;
    - every learning-science claim cites its source in `references/`;
-   - documentation in English and French: update both READMEs (and ROADMAP, GOVERNANCE if concerned).
+   - documentation in English and French: update both versions of every file you touch
+     (`X.md` in English, `X.fr.md` in French).
 
-## Français
+> [!TIP]
+> A self-test takes seconds. Run it before you push: a red CI costs a round trip.
 
-Merci de votre aide. Règles du projet : [GOVERNANCE.md](GOVERNANCE.md) et [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+<details>
+<summary><b>Documentation conventions</b></summary>
 
-1. **Signaler un problème** : ouvrir un ticket avec le formulaire (skill, version, demande
-   faite à l'agent, résultat obtenu, résultat attendu). Aucune donnée personnelle sur un apprenant.
-   Les questions vont dans les Discussions. Les problèmes de sécurité vont au signalement privé, voir [SECURITY.md](SECURITY.md).
-2. **Proposer un changement** : forker le dépôt, créer une branche (`feat/nom-court`,
-   `fix/nom-court`), modifier, puis ouvrir une pull request. Un seul changement par pull request.
-3. **Commits conventionnels** : `type(portée): résumé`, avec le type `feat`, `fix`, `docs`,
-   `refactor`, `test`, `chore` ou `ci` ; ajouter `!` après le type pour une rupture
-   (`feat!: ...`). release-please les lit pour calculer les versions et le changelog.
-4. **Avant d'envoyer**, lancer l'autotest de chaque script depuis le dossier de la skill :
-   `python3 scripts/<script>.py --autotest`. Tous doivent sortir en code 0. La CI les lance aussi.
-5. **Les règles qu'un changement doit garder** :
-   - le HTML produit reste déterministe et hors ligne : ni IA, ni clé, ni appel réseau ;
-   - aucune donnée personnelle dans les exemples : des apprenants fictifs seulement ;
-   - toute affirmation de sciences de l'apprentissage cite sa source dans `references/` ;
-   - la documentation en anglais et en français : mettre à jour les deux README (et ROADMAP, GOVERNANCE si concernés).
+<br>
+
+- Every human-facing file exists twice: `X.md` in English and `X.fr.md` in French, with the same
+  content. Each starts with a language selector (`English · Français`).
+- `SKILL.md` and the `references/` folders stay in English only: they are read by the agent.
+- Images live in `docs/assets/`, are rendered from the examples in this repository, and stay
+  under 200 KB each.
+
+</details>

@@ -1,18 +1,28 @@
+<p align="center"><a href="README.md">English</a> · <b>Français</b></p>
+
 # build-anki-deck
 
-*English version: [README.md](README.md)*
-
 Une skill d'agent qui transforme un document d'étude (cours, livre, polycopié, photo de cahier) ou un sujet en deck Anki structuré : hiérarchie propre à 4 niveaux, plan de révision en PDF et prise en charge des langues étrangères.
+
+```mermaid
+flowchart LR
+    A["Fichier source<br/>ou sujet"] --> B["Cadrage<br/>3 + 2 questions"]
+    B --> C["Estimation<br/>nombre de cartes"]
+    C --> D["Échantillon<br/>5 à 10 cartes à valider"]
+    D --> E["Deck Anki<br/>.apkg"]
+    D --> F["Plan de révision<br/>PDF"]
+```
 
 ## Ce qu'elle produit
 
 À partir d'un fichier source (PDF, DOCX, PPTX, EPUB, photo) **ou** d'un sujet écrit :
 
-1. **Un fichier `.apkg` Anki** - un seul deck avec des sous-decks imbriqués (Matière, Source, Chapitre, Section).
-2. **Un PDF de plan de révision** - fiche récapitulative, puis calendrier daté ou liste séquentielle selon qu'une date d'examen est donnée.
-3. **Un TSV de plan d'étude** - technique, pour le débogage.
+1. 🃏 **Un fichier `.apkg` Anki** - un seul deck avec des sous-decks imbriqués (Matière, Source, Chapitre, Section).
+2. 📅 **Un PDF de plan de révision** - fiche récapitulative, puis calendrier daté ou liste séquentielle selon qu'une date d'examen est donnée.
+3. 🧾 **Un TSV de plan d'étude** - technique, pour le débogage.
 
-Le ZIP livré contient **APKG + PDF** uniquement (le TSV reste à part).
+> [!NOTE]
+> Le ZIP livré contient **APKG + PDF** uniquement (le TSV reste à part).
 
 ## Pour qui
 
@@ -39,6 +49,11 @@ Demandez à votre agent des flashcards, un deck Anki ou de l'aide pour mémorise
 
 ## Installer les dépendances Python
 
+<details open>
+<summary><b>Installer et vérifier</b></summary>
+
+<br>
+
 Utilisez un environnement virtuel :
 
 ```bash
@@ -57,6 +72,8 @@ for s in build_deck build_apkg extract_content image_occlusion pdf_plan review_p
 done
 ```
 
+</details>
+
 ## Lancement manuel (sans agent)
 
 ```bash
@@ -69,9 +86,43 @@ python3 scripts/build_deck.py \
 
 `cards.json` doit suivre `scripts/cards.schema.json` ; le format est détaillé dans `references/card-templates.md` (en anglais, comme toutes les références).
 
+## Arborescence
+
+<details>
+<summary><b>Les fichiers de la skill</b></summary>
+
+```
+build-anki-deck/
+├── SKILL.md                 # instructions de l'agent (point d'entrée)
+├── README.md, README.fr.md  # ce fichier, en anglais et en français
+├── CHANGELOG.md, ROADMAP.md, LICENSE, requirements.txt
+├── references/              # références pédagogiques (en anglais)
+│   ├── wozniak-rules.md
+│   ├── card-templates.md
+│   ├── subject-pedagogy.md
+│   ├── bloom-by-subject.md
+│   ├── subject-taxonomy.md
+│   ├── volume-estimation.md
+│   ├── iterative-generation.md
+│   ├── review-plan.md
+│   └── anki-desktop-settings.md
+├── scripts/
+│   ├── build_deck.py        # orchestration + main()
+│   ├── build_apkg.py        # modèles Anki et construction des notes (bibliothèque)
+│   ├── pdf_plan.py          # plan de révision en PDF
+│   ├── review_plan.py       # calcul du plan daté (module pur)
+│   ├── tag_utils.py         # aides pour les slugs et les tags (module pur)
+│   ├── extract_content.py   # PDF, DOCX, PPTX, EPUB vers du texte JSON
+│   ├── image_occlusion.py   # paires d'images masquées
+│   └── cards.schema.json    # validation du JSON d'entrée
+└── assets/card_styles.css   # styles communs des cartes
+```
+
+</details>
+
 ## Limites connues
 
-- Le texte imprimé dans le PDF du plan de révision (libellés, jours de la semaine, avertissements) est en français. Les cartes, les tags et toute la documentation sont neutres ou en anglais. La localisation de `pdf_plan.py` et `review_plan.py` figure dans `ROADMAP.md`.
+- Le texte imprimé dans le PDF du plan de révision (libellés, jours de la semaine, avertissements) est en français. Les cartes, les tags et toute la documentation sont neutres ou en anglais. La localisation de `pdf_plan.py` et `review_plan.py` figure dans [`ROADMAP.fr.md`](ROADMAP.fr.md).
 - Les noms de champs du JSON (`matiere_niveau`, `chapitre`, `trad_fr`, `phrase_fr`...) sont des identifiants historiques du format : `*_fr` désigne la langue maternelle de l'apprenant.
 - EPUB : lu avec la bibliothèque standard (EPUB 2/3, ordre du « spine ») ; un livre protégé par DRM ne se lit pas.
 - Image Occlusion : niveaux 1 (manuel) et 2 (semi-automatique) seulement.

@@ -1,19 +1,21 @@
-# ADR-0000: Short title / Titre court
+<p align="center"><b>English</b> · <a href="0000-template.fr.md">Français</a></p>
 
-- Status / Statut: proposed | accepted | superseded by ADR-XXXX
+# ADR-0000: Short title
+
+- Status: proposed | accepted | superseded by ADR-XXXX
 - Date: YYYY-MM-DD
 
-## Context and problem / Contexte et problème
+## Context and problem
 
-## Considered options / Options envisagées
+## Considered options
 
 1. Option A
 2. Option B
 
-## Decision / Décision
+## Decision
 
-Chosen option, and why. / Option retenue, et pourquoi.
+Chosen option, and why.
 
-## Consequences / Conséquences
+## Consequences
 
-Good, bad, to watch. / Bon, mauvais, à surveiller.
+Good, bad, to watch.

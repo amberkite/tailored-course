@@ -1,18 +1,28 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
 # build-anki-deck
 
-*Version française : [README.fr.md](README.fr.md)*
-
 An agent skill that turns a study document (course notes, book, handout, photo of a notebook) or a topic into a structured Anki deck, with a clean 4-level hierarchy, a PDF review plan and multilingual card support.
+
+```mermaid
+flowchart LR
+    A["Source file<br/>or topic"] --> B["Framing<br/>3 + 2 questions"]
+    B --> C["Estimate<br/>number of cards"]
+    C --> D["Sample<br/>5-10 cards to validate"]
+    D --> E["Anki deck<br/>.apkg"]
+    D --> F["Review plan<br/>PDF"]
+```
 
 ## What it produces
 
 From a source file (PDF, DOCX, PPTX, EPUB, photo) **or** a written topic:
 
-1. **An Anki `.apkg` file** - one deck with nested sub-decks (Subject, Source, Chapter, Section).
-2. **A PDF review plan** - summary sheet plus a dated calendar or a sequential list, depending on whether an exam date is given.
-3. **A TSV study plan** - technical, for debugging.
+1. 🃏 **An Anki `.apkg` file** - one deck with nested sub-decks (Subject, Source, Chapter, Section).
+2. 📅 **A PDF review plan** - summary sheet plus a dated calendar or a sequential list, depending on whether an exam date is given.
+3. 🧾 **A TSV study plan** - technical, for debugging.
 
-The delivered ZIP contains **APKG + PDF** only (the TSV stays out of it).
+> [!NOTE]
+> The delivered ZIP contains **APKG + PDF** only (the TSV stays out of it).
 
 ## Who it is for
 
@@ -39,6 +49,11 @@ Ask your agent for flashcards, an Anki deck or help memorising a chapter. The ag
 
 ## Install the Python dependencies
 
+<details open>
+<summary><b>Install and check</b></summary>
+
+<br>
+
 Use a virtual environment:
 
 ```bash
@@ -57,6 +72,8 @@ for s in build_deck build_apkg extract_content image_occlusion pdf_plan review_p
 done
 ```
 
+</details>
+
 ## Manual run (without an agent)
 
 ```bash
@@ -70,6 +87,9 @@ python3 scripts/build_deck.py \
 `cards.json` must follow `scripts/cards.schema.json`; the format is detailed in `references/card-templates.md`.
 
 ## Layout
+
+<details>
+<summary><b>Files of the skill</b></summary>
 
 ```
 build-anki-deck/
@@ -98,9 +118,11 @@ build-anki-deck/
 └── assets/card_styles.css   # shared card styles
 ```
 
+</details>
+
 ## Known limits
 
-- The text printed in the review-plan PDF (labels, weekday names, warnings) is French. Cards, tags and all documentation are language-neutral or English. Localising `pdf_plan.py` and `review_plan.py` is listed in `ROADMAP.md`.
+- The text printed in the review-plan PDF (labels, weekday names, warnings) is French. Cards, tags and all documentation are language-neutral or English. Localising `pdf_plan.py` and `review_plan.py` is listed in [`ROADMAP.md`](ROADMAP.md).
 - The JSON field names (`matiere_niveau`, `chapitre`, `trad_fr`, `phrase_fr`...) are historical identifiers of the format: `*_fr` means "the learner's native language".
 - EPUB: read with the standard library (EPUB 2/3, spine order); DRM-protected books cannot be read.
 - Image Occlusion: levels 1 (manual) and 2 (semi-automatic) only.

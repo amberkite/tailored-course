@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="ROADMAP.fr.md">Français</a></p>
+
 # Roadmap
 
 Open ideas, none committed. Contributions welcome.
