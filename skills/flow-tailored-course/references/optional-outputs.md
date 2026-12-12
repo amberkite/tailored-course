@@ -128,7 +128,8 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 
 ## Libraries: where KaTeX and marked come from, and how to work offline
 
-Rendering happens **on your machine**, in Chrome driven by Playwright: the course (and, for the PDF,
+Rendering happens **on your machine** (the PDF by Typst, or by Chrome driven by Playwright with
+`--engine chromium`; the HTML pages in your browser): the course (and, for the PDF,
 the learner header) is read from a local file and never uploaded. The only network use is the
 one-time fetch of two open-source libraries, KaTeX (formulas) and marked (Markdown), from the
 jsDelivr CDN. Every `<script>` and `<link>` that loads them carries `integrity="sha384-..."` and

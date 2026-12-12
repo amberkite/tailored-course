@@ -23,9 +23,10 @@ standard)" (the standard, computed once at loading, is the recommended skin on A
 density, normal zones), the advice of each setting, the recommended combination starred, and the
 lines to write in the course header. Keyboard: Tab between groups, arrows inside a group.
 
-The page count is an estimate: Paged.js lays the pages out in the browser window, render_pdf.py
-prints them with Chrome. The autotest measures the gap on four combinations; the PDF is the
-reference.
+The page count is an estimate: Paged.js lays the pages out in the browser window, while the PDF
+comes from Typst (render_pdf.py's default engine) or Chrome (`--engine chromium`). The estimate
+does not depend on the engine; the autotest measures its gap to both PDFs on four combinations
+(the Typst engine keeps within 10 % of Chrome: render_typst.py --parity); the PDF is the reference.
 
 Deterministic: no AI, no randomness in the page's own code, no network but the pinned CDN; the
 same course gives the same file, byte for byte (checked by page_guard.py and by the autotest).
@@ -554,7 +555,8 @@ def tolerance(real):
 
 
 def fidelity(page_path, course, combos, browser):
-    """[(combo, Paged.js pages, render_pdf.py pages)] for the given combinations."""
+    """[(combo, Paged.js pages, Chromium PDF pages, Typst PDF pages)] for the given combinations."""
+    import render_typst
     pg = browser.new_page(viewport={"width": 1400, "height": 900})
     try:
         pg.goto(pathlib.Path(page_path).resolve().as_uri())
@@ -564,9 +566,12 @@ def fidelity(page_path, course, combos, browser):
             for c in combos:
                 est = pg.evaluate("c => EXPLORER.measure(c).catch(e => 'error: ' + e.message)",
                                   dict(zip(("skin",) + AXES, c)))
+                opts = dict(zip(AXES, c[1:]))
                 with contextlib.redirect_stdout(io.StringIO()):
-                    code, info = render_pdf.render(course, pathlib.Path(d) / "f.pdf", c[0], dict(zip(AXES, c[1:])), browser)
-                out.append((c, est, info.get("pages") if code == 0 else None))
+                    code, info = render_pdf.render(course, pathlib.Path(d) / "f.pdf", c[0], opts, browser)
+                    tcode, tinfo = render_typst.render(course, pathlib.Path(d) / "t.pdf", c[0], opts)
+                out.append((c, est, info.get("pages") if code == 0 else None,
+                            tinfo.get("pages") if tcode == 0 else None))
         return out
     finally:
         pg.close()
@@ -641,11 +646,12 @@ def autotest():
                     xo = d / "showcase.html"
                     with contextlib.redirect_stdout(io.StringIO()):
                         build(example, xo, "age=13")
-                    for c, est, real in fidelity(xo, example, FIDELITY, browser):
+                    for c, est, real, typ in fidelity(xo, example, FIDELITY, browser):
                         tag = combo_key(c)
-                        print(f"  fidelity {tag}: Paged.js {est}, PDF {real}")
-                        if not isinstance(real, int) or not isinstance(est, int) or abs(est - real) > tolerance(real):
-                            bad.append(f"fidelity {tag}: estimate {est} pages, PDF {real}")
+                        print(f"  fidelity {tag}: Paged.js {est}, PDF Chromium {real}, PDF Typst {typ}")
+                        for engine, n in (("Chromium", real), ("Typst", typ)):
+                            if not isinstance(n, int) or not isinstance(est, int) or abs(est - n) > tolerance(n):
+                                bad.append(f"fidelity {tag}: estimate {est} pages, PDF {engine} {n}")
                 finally:
                     browser.close()
     if bad:

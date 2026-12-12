@@ -1,6 +1,8 @@
 name: CI
 on:
+  # One run per change: pull requests, plus pushes to main after merge.
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -11,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11"]
         include:
           - os: ubuntu-latest
@@ -19,7 +21,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -32,6 +34,8 @@ jobs:
           else
             python -m playwright install chromium
           fi
+      - name: Typst engine installed (wheel of the typst package, no binary apart)
+        run: python -c "import typst, json; print('Typst', json.loads(typst.query(b'#metadata(str(sys.version)) <v>', '<v>', field='value', one=True)))"
       - name: Check SKILL.md headers
         run: |
           python scripts/check_frontmatter.py --autotest
@@ -51,6 +55,21 @@ jobs:
         # Windows has its own installer, tested in the install-ps1 job; Git Bash cannot make real symlinks.
         if: runner.os != 'Windows'
         run: sh scripts/install.sh --autotest
+  # macOS runs the same steps but never blocks a merge: GitHub's macOS runners
+  # sometimes wait in the queue until the job is cancelled, and the maintainer
+  # runs every self-test on macOS locally.
+  tests-macos:
+    name: tests (macos-15, Python 3.11, informative)
+    runs-on: macos-15
+    continue-on-error: true
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python: ["3.11"]
+    defaults:
+      run:
+        shell: bash
+    steps: *test-steps
   install-ps1:
     name: install.ps1 dry run (windows-latest)
     runs-on: windows-latest

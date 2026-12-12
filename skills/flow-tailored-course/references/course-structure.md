@@ -56,6 +56,10 @@ instructions in one sentence, never one zone shared by several sub-questions.
 Aliases accepted from the first prototype: `<!-- note -->` = `<!-- rating -->`,
 `<!-- saut -->` = `<!-- pagebreak -->`, box type `parent` = `companion`.
 
+A word between angle brackets in running text (`<tag>`, `<x>`) is read as inline HTML (CommonMark) and
+disappears from the PDF: write it in backticks (`` `<tag>` ``) or escape it (`\<tag>`). Other HTML comments
+are dropped too; a `<!--raw-typst ...-->` comment never runs (Typst code from a course is refused).
+
 ## 3. Box types
 
 Each type has a written label, an icon and a colour in the renderer (never colour alone).

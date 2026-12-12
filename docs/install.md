@@ -43,7 +43,9 @@ Get-FileHash .\flow-tailored-course-<version>.zip -Algorithm SHA256   # Windows:
 ## 2. Prerequisites
 
 Python 3.10 or later. The Python packages of each skill are in its `requirements.txt`;
-`flow-tailored-course` also needs Chromium for Playwright (the PDFs are rendered on your machine).
+`flow-tailored-course` lays its PDFs out with Typst (the `typst` package of `requirements.txt`, no
+browser; rendered on your machine). Chromium for Playwright is optional: the fallback engine
+(`--engine chromium`) and some self-tests use it.
 Run these commands **in the skill folder** once it is in place (section 3).
 
 **macOS** (Terminal):
@@ -51,7 +53,7 @@ Run these commands **in the skill folder** once it is in place (section 3).
 ```bash
 python3 --version                                  # 3.10 or later
 python3 -m pip install -r requirements.txt
-python3 -m playwright install chromium             # flow-tailored-course only
+python3 -m playwright install chromium             # optional, flow-tailored-course only
 ```
 
 **Windows** (PowerShell; Python from python.org or the Microsoft Store gives the `py` launcher):
@@ -59,7 +61,7 @@ python3 -m playwright install chromium             # flow-tailored-course only
 ```powershell
 py --version                                       # 3.10 or later
 py -m pip install -r requirements.txt
-py -m playwright install chromium                  # flow-tailored-course only
+py -m playwright install chromium                  # optional, flow-tailored-course only
 ```
 
 **Linux** (Debian, Ubuntu and others): `unzip` may be missing, and on Debian and Ubuntu Python needs
@@ -69,7 +71,7 @@ py -m playwright install chromium                  # flow-tailored-course only
 sudo apt install unzip python3-venv python3-pip                     # Debian, Ubuntu
 python3 -m venv ~/.venvs/skills && . ~/.venvs/skills/bin/activate   # avoids "externally-managed-environment"
 python3 -m pip install -r requirements.txt
-python3 -m playwright install --with-deps chromium  # flow-tailored-course only; --with-deps adds the system libraries
+python3 -m playwright install --with-deps chromium  # optional, flow-tailored-course only; --with-deps adds the system libraries
 ```
 
 With a virtual environment, start your agent from a shell where it is active, so the agent's
@@ -132,14 +134,14 @@ macOS and Linux:
 
 ```bash
 cd ~/.claude/skills/build-anki-deck && python3 scripts/build_deck.py --autotest
-cd ~/.claude/skills/flow-tailored-course && python3 scripts/render_pdf.py --autotest
+cd ~/.claude/skills/flow-tailored-course && python3 scripts/render_typst.py --autotest
 ```
 
 Windows (PowerShell):
 
 ```powershell
 cd "$HOME\.claude\skills\build-anki-deck"; py scripts\build_deck.py --autotest
-cd "$HOME\.claude\skills\flow-tailored-course"; py scripts\render_pdf.py --autotest
+cd "$HOME\.claude\skills\flow-tailored-course"; py scripts\render_typst.py --autotest
 ```
 
 Then ask your agent, in a new session:
@@ -152,7 +154,9 @@ Then ask your agent, in a new session:
 
 | Symptom | Cause and fix |
 |---|---|
-| `Executable doesn't exist` or `playwright install` in an error | Chromium is missing: `python3 -m playwright install chromium` (Windows `py -m playwright install chromium`; Linux add `--with-deps`). |
+| `Executable doesn't exist` or `playwright install` in an error | Chromium is missing: `python3 -m playwright install chromium` (Windows `py -m playwright install chromium`; Linux add `--with-deps`). The default engine, Typst, needs no browser: this error only comes with `--engine chromium` or a self-test that compares with Chromium. |
+| `the Python package typst is missing` | `python3 -m pip install -r requirements.txt` (Windows `py -m pip ...`); meanwhile `--engine chromium` renders the PDF. |
+| `LaTeX macro(s) unknown to mitex` | The Typst engine does not know that LaTeX command: rewrite the formula with a common one, or render with `--engine chromium`. |
 | `No module named ...` | The packages went to another Python: install with the same interpreter the agent uses (`python3 -m pip ...`, Windows `py -m pip ...`), or activate the virtual environment before starting the agent. |
 | `externally-managed-environment` (Linux, Homebrew Python) | Use a virtual environment (section 2). |
 | Formulas in a fallback font, or the note `no fonts/KaTeX_*.woff2` | The KaTeX fonts are in `assets/offline/fonts/` of the zip: check that folder is there. From a git clone, the pages load KaTeX from the CDN and need the network. |

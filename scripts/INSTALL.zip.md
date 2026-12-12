@@ -28,14 +28,14 @@ macOS and Linux, from the skill folder:
 
 ```bash
 python3 -m pip install -r requirements.txt
-python3 -m playwright install chromium     # flow-tailored-course only
+python3 -m playwright install chromium     # optional, flow-tailored-course only (fallback engine)
 ```
 
 Windows (PowerShell), from the skill folder:
 
 ```powershell
 py -m pip install -r requirements.txt
-py -m playwright install chromium          # flow-tailored-course only
+py -m playwright install chromium          # optional, flow-tailored-course only (fallback engine)
 ```
 
 ## 3. Check
@@ -78,14 +78,14 @@ macOS et Linux, depuis le dossier de la skill :
 
 ```bash
 python3 -m pip install -r requirements.txt
-python3 -m playwright install chromium     # flow-tailored-course seulement
+python3 -m playwright install chromium     # facultatif, flow-tailored-course seulement (moteur de repli)
 ```
 
 Windows (PowerShell), depuis le dossier de la skill :
 
 ```powershell
 py -m pip install -r requirements.txt
-py -m playwright install chromium          # flow-tailored-course seulement
+py -m playwright install chromium          # facultatif, flow-tailored-course seulement (moteur de repli)
 ```
 
 ## 3. Vérifier

@@ -30,9 +30,10 @@ Each skill has its own README in English and French, with install steps and an e
    agent's skills folder, for example `~/.claude/skills/` for Claude Code (every agent: [Install](docs/install.md#3-unzip-where-your-agent-looks)).
    Claude.ai: upload the skill's zip as it is. Claude Code also has a plugin:
    `/plugin marketplace add amberkite/tailored-course` then `/plugin install tailored-learning@tailored-course`.
-2. **Install the Python packages**, in the skill folder: `python3 -m pip install -r requirements.txt`, then
-   `python3 -m playwright install chromium` for `flow-tailored-course`
-   (Windows: `py -m pip install -r requirements.txt`, then `py -m playwright install chromium`).
+2. **Install the Python packages**, in the skill folder: `python3 -m pip install -r requirements.txt`
+   (Windows: `py -m pip install -r requirements.txt`). Chromium for Playwright is optional
+   (`python3 -m playwright install chromium`): only the fallback PDF engine of `flow-tailored-course`
+   (`--engine chromium`) and some self-tests use it.
 3. **Ask your agent** in plain words, for example: *"My daughter is 13. She adds numerators and
    denominators when adding fractions. She loves horses. Can you make her a course?"*
 

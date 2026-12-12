@@ -70,7 +70,7 @@ TYPE_ALIAS = {"parent": "companion"}
 
 
 def read_course(path):
-    text = Path(path).read_text(encoding="utf-8")
+    text = Path(path).read_text(encoding="utf-8-sig")
     lines = text.splitlines()
     meta = {}
     body = lines

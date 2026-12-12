@@ -215,7 +215,7 @@ main() {
         printf '  python3 -m pip install -r "%s/skills/%s/requirements.txt"\n' "$ROOT" "$s"
     done
     case " $SKILLS " in
-        *" flow-tailored-course "*) printf '  python3 -m playwright install chromium\n' ;;
+        *" flow-tailored-course "*) printf '  python3 -m playwright install chromium   # optional: fallback PDF engine\n' ;;
     esac
     printf 'then restart the agent so it discovers the skills.\n'
 }

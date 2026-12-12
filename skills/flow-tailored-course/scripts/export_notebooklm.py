@@ -197,7 +197,7 @@ def leftover_names(texts):
 
 
 def export(course, out_dir, wanted=None, redact=()):
-    header, sections = parse_course(Path(course).read_text(encoding="utf-8"))
+    header, sections = parse_course(Path(course).read_text(encoding="utf-8-sig"))
     lang = header.get("lang", "en").lower()
     lang = lang if lang in LABELS else "en"
     learner = LABELS[lang]["learner"]

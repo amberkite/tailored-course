@@ -18,12 +18,13 @@ description: >-
 license: MIT (see LICENSE in this folder)
 compatibility: >-
   Any agent that can read files and run shell commands. Needs Python 3.10+ with
-  requirements.txt and Playwright Chromium (playwright install chromium) for the PDFs.
+  requirements.txt; the PDFs are laid out by Typst (the `typst` package, no browser).
+  Playwright Chromium (playwright install chromium) is the fallback engine (--engine chromium).
   Network: web search for the official programme when no document is given, and the
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.5.0'
+  version: '0.7.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -31,7 +32,7 @@ metadata:
   depends-on: ''
   io-consumes: 'document-source'
   io-produces: 'pdf-imprimable, deck-anki, html-autonome'
-  python-packages: 'playwright; PyMuPDF; genanki; sympy'
+  python-packages: 'playwright; PyMuPDF; typst; genanki; sympy'
 ---
 
 # flow-tailored-course - a course built for one learner
@@ -108,7 +109,8 @@ or `--offline-assets`); no randomness: generated numbers come from a seeded gene
 gives the same page, byte for byte, and the same page shows the same exercises at every opening. The
 builders refuse a page that breaks this (`scripts/page_guard.py`).
 
-**Where the code runs.** Everything is rendered on your machine, in Chrome driven by Playwright: the course
+**Where the code runs.** Everything is rendered on your machine: the PDF by Typst (Chrome driven by Playwright only for the
+fallback `--engine chromium`), the HTML pages in your browser. The course
 and the learner header are read from local files and are never uploaded. The pages load KaTeX and marked
 (and Paged.js for the layout explorer) from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
 an altered script is refused by the browser. One version of each library serves every script
@@ -289,6 +291,14 @@ python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Su
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
 python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
 ```
+**Engine.** `render_pdf.py` lays the PDF out with Typst by default (`scripts/render_typst.py`, same
+options): every skin, no browser, under a second for a long course, the same PDF on every system,
+offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged, every formula with its LaTeX
+as alt text, every figure with its caption). Chromium is the fallback: when Typst stops (exit 1 or 2),
+read the message, then rerun the same command with `--engine chromium`. Typst stops on a LaTeX macro
+it does not know (the message names it): rewrite the formula with a common command, or use Chromium.
+In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
+artifact): the bookmarks and the contents on the cover lead to each section.
 **Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
 offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
 live in the browser with Paged.js at each change of profile, skin or setting: every page as a thumbnail,

@@ -9,8 +9,14 @@ It imports nothing from any other skill or project.
 Usage:
     python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
         [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact]
-        [--writing small|normal|large] [--offline-assets <folder>]
+        [--writing small|normal|large] [--offline-assets <folder>] [--engine chromium|typst]
     python3 render_pdf.py --autotest
+
+--engine picks the layout engine: typst (default since 0.7.0; render_typst.py, Typst through the
+`typst` Python package, no browser, a PDF/UA-1 file) or chromium (the fallback: this script,
+Playwright and PyMuPDF). Every skin has a Typst template; `render_typst.py --parity` compares the
+two engines skin by skin. `--autotest` without `--engine` tests this script (Chromium);
+`--engine typst --autotest` tests render_typst.py.
 
 --skin <name> picks the look: basic (default), clean, lisible, encre (one file per skin in
 ../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
@@ -93,7 +99,7 @@ def load_labels(lang):
 
 
 def read_course(md_path):
-    text = pathlib.Path(md_path).read_text(encoding="utf-8")
+    text = pathlib.Path(md_path).read_text(encoding="utf-8-sig")
     head, _, body = text.partition("\n---\n")
     meta = {k.strip(): v.strip() for k, v in (l.split(":", 1) for l in head.splitlines() if ":" in l)}
     sections = []
@@ -273,10 +279,20 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
 
 def print_page(browser, html_path, raw):
     """Print the HTML page to raw (PDF); return an error message, or '' when all is well."""
-    pg = browser.new_page()
+    for attempt in (1, 2):
+        pg = browser.new_page()
+        logs = []
+        pg.on("console", lambda m: logs.append(f"{m.type}: {m.text}"))
+        pg.on("pageerror", lambda e: logs.append(f"pageerror: {e}"))
+        try:
+            pg.goto(html_path.as_uri(), wait_until="networkidle")
+            pg.wait_for_function("window.ready === true", timeout=60000)
+            break
+        except Exception as e:  # a shared CI runner (Windows, 2026-12-12) once never finished the layout
+            pg.close()
+            if attempt == 2:
+                return f"FAILED: the page never finished its layout ({type(e).__name__}); console: {logs[-5:]}"
     try:
-        pg.goto(html_path.as_uri(), wait_until="networkidle")
-        pg.wait_for_function("window.ready === true", timeout=30000)
         err, broken, images = pg.evaluate("window.err"), pg.evaluate("window.broken"), pg.evaluate("window.images")
         if err or broken or images:
             return f"FAILED: {err} formula(s) in error; internal links without target: {broken}; missing images: {images}"
@@ -364,7 +380,11 @@ def line_measure(pdf_path):
             if not line["spans"]:
                 continue
             text = "".join(s["text"] for s in line["spans"])
-            size = round(max(s["size"] for s in line["spans"]), 1)
+            # the size of the line is that of most of its characters (a formula is set a touch larger)
+            weight = collections.Counter()
+            for s in line["spans"]:
+                weight[round(s["size"], 1)] += len(s["text"])
+            size = weight.most_common(1)[0][0]
             sizes[size] += len(text)
             lines.append((size, len(text), line["bbox"][2] - line["bbox"][0]))
     if not sizes:
@@ -753,6 +773,14 @@ def autotest():
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
         bad += layout_checks(d, src)
+    for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
+        if pop_engine_arg(argv)[0] != want:
+            bad.append(f"--engine: {argv} did not give {want}")
+    try:
+        pop_engine_arg(["--engine", "latex"])
+        bad.append("--engine accepted an unknown engine")
+    except ValueError:
+        pass
     page = page_html({"title": "t"}, [("s", "", "x")], pathlib.Path("."), load_labels("en"))
     if not cdn_assets.offline_dir():
         bad += cdn_assets.check_page_sri(page)
@@ -765,11 +793,46 @@ def autotest():
     return 0
 
 
+ENGINES = ("chromium", "typst")
+DEFAULT_ENGINE = "typst"
+
+
+def pop_engine_arg(argv):
+    """Remove `--engine <name>` (or `--engine=<name>`); return (engine, rest). ValueError if invalid."""
+    engine, rest, i = DEFAULT_ENGINE, [], 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--engine" or a.startswith("--engine="):
+            if "=" in a:
+                engine, i = a.split("=", 1)[1], i + 1
+            elif i + 1 < len(argv):
+                engine, i = argv[i + 1], i + 2
+            else:
+                raise ValueError("--engine needs a value")
+            engine = engine.strip().lower()
+            if engine not in ENGINES:
+                raise ValueError(f"unknown engine '{engine}'; admitted engines: {', '.join(ENGINES)}")
+            continue
+        rest.append(a)
+        i += 1
+    return engine, rest
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
-        args = cdn_assets.pop_offline_arg(sys.argv[1:])
+        engine, argv = pop_engine_arg(sys.argv[1:])
+    except ValueError as e:
+        print(f"error: {e}")
+        return 2
+    explicit = any(a == "--engine" or a.startswith("--engine=") for a in sys.argv[1:])
+    if engine == "typst" and not (argv == ["--autotest"] and not explicit):
+        import render_typst
+        sys.argv = [sys.argv[0]] + argv
+        return render_typst.main()
+    try:
+        args = cdn_assets.pop_offline_arg(argv)
         skin, args = skins.pop_skin_arg(args)
         if skin:
             skins.resolve(skin)
