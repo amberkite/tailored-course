@@ -282,7 +282,7 @@ def print_page(browser, html_path, raw):
     pg = browser.new_page()
     try:
         pg.goto(html_path.as_uri(), wait_until="networkidle")
-        pg.wait_for_function("window.ready === true", timeout=30000)
+        pg.wait_for_function("window.ready === true", timeout=90000)  # slow shared CI runners (Windows, 2026-12-12)
         err, broken, images = pg.evaluate("window.err"), pg.evaluate("window.broken"), pg.evaluate("window.images")
         if err or broken or images:
             return f"FAILED: {err} formula(s) in error; internal links without target: {broken}; missing images: {images}"
