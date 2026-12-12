@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0 - 2026-12-12
+**Typst is the default PDF engine** (phase 2 of the migration from Chromium). `render_pdf.py` lays every PDF out with Typst; `--engine chromium` is the fallback. `--autotest` without `--engine` still tests the Chromium renderer; `--engine typst --autotest` (or `render_typst.py --autotest`) the Typst one.
+- Every skin has its Typst template. `skins/_common.typ` holds the functions (cover, contents, sections, boxes, zones, ratings, figures, cheat sheet, footer); `basic.typ`, `clean.typ`, `encre.typ` and `lisible.typ` declare only their theme: fonts, colours, sizes, box frame, table rules. No function is copied from one template to another.
+- PDF/UA-1: Typst writes and checks the standard (`pdf_standards: ua-1`). The footer no longer carries the link back to the contents (PDF/UA-1 forbids a link in a page artifact); the bookmarks and the contents on the cover lead to each section. A Markdown heading keeps the look of its level, while its tag level never skips one.
+- Fonts: TeX Gyre Heros (GUST Font License, the free clone of Helvetica) for `basic`, `clean` and `encre`; Atkinson Hyperlegible for `lisible`; Noto Emoji (monochrome, SIL OFL) for the symbols of the box titles, which the 0.6.0 PDF left out. Files unchanged, licences, sources and sha256 in `assets/fonts/SOURCES.txt`. The symbols of `encre` come from fonts already in the PDF (Noto Emoji, and New Computer Modern Math and DejaVu Sans Mono, embedded in Typst); ⓘ, in no free font at hand, is drawn. No glyph falls back to Libertinus Serif any more: the autotest refuses any font outside the shipped set.
+- Spacing as in the browser: each line is a CSS line box (line height around the baseline), and each skin keeps the spacing of its stylesheet (paragraphs, lists, boxes, headings) and the size of its formulas.
+- A LaTeX macro or environment that mitex does not know stops with exit code 1 and names it (mitex would have printed it as plain text); the list is read from mitex's own spec, shipped in `assets/typst-packages/`.
+- A zone marker at the end of a line of text (`... de botte. <!-- zone: 2 -->`) is drawn, as in Chromium (0.6.0 dropped it).
+- `render_typst.py --parity` renders the skins course and the public examples in every skin with both engines and checks pages within 10 %, 45 to 70 characters per line, footers, internal links, bookmarks and PDF/UA-1 (measured 2026-12-12: same page count in 11 of 12 course renders, `clean` DDD 40 pages against 38; Typst 0.1 to 0.4 s per course against 1 to 4 s, files 2 to 7 times smaller). The mock exams are reported, not gated.
+- `render_pdf.line_measure` sizes a line by most of its characters (a formula set a touch larger no longer moves the line to another size).
+- The layout explorer's estimate does not depend on the engine; its autotest now compares it with both PDFs.
+- Examples: the course and mock exam PDFs and `examples/layout/Skins_showcase*.pdf` are rendered with Typst.
+- Not reproduced: a table of the running text takes its natural width (cmarker gives no column widths, and rebuilding the table breaks the PDF/UA structure); `encre` cannot grey the figures (Typst has no image filter); `clean` uses Helvetica's free clone, as SF Pro cannot be shipped, without its negative letter spacing.
+
 ## 0.6.0 - 2026-12-12
 Feature: a second PDF engine, Typst (phase 1 of the migration from Chromium). `scripts/render_typst.py` takes the same source, options and exit codes as `render_pdf.py`, which gains `--engine chromium|typst` (default `chromium` until parity is proved on every skin; Chromium then stays the fallback).
 - Engine: the `typst` Python package 0.14.9 (bindings of the Typst compiler 0.14.2, the version of typst.ts 0.7.0 that a later claude.ai artifact will use), pinned in `requirements.txt`; one wheel per system (Linux, macOS, Windows), no browser and no separate binary.

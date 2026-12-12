@@ -18,13 +18,13 @@ description: >-
 license: MIT (see LICENSE in this folder)
 compatibility: >-
   Any agent that can read files and run shell commands. Needs Python 3.10+ with
-  requirements.txt and Playwright Chromium (playwright install chromium) for the PDFs;
-  the Typst engine (--engine typst, skin basic) needs no browser.
+  requirements.txt; the PDFs are laid out by Typst (the `typst` package, no browser).
+  Playwright Chromium (playwright install chromium) is the fallback engine (--engine chromium).
   Network: web search for the official programme when no document is given, and the
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.6.0'
+  version: '0.7.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -290,12 +290,14 @@ python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Su
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
 python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
 ```
-**Engine.** `render_pdf.py` lays the PDF out with Chromium by default. `--engine typst` (or
-`scripts/render_typst.py`, same options) uses Typst instead: no browser, a few seconds for a long
-course, the same PDF on every system, offline (packages and fonts ship in `assets/`). It renders the
-`basic` skin only for now: with `clean`, `encre` or `lisible` it stops with exit code 2 and names
-Chromium. Choice: Typst when the skin is `basic` and Chromium is missing or slow; Chromium otherwise,
-and as the fallback whenever Typst fails (exit 1 or 2): rerun the same command with `--engine chromium`.
+**Engine.** `render_pdf.py` lays the PDF out with Typst by default (`scripts/render_typst.py`, same
+options): every skin, no browser, under a second for a long course, the same PDF on every system,
+offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged, every formula with its LaTeX
+as alt text, every figure with its caption). Chromium is the fallback: when Typst stops (exit 1 or 2),
+read the message, then rerun the same command with `--engine chromium`. Typst stops on a LaTeX macro
+it does not know (the message names it): rewrite the formula with a common command, or use Chromium.
+In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
+artifact): the bookmarks and the contents on the cover lead to each section.
 **Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
 offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
 live in the browser with Paged.js at each change of profile, skin or setting: every page as a thumbnail,

@@ -43,7 +43,9 @@ Get-FileHash .\flow-tailored-course-<version>.zip -Algorithm SHA256   # Windows 
 ## 2. Prérequis
 
 Python 3.10 ou plus. Les paquets Python de chaque skill sont dans son `requirements.txt` ;
-`flow-tailored-course` demande aussi Chromium pour Playwright (les PDF sont rendus sur votre machine).
+`flow-tailored-course` met ses PDF en page avec Typst (le paquet `typst` de `requirements.txt`, sans
+navigateur ; rendu sur votre machine). Chromium pour Playwright est facultatif : le moteur de repli
+(`--engine chromium`) et quelques autotests s'en servent.
 Lancez ces commandes **dans le dossier de la skill** une fois celui-ci en place (section 3).
 
 **macOS** (Terminal) :
@@ -51,7 +53,7 @@ Lancez ces commandes **dans le dossier de la skill** une fois celui-ci en place 
 ```bash
 python3 --version                                  # 3.10 ou plus
 python3 -m pip install -r requirements.txt
-python3 -m playwright install chromium             # flow-tailored-course seulement
+python3 -m playwright install chromium             # facultatif, flow-tailored-course seulement
 ```
 
 **Windows** (PowerShell ; Python de python.org ou du Microsoft Store fournit le lanceur `py`) :
@@ -59,7 +61,7 @@ python3 -m playwright install chromium             # flow-tailored-course seulem
 ```powershell
 py --version                                       # 3.10 ou plus
 py -m pip install -r requirements.txt
-py -m playwright install chromium                  # flow-tailored-course seulement
+py -m playwright install chromium                  # facultatif, flow-tailored-course seulement
 ```
 
 **Linux** (Debian, Ubuntu et autres) : `unzip` peut manquer, et sur Debian et Ubuntu Python demande
@@ -69,7 +71,7 @@ py -m playwright install chromium                  # flow-tailored-course seulem
 sudo apt install unzip python3-venv python3-pip                     # Debian, Ubuntu
 python3 -m venv ~/.venvs/skills && . ~/.venvs/skills/bin/activate   # évite « externally-managed-environment »
 python3 -m pip install -r requirements.txt
-python3 -m playwright install --with-deps chromium  # flow-tailored-course seulement ; --with-deps ajoute les bibliothèques système
+python3 -m playwright install --with-deps chromium  # facultatif, flow-tailored-course seulement ; --with-deps ajoute les bibliothèques système
 ```
 
 Avec un environnement virtuel, lancez l'agent depuis un shell où il est actif, pour que le `python3`
@@ -133,14 +135,14 @@ macOS et Linux :
 
 ```bash
 cd ~/.claude/skills/build-anki-deck && python3 scripts/build_deck.py --autotest
-cd ~/.claude/skills/flow-tailored-course && python3 scripts/render_pdf.py --autotest
+cd ~/.claude/skills/flow-tailored-course && python3 scripts/render_typst.py --autotest
 ```
 
 Windows (PowerShell) :
 
 ```powershell
 cd "$HOME\.claude\skills\build-anki-deck"; py scripts\build_deck.py --autotest
-cd "$HOME\.claude\skills\flow-tailored-course"; py scripts\render_pdf.py --autotest
+cd "$HOME\.claude\skills\flow-tailored-course"; py scripts\render_typst.py --autotest
 ```
 
 Puis demandez à l'agent, dans une nouvelle session :
@@ -153,7 +155,9 @@ Puis demandez à l'agent, dans une nouvelle session :
 
 | Symptôme | Cause et remède |
 |---|---|
-| `Executable doesn't exist` ou `playwright install` dans une erreur | Chromium manque : `python3 -m playwright install chromium` (Windows `py -m playwright install chromium` ; Linux ajouter `--with-deps`). Sans navigateur, le moteur Typst rend l'habillage `basic` : ajouter `--engine typst --skin basic` à `render_pdf.py`. |
+| `Executable doesn't exist` ou `playwright install` dans une erreur | Chromium manque : `python3 -m playwright install chromium` (Windows `py -m playwright install chromium` ; Linux ajouter `--with-deps`). Le moteur par défaut, Typst, se passe de navigateur : cette erreur ne vient qu'avec `--engine chromium` ou un autotest qui compare avec Chromium. |
+| `the Python package typst is missing` | `python3 -m pip install -r requirements.txt` (Windows `py -m pip ...`) ; en attendant, `--engine chromium` rend le PDF. |
+| `LaTeX macro(s) unknown to mitex` | Le moteur Typst ne connaît pas cette commande LaTeX : réécrivez la formule avec une commande courante, ou rendez avec `--engine chromium`. |
 | `No module named ...` | Les paquets sont allés dans un autre Python : installez avec l'interpréteur qu'utilise l'agent (`python3 -m pip ...`, Windows `py -m pip ...`), ou activez l'environnement virtuel avant de lancer l'agent. |
 | `externally-managed-environment` (Linux, Python de Homebrew) | Utilisez un environnement virtuel (section 2). |
 | Formules dans une police de repli, ou la note `no fonts/KaTeX_*.woff2` | Les polices KaTeX sont dans `assets/offline/fonts/` du zip : vérifiez que ce dossier est là. Depuis un clone git, les pages chargent KaTeX depuis le CDN et demandent le réseau. |

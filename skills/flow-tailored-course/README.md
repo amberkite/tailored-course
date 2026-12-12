@@ -147,16 +147,18 @@ to the scripts, or set `FLOW_TAILORED_COURSE_ASSETS`; they are then checked agai
 and embedded in the output. The release zip already ships them in `assets/offline/`, used by default:
 see [Install](../../docs/install.md).
 
-**Typst engine (since 0.6.0).** `--engine typst` (or `scripts/render_typst.py`, same options) lays the
-PDF out with Typst instead of Chromium: no browser, no network (Markdown and LaTeX packages and the
-fonts ship in `assets/`), the same PDF on every system. It renders the `basic` skin only for now;
-Chromium stays the default and the fallback. The `typst` Python package installs with
-`requirements.txt`.
+**Typst engine (default since 0.7.0).** `render_pdf.py` lays the PDF out with Typst
+(`scripts/render_typst.py`, same options): every skin, no browser, no network (Markdown and LaTeX
+packages and the fonts ship in `assets/`), the same PDF on every system, and a PDF/UA-1 file for
+screen readers. The `typst` Python package installs with `requirements.txt`. Chromium stays as the
+fallback: `--engine chromium` (it needs `playwright install chromium`). `render_typst.py --parity`
+compares both engines skin by skin (pages within 10 %, 45 to 70 characters per line).
 
 Check the install:
 ```bash
 python3 scripts/render_pdf.py --autotest
 python3 scripts/render_typst.py --autotest
+python3 scripts/render_typst.py --parity     # Typst against Chromium, needs Playwright
 python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
@@ -177,8 +179,8 @@ python3 scripts/render_pdf.py Components/course.md Course.pdf
 python3 scripts/render_pdf.py Components/mock-exam.md MockExam.pdf
 python3 scripts/render_pdf.py Components/mock-exam-answers.md MockExam_Answers.pdf
 python3 scripts/build_deck.py Components/cards.json Deck.apkg
-# without a browser, skin basic: the Typst engine
-python3 scripts/render_pdf.py Components/course.md Course.pdf --engine typst --skin basic
+# the fallback engine, Chromium (Playwright)
+python3 scripts/render_pdf.py Components/course.md Course.pdf --engine chromium
 # options, if you wrote the matching file
 python3 scripts/build_practice_html.py Components/practice.json Practice.html
 python3 scripts/build_simulation_html.py Components/simulation.json Explore.html

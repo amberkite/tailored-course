@@ -149,16 +149,19 @@ téléchargez les deux bibliothèques une fois (étapes dans `scripts/cdn_assets
 alors vérifiées contre les mêmes empreintes et intégrées à la sortie. Le zip de la release les livre déjà
 dans `assets/offline/`, pris par défaut : voir [Installer](../../docs/install.fr.md).
 
-**Moteur Typst (depuis 0.6.0).** `--engine typst` (ou `scripts/render_typst.py`, mêmes options) met le
-PDF en page avec Typst au lieu de Chromium : sans navigateur, sans réseau (les paquets Markdown et LaTeX
-et les polices sont livrés dans `assets/`), le même PDF sur chaque système. Il ne rend que l'habillage
-`basic` pour l'instant ; Chromium reste le moteur par défaut et le repli. Le paquet Python `typst`
-s'installe avec `requirements.txt`.
+**Moteur Typst (par défaut depuis 0.7.0).** `render_pdf.py` met le PDF en page avec Typst
+(`scripts/render_typst.py`, mêmes options) : tous les habillages, sans navigateur, sans réseau (les
+paquets Markdown et LaTeX et les polices sont livrés dans `assets/`), le même PDF sur chaque système,
+et un fichier PDF/UA-1 pour les lecteurs d'écran. Le paquet Python `typst` s'installe avec
+`requirements.txt`. Chromium reste le repli : `--engine chromium` (il demande `playwright install
+chromium`). `render_typst.py --parity` compare les deux moteurs habillage par habillage (pages à 10 %
+près, 45 à 70 caractères par ligne).
 
 Vérifier l'installation :
 ```bash
 python3 scripts/render_pdf.py --autotest
 python3 scripts/render_typst.py --autotest
+python3 scripts/render_typst.py --parity     # Typst contre Chromium, demande Playwright
 python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
@@ -179,8 +182,8 @@ python3 scripts/render_pdf.py Components/course.md Cours.pdf
 python3 scripts/render_pdf.py Components/mock-exam.md Interro.pdf
 python3 scripts/render_pdf.py Components/mock-exam-answers.md Interro_Corrige.pdf
 python3 scripts/build_deck.py Components/cards.json Deck.apkg
-# sans navigateur, habillage basic : le moteur Typst
-python3 scripts/render_pdf.py Components/course.md Cours.pdf --engine typst --skin basic
+# le moteur de repli, Chromium (Playwright)
+python3 scripts/render_pdf.py Components/course.md Cours.pdf --engine chromium
 # options, si vous avez écrit le fichier correspondant
 python3 scripts/build_practice_html.py Components/practice.json Pratique.html
 python3 scripts/build_simulation_html.py Components/simulation.json Explorer.html
