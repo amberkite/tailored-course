@@ -3,7 +3,8 @@
 Given to the reviewer subagent at step 9, with: the PDFs (course, mock exam, key), the
 sources (`course.md`, `mock-exam.md`, `mock-exam-answers.md`, `cards.json`), the source
 document or official programme, the learner sheet and this checklist. **Never the author's
-opinion or conclusions.** Read-only.
+opinion or conclusions.** Read-only. Without subagents, the author runs this checklist in a
+separate pass and the recap says the review was not independent.
 
 Return at most 60 numbered findings, most severe first, each with page or line, the defect
 and the fix. End with one line "What conforms".

@@ -11,19 +11,22 @@ description: >-
   de révision », « deck d'étude », « aide à la mémorisation », « préparer un examen »,
   « mémoriser du vocabulaire ». Do NOT trigger when the user wants a full course (lessons,
   exercises, mock test) rather than a card deck.
-scope: transverse
-lang: [en, fr]
-status: stable
-public: true
-depends_on: []
-version: '1.4.0'
-io:
-  consumes: [document-source]
-  produces: [deck-anki, pdf-imprimable]
+license: MIT (see LICENSE in this folder)
+compatibility: >-
+  Any agent that can read files and run shell commands. Needs Python 3.10+ with
+  requirements.txt (no browser). Reading a photo or a scanned page needs an agent
+  with image input.
 metadata:
   author: 'build-anki-deck contributors'
-requires:
-  python: ["Pillow>=10", "PyMuPDF>=1.23", "genanki>=0.13,<0.14", "jsonschema>=4.0,<5", "python-docx>=1.0,<2", "python-pptx>=1.0,<2", "reportlab>=4.0,<5"]
+  version: '1.4.0'
+  status: 'stable'
+  scope: 'transverse'
+  lang: 'en, fr'
+  public: 'true'
+  depends-on: ''
+  io-consumes: 'document-source'
+  io-produces: 'deck-anki, pdf-imprimable'
+  requires-python: 'Pillow>=10, PyMuPDF>=1.23, genanki>=0.13,<0.14, jsonschema>=4.0,<5, python-docx>=1.0,<2, python-pptx>=1.0,<2, reportlab>=4.0,<5'
 ---
 
 # build-anki-deck
@@ -36,6 +39,7 @@ Produces Anki decks of real pedagogical quality, **adapted to the user's profile
 - "Ask the user" means: put the question, with its options, in plain text, or use the question tool your environment provides if it has one. Wait for the answer.
 - Python dependencies: `requirements.txt`, installed in a virtual environment or with `pip install --user -r requirements.txt`. Check with `python3 scripts/build_deck.py --autotest`.
 - Reply to the user in their own language. Cards are written in the language of the learning goal (see Phase 0 bis).
+- **Any agent.** This skill follows the open Agent Skills format and names no tool of a particular agent; it needs to read files and run `python3`. Fallbacks, said once to the user: no question tool, ask the questions as a numbered list in one message with lettered options and the default marked; no image input, ask the user for the text of a photo or scanned page (or a text PDF), and do not offer Image Occlusion level 2; no shell, the deck cannot be built: say so and stop after the calibration (Phase 2) rather than describe a file that does not exist.
 
 ## Target audience
 
@@ -146,7 +150,7 @@ Three user choices: **yes** (the skill generates), **no** (L1->L2 card without a
 - **Written topic**: subject + level (framed in Phase 0).
 
 **Reading**:
-- **Photos**: use the agent's native vision. If unreadable, ask for a clear photo rather than guess.
+- **Photos**: use the agent's native vision. If unreadable, or if the agent has no image input, ask for a clear photo or the typed text rather than guess.
 - **PDF already in context**: read it directly. Otherwise use `scripts/extract_content.py`.
 - **Scanned PDF (empty text)**: rasterise each page to PNG with PyMuPDF (`fitz`), then read with vision.
 - **DOCX / PPTX / EPUB**: `scripts/extract_content.py` (`python-docx`, `python-pptx`, standard library for EPUB). Output is a JSON file with the text per page, slide or chapter.
