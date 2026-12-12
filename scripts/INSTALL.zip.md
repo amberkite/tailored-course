@@ -41,7 +41,7 @@ py -m playwright install chromium          # flow-tailored-course only
 ## 3. Check
 
 Every script has a self-test, for example `python3 scripts/build_deck.py --autotest`
-(Windows: `py scripts\build_deck.py --autotest`); it ends with `autotest: ok`. Then ask your agent,
+(Windows: `py scripts\build_deck.py --autotest`); it ends without error (exit code 0). Then ask your agent,
 for example: *"Make flashcards from this chapter"* or *"Make a course on fractions for my
 13-year-old daughter"*.
 
@@ -91,7 +91,7 @@ py -m playwright install chromium          # flow-tailored-course seulement
 ## 3. Vérifier
 
 Chaque script a un autotest, par exemple `python3 scripts/build_deck.py --autotest`
-(Windows : `py scripts\build_deck.py --autotest`) ; il finit par `autotest: ok`. Puis demandez à
+(Windows : `py scripts\build_deck.py --autotest`) ; il se termine sans erreur (code de sortie 0). Puis demandez à
 l'agent, par exemple : *« Fais-moi des flashcards de ce chapitre »* ou *« Fais un cours sur les
 fractions pour ma fille de 13 ans »*.
 

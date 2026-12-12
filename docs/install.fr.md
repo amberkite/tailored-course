@@ -26,6 +26,9 @@ Les zips sont sur la [page des releases](https://github.com/amberkite/tailored-c
 Chaque zip contient un dossier par skill, nommé exactement comme la skill, avec un `INSTALL.md` (cette
 page en bref, en anglais puis en français). Les exemples lourds n'y sont pas ; ils restent sur GitHub.
 
+Les empreintes de `SHA256SUMS` valent pour les zips téléchargés depuis la release. Un zip reconstruit
+en local peut différer selon les versions de Python et de zlib.
+
 Vérifier un téléchargement (facultatif), dans le dossier des fichiers :
 
 ```bash
@@ -59,9 +62,11 @@ py -m pip install -r requirements.txt
 py -m playwright install chromium                  # flow-tailored-course seulement
 ```
 
-**Linux** (Debian, Ubuntu et autres) :
+**Linux** (Debian, Ubuntu et autres) : `unzip` peut manquer, et sur Debian et Ubuntu Python demande
+`python3-venv` et `python3-pip` :
 
 ```bash
+sudo apt install unzip python3-venv python3-pip                     # Debian, Ubuntu
 python3 -m venv ~/.venvs/skills && . ~/.venvs/skills/bin/activate   # évite « externally-managed-environment »
 python3 -m pip install -r requirements.txt
 python3 -m playwright install --with-deps chromium  # flow-tailored-course seulement ; --with-deps ajoute les bibliothèques système
@@ -109,12 +114,20 @@ Unblock-File .\flow-tailored-course-<version>.zip
 Expand-Archive -Path .\flow-tailored-course-<version>.zip -DestinationPath "$HOME\.claude\skills"
 ```
 
-Pour mettre à jour, supprimez d'abord l'ancien dossier de la skill (ou ajoutez `-Force` à
-`Expand-Archive` ; avec `unzip`, `-o`), puis dézippez le nouveau zip. Redémarrez l'agent.
+Pour mettre à jour, supprimez d'abord l'ancien dossier de la skill, puis dézippez le nouveau zip
+(écraser seul laisse les fichiers que la nouvelle version n'a plus). Redémarrez l'agent.
+
+```bash
+rm -rf ~/.claude/skills/flow-tailored-course                                    # macOS et Linux
+```
+
+```powershell
+Remove-Item -Recurse -Force "$HOME\.claude\skills\flow-tailored-course"         # Windows
+```
 
 ## 4. Vérifier
 
-Lancez un autotest dans le dossier de la skill : il finit par `autotest: ok` (ou `autotest ok`).
+Lancez un autotest dans le dossier de la skill : il se termine sans erreur (code de sortie 0).
 
 macOS et Linux :
 

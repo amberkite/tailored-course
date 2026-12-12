@@ -26,6 +26,9 @@ The zips are on the [releases page](https://github.com/amberkite/tailored-course
 Each zip holds one folder per skill, named exactly like the skill, with an `INSTALL.md` (this page in
 short, English then French). The heavy examples are left out; they stay on GitHub.
 
+The hashes in `SHA256SUMS` are those of the zips you download from the release. A zip you rebuild
+locally can differ, depending on the Python and zlib versions.
+
 Check a download (optional), in the folder of the files:
 
 ```bash
@@ -59,9 +62,11 @@ py -m pip install -r requirements.txt
 py -m playwright install chromium                  # flow-tailored-course only
 ```
 
-**Linux** (Debian, Ubuntu and others):
+**Linux** (Debian, Ubuntu and others): `unzip` may be missing, and on Debian and Ubuntu Python needs
+`python3-venv` and `python3-pip`:
 
 ```bash
+sudo apt install unzip python3-venv python3-pip                     # Debian, Ubuntu
 python3 -m venv ~/.venvs/skills && . ~/.venvs/skills/bin/activate   # avoids "externally-managed-environment"
 python3 -m pip install -r requirements.txt
 python3 -m playwright install --with-deps chromium  # flow-tailored-course only; --with-deps adds the system libraries
@@ -108,12 +113,20 @@ Unblock-File .\flow-tailored-course-<version>.zip
 Expand-Archive -Path .\flow-tailored-course-<version>.zip -DestinationPath "$HOME\.claude\skills"
 ```
 
-To update, delete the old skill folder first (or add `-Force` to `Expand-Archive`; with `unzip`, `-o`),
-then unzip the new zip. Restart the agent.
+To update, delete the old skill folder first, then unzip the new zip (overwriting alone leaves files
+the new version no longer has). Restart the agent.
+
+```bash
+rm -rf ~/.claude/skills/flow-tailored-course                                    # macOS and Linux
+```
+
+```powershell
+Remove-Item -Recurse -Force "$HOME\.claude\skills\flow-tailored-course"         # Windows
+```
 
 ## 4. Check
 
-Run a self-test in the skill folder: it ends with `autotest: ok` (or `autotest ok`).
+Run a self-test in the skill folder: it ends without error (exit code 0).
 
 macOS and Linux:
 

@@ -81,6 +81,8 @@ KEEP_EXAMPLES = {
         "examples/fractions-fr/Components/simulation.json",
         "examples/simulation-fractions-fr.json",
         "examples/simulation-physics-en.json",
+        "examples/layout/Skins_showcase.pdf",
+        "examples/layout/Layout_explorer.html",
     ),
 }
 OFFLINE_DIR = "assets/offline"
@@ -180,8 +182,15 @@ def find_skills(skills_root):
 
 
 def plugin_name_version(repo):
-    data = json.loads((repo / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    return data["name"], data["version"]
+    path = repo / ".claude-plugin" / "plugin.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{path.relative_to(repo).as_posix()} is missing or not valid JSON ({e})")
+    name, version = (data.get("name"), data.get("version")) if isinstance(data, dict) else (None, None)
+    if not (isinstance(name, str) and name.strip() and isinstance(version, str) and version.strip()):
+        raise ValueError(f"{path.relative_to(repo).as_posix()} needs a non-empty \"name\" and \"version\"")
+    return name.strip(), version.strip()
 
 
 def skill_files(skill_dir):
@@ -393,6 +402,31 @@ def check_env():
 CDN_ADDRESS = re.compile(r"""(?:src|href)\s*=\s*["']https?://""", re.I)
 
 
+SKILL_ZIP = re.compile(r"^(.+)-[0-9]+\.[0-9]+\.[0-9]+(?:[.-][0-9A-Za-z.-]+)?\.zip$")
+EXAMPLE_REF = re.compile(r"examples/[A-Za-z0-9_./-]*[A-Za-z0-9_/]")
+
+
+def check_example_paths(top, skill):
+    """Every examples/... path cited by SKILL.md or references/ exists in the unzipped skill,
+    or its line says to take it from GitHub."""
+    bad = []
+    docs = [skill / "SKILL.md"] + sorted((skill / "references").rglob("*.md"))
+    for doc in docs:
+        if not doc.is_file():
+            continue
+        lines = doc.read_text(encoding="utf-8", errors="replace").splitlines()
+        for i, line in enumerate(lines):
+            for ref in EXAMPLE_REF.findall(line):
+                if (skill / ref.rstrip("/")).exists():
+                    continue
+                around = " ".join(lines[max(0, i - 1):i + 2]).lower()
+                if "github" in around:
+                    continue
+                bad.append(f"{top}: {doc.relative_to(skill).as_posix()}:{i + 1} cites {ref}, not in the zip, "
+                           "no written fallback")
+    return bad
+
+
 def check_zip(zip_path, repo, run_scripts=True):
     """Problems found in one zip, unzipped in a temporary folder."""
     bad = []
@@ -406,6 +440,9 @@ def check_zip(zip_path, repo, run_scripts=True):
                     bad.append(f"unsafe path in the zip: {n}")
             z.extractall(root)
         tops = sorted({n.split("/", 1)[0] for n in names})
+        is_skill_zip = SKILL_ZIP.match(Path(zip_path).name)
+        if is_skill_zip and (repo / "skills" / is_skill_zip.group(1)).is_dir() and tops != [is_skill_zip.group(1)]:
+            bad.append(f"{Path(zip_path).name}: root folder is {tops}, expected {is_skill_zip.group(1)!r}")
         for top in tops:
             skill = root / top
             if not (skill / "SKILL.md").is_file():
@@ -418,6 +455,7 @@ def check_zip(zip_path, repo, run_scripts=True):
                 rel = p.relative_to(skill).as_posix()
                 if any(part in SKIP_NAMES for part in rel.split("/")) or p.suffix in SKIP_SUFFIXES:
                     bad.append(f"{top}: development file shipped: {rel}")
+            bad += check_example_paths(top, skill)
             if (skill / "examples").is_dir():
                 extra = [p for p in (skill / "examples").rglob("*") if p.is_file()
                          and p.relative_to(skill).as_posix() not in KEEP_EXAMPLES.get(top, ())
@@ -498,7 +536,7 @@ def check_all(zips, out, repo):
 
 def autotest():
     bad = []
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         d = Path(d)
         repo = d / "repo"
         (repo / "scripts").mkdir(parents=True)
