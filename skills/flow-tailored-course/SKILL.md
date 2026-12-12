@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.7.0'
+  version: '0.7.1'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -81,7 +81,7 @@ capability your agent may lack, use the fallback and tell the user once:
 
 The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
 
-**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4) and written
+**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked) and written
 `skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
 `basic` (default, no particular need: blue titles, tinted boxes), `clean` (calm, one accent colour, made for
 the screen), `lisible` (children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet,
@@ -101,7 +101,7 @@ Five profiles set everything, skin included: `struggling-child`, `pupil`, `adult
 `quick-review` (`scripts/layout.py --list`). Header keys `profile:`, `support:`, `size:`, `density:`,
 `writing:`, or the same options at render time; priority: option > header > profile > default; an unset
 setting keeps the skin's own value. `layout.py --recommend` proposes a profile with one sourced reason per
-setting (intake F4).
+setting (intake F5).
 
 **HTML pages are self-contained and deterministic.** Practice, Explore and video pages run without AI,
 without a key and without network at run time (only the pinned KaTeX from the CDN with its integrity hash,
@@ -153,13 +153,15 @@ Run the dialogue of `references/intake.md`: six blocks (A for whom, B what, C wh
 when, D starting point, E who the learner is, F how), **at most 4 questions per turn**, each
 with options and a default. "I don't know" becomes a "to complete" field; never guess. In
 block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
-one-page recap of `references/intake.md` §4 and wait for an explicit yes. Question F4 sets the
-layout: run `scripts/layout.py --recommend` on the answers already given and propose its profile with
+one-page recap of `references/intake.md` §4 and wait for an explicit yes. **Questions F4 (the style,
+four skins shown with the showcase) and F5 (the layout) are always asked, in a turn of their own, even
+when the user says "you decide" for the rest.** F5 sets the layout: run `scripts/layout.py --recommend` on the answers already given and propose its profile with
 one reason per setting (a struggling child: `struggling-child`; a black-and-white print: `encre`; a
 tablet: `adult-tablet`; no particular need: `basic`, 12 pt, standard); the user keeps it or changes a
-setting. Show `examples/layout/Skins_showcase.pdf` if the user hesitates on the skin.
+setting.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
-  deadline, known gaps, profile, conditions and the chosen outputs.
+  deadline, known gaps, profile, conditions, **the skin and the layout the user chose (F4, F5)** and the
+  chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
 
 ### 1. Identify the subject matter
@@ -388,7 +390,7 @@ profile data in any export.
 | `references/audiences.md` | steps 2 to 4 |
 | `references/principles.md` | step 3, and section 0 of the course |
 | `references/presentation.md` | steps 3, 5, 8 (skins: §6) |
-| `references/print.md` | steps 0 (F4), 3, 5, 8: evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
+| `references/print.md` | steps 0 (F4, F5), 3, 5, 8: evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
 | `references/course-structure.md` | steps 3, 4 |
 | `references/anki-guide.md` | steps 4 (section 6), 6 |
 | `references/mock-exam.md` | step 7 |

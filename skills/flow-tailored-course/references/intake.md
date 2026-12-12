@@ -16,7 +16,8 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   sent to an outside service.
 - Suggested turn plan: turn 1 = block A; turn 2 = block B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F, F1 to F4 (F4: the layout, skin included); turn 6 = F5 (the outputs); turn 7 = recap.
+  turn 5 = block F, F1 to F3; **turn 6 = F4 (the skin) and F5 (the layout), a turn of their own, never skipped,
+  never folded into "you decide" without showing the options**; turn 7 = F6 (the outputs); turn 8 = recap.
 
 ## 2. The six blocks (one piece of information, one block)
 
@@ -77,10 +78,17 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 | F1 | Alone or with a companion? | Seul ou accompagné ? | alone; **with a companion** |
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, keys `layout` and `skins`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile** (see below), then any of skin, `support`, `size`, `density`, `writing` changed one by one |
-| F5 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
+| F4 | Which style (skin) for the course? (the four lines of `templates/<lang>.json`, key `skins`, each with its one-line description) | Quel style (skin) pour le cours ? | basic; clean; lisible; encre; **the skin of the recommended profile** marked as recommended (see below) |
+| F5 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, key `layout`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile** (see below), then any of `support`, `size`, `density`, `writing` changed one by one |
+| F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
-**F4, the layout (Goldilocks: a recommendation and a few steps, never a cockpit).** Compute the proposal
+**F4 and F5 are always asked**, in their own turn, even when the user said "you decide" for the
+rest: the look and the page are what the learner holds in hand, and other agents tend to skip them.
+Show F4 first: the four skins with their one-line description, the recommended one marked, and the
+showcase `examples/layout/Skins_showcase.pdf` (the same two pages in each skin; on GitHub when the
+folder is absent). Then F5.
+
+**F4 and F5, the style and the layout (Goldilocks: a recommendation and a few steps, never a cockpit).** Compute the proposal
 from the answers already given, with `scripts/layout.py`:
 ```bash
 python3 "$SKILL_DIR/scripts/layout.py" --recommend "age=<A2>,struggling=<yes|no>,dyslexia=<yes|no>,reading=<paper|tablet>,bw=<yes|no>" --lang <fr|en>
@@ -93,8 +101,8 @@ value and its reason (`reasons`, one sentence each, sourced in `print.md` §3 to
 change. The profiles: `struggling-child` (lisible, 14 pt, airy, large zones), `pupil` (basic, 13 pt),
 `adult-paper` (encre, 12 pt, compact), `adult-tablet` (clean, tablet page, 12 pt, small zones),
 `quick-review` (basic, 12 pt, compact, small zones); without any particular need the default is `basic`,
-12 pt, standard. The skins alone, if the user asks: the four lines of `templates/<lang>.json`, key
-`skins`, and `examples/layout/Skins_showcase.pdf` (the same two pages in each skin).
+12 pt, standard. The profile's skin is the one marked as recommended in F4; the user's F4 answer wins
+over the profile.
 The choice becomes `profile: <name>` (and each setting changed: `skin:`, `support:`, `size:`,
 `density:`, `writing:`) in the header of `course.md` and of the mock-exam sources (or the options
 `--profile`, `--skin`, `--size`... at render time), and the `"skin"` key of `practice.json` and
@@ -139,6 +147,9 @@ Je produis ce cours ? (oui / modifier ...)
 ```
 
 ## 5. Defaults when the user says "you decide"
+
+These defaults never replace F4 and F5: the style and the layout are still shown, with the
+recommended choice marked, and the user answers them.
 
 Course PDF + deck + mock exam; user's language; "tu" for a minor, "vous" for an adult;
 printed; cards on computer; the layout `layout.py --recommend` proposes (skin `basic`, 12 pt, standard when
