@@ -1,5 +1,10 @@
 # Changelog - build-anki-deck
 
+## [1.4.1] - 2026-12-12
+- **Header conforms to Agent Skills**: `metadata.requires-python` becomes `metadata.python-packages` (items separated by `; `, since some contain commas); `requirements.txt` stays the source of truth. A repository script (`scripts/check_frontmatter.py`, run in CI) checks the six specification fields, the name, the lengths and the string values.
+- **Any agent**: without image input, no Image Occlusion is offered at all (levels 1 and 2 both read the image). `SKILL.md` is under 500 lines: the Cloze, Reversed, Image Occlusion and mnemonics doctrines moved to `references/card-doctrines.md`.
+- Windows commands (`py`, PowerShell) in the README.
+
 ## [1.4.0] - 2026-12-12
 - **Portable**: the procedure no longer depends on claude.ai. Script paths are relative to the skill directory, outputs go to the user's working directory, questions are asked in plain text or with whatever question tool the agent has. System-wide pip installs are no longer suggested (virtual environment or `pip install --user`).
 - **Bilingual**: `SKILL.md` and all references are in English (`lang: [en, fr]`, triggers in both languages); `README.md` in English, `README.fr.md` in French. Reference files renamed in English.

@@ -64,6 +64,14 @@ pip install -r requirements.txt
 
 ou, sans environnement virtuel : `pip install --user -r requirements.txt`. Python 3.10 ou plus.
 
+Sous Windows (PowerShell), utilisez le lanceur `py` :
+
+```powershell
+cd build-anki-deck
+py -m venv .venv; .venv\Scripts\Activate.ps1
+py -m pip install -r requirements.txt
+```
+
 Pour placer la skill dans le dossier des skills de votre agent (Claude Code, OpenCode, Codex, Gemini CLI,
 Cursor, Copilot ou tout autre agent), voir [Utiliser avec votre agent](../../docs/agents.fr.md).
 
@@ -73,6 +81,12 @@ Vérifier l'installation : chaque script a un autotest.
 for s in build_deck build_apkg extract_content image_occlusion pdf_plan review_plan tag_utils; do
   python3 scripts/$s.py --autotest
 done
+```
+
+```powershell
+foreach ($s in 'build_deck','build_apkg','extract_content','image_occlusion','pdf_plan','review_plan','tag_utils') {
+  py scripts\$s.py --autotest
+}
 ```
 
 </details>
@@ -86,6 +100,8 @@ python3 scripts/build_deck.py \
     --output-name "MaMatiere_MaSource" \
     --exam-date 2027-06-15      # facultatif
 ```
+
+Sous Windows : `py scripts\build_deck.py --input cards.json --output-dir .\anki-output --output-name MaMatiere_MaSource`.
 
 `cards.json` doit suivre `scripts/cards.schema.json` ; le format est détaillé dans `references/card-templates.md` (en anglais, comme toutes les références).
 

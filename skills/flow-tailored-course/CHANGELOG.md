@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 - 2026-12-12
+Fix: header and fallbacks for any agent. `metadata.requires-python` becomes `metadata.python-packages` (items separated by `; `; `requirements.txt` stays the source of truth), so the header conforms to Agent Skills and `scripts/check_frontmatter.py` (run in CI) passes. The README gains a "Manual run" section and the Windows commands (`py`, PowerShell). Fallbacks for an agent without a question tool, subagents, web search or image input are stated in `SKILL.md` and `docs/agents.md`.
+
 ## 0.4.0 - 2026-12-12
 **Default skin: basic.** With no `skin:` and no profile, a course renders in `basic` (it was `clean`); the
 intake recommends `basic` when the learner has no particular need. `clean` stays the look the HTML pages
