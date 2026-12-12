@@ -6,20 +6,22 @@
 #
 # Usage:
 #   sh scripts/install.sh --agent <name> [--scope user|project] [--project-dir DIR]
-#                         [--skill NAME]... [--copy] [--force] [--agents-md]
+#                         [--skill NAME]... [--link|--copy] [--force] [--agents-md]
 #                         [--clone DIR] [--dry-run]
 #   sh scripts/install.sh --autotest
 #   sh scripts/install.sh --help
 #
 # Agents: claude, opencode, codex, gemini, cursor, copilot, generic.
-# Default: --scope user, every skill, a symbolic link per skill (--copy to copy).
+# Default: --scope user, every skill. User scope links each skill (--copy to copy);
+# project scope copies (--link to link). --force moves an existing real folder to
+# <skills folder's parent>/skills-backup/, never inside the folder the agent reads.
 
 set -eu
 
 REPO_URL="https://github.com/amberkite/tailored-course.git"
 
 usage() {
-    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 die() {
@@ -52,7 +54,7 @@ target_dir() {
 run() {
     if [ "$DRY_RUN" = 1 ]; then
         printf 'would run:'
-        for a in "$@"; do printf ' %s' "$a"; done
+        for a in "$@"; do printf " '%s'" "$a"; done
         printf '\n'
     else
         "$@"
@@ -61,6 +63,15 @@ run() {
 
 AGENTS_MD_BEGIN="<!-- tailored-course skills: begin -->"
 AGENTS_MD_END="<!-- tailored-course skills: end -->"
+
+# One-line description of a known skill, for the AGENTS.md pointer block.
+skill_desc() {
+    case "$1" in
+        flow-tailored-course) printf 'a tailored course for one learner' ;;
+        build-anki-deck)      printf 'an Anki deck and a review plan' ;;
+        *)                    printf 'see its SKILL.md' ;;
+    esac
+}
 
 # Append a pointer block to AGENTS.md in the project dir, once. $1 project dir, $2 skills dir.
 write_agents_md() {
@@ -73,13 +84,14 @@ write_agents_md() {
     block=$(printf '%s\n## Skills\n\nThis project has agent skills in `%s/`, one folder per skill.\nBefore a task that matches a skill description, read `%s/<skill>/SKILL.md` and follow it.\n' \
         "$AGENTS_MD_BEGIN" "$rel" "$rel")
     for s in $SKILLS; do
-        block=$(printf '%s\n- `%s/%s/SKILL.md`' "$block" "$rel" "$s")
+        block=$(printf '%s\n- `%s/%s/SKILL.md`: %s' "$block" "$rel" "$s" "$(skill_desc "$s")")
     done
     block=$(printf '%s\n%s\n' "$block" "$AGENTS_MD_END")
     if [ "$DRY_RUN" = 1 ]; then
         printf 'would append to %s:\n%s\n' "$file" "$block"
     else
-        printf '\n%s\n' "$block" >> "$file"
+        # A blank line separates the block from existing text; a new or empty file starts clean.
+        if [ -s "$file" ]; then printf '\n%s\n' "$block" >> "$file"; else printf '%s\n' "$block" > "$file"; fi
         printf 'appended a skills pointer to %s\n' "$file"
     fi
 }
@@ -96,8 +108,12 @@ install_one() {
         if [ -L "$dest" ]; then
             run rm "$dest"
         else
-            # A real folder is never deleted: it is moved aside.
-            run mv "$dest" "$dest.bak.$(date +%Y%m%d%H%M%S)"
+            # A real folder is never deleted: it is moved aside, outside the folder the
+            # agent scans (a copy left there would load as a second, duplicate skill).
+            bdir="$(dirname "$(dirname "$dest")")/skills-backup"
+            run mkdir -p "$bdir"
+            run mv "$dest" "$bdir/$(basename "$dest").$(date +%Y%m%d%H%M%S)"
+            [ "$DRY_RUN" = 1 ] || printf 'moved the old folder to: %s\n' "$bdir"
         fi
     fi
     if [ "$MODE" = copy ]; then
@@ -113,7 +129,7 @@ main() {
     SCOPE=user
     PROJECT_DIR=$(pwd)
     SKILLS=""
-    MODE=link
+    MODE=""
     FORCE=0
     DRY_RUN=0
     AGENTS_MD=0
@@ -125,6 +141,7 @@ main() {
             --project-dir) [ $# -ge 2 ] || die "--project-dir needs a value"; PROJECT_DIR=$2; shift 2 ;;
             --skill) [ $# -ge 2 ] || die "--skill needs a value"; SKILLS="$SKILLS $2"; shift 2 ;;
             --copy) MODE=copy; shift ;;
+            --link) MODE=link; shift ;;
             --force) FORCE=1; shift ;;
             --dry-run) DRY_RUN=1; shift ;;
             --agents-md) AGENTS_MD=1; shift ;;
@@ -137,6 +154,9 @@ main() {
 
     [ -n "$AGENT" ] || die "--agent is required: claude, opencode, codex, gemini, cursor, copilot or generic"
     case "$SCOPE" in user|project) ;; *) die "--scope must be user or project" ;; esac
+    if [ -z "$MODE" ]; then
+        if [ "$SCOPE" = project ]; then MODE=copy; else MODE=link; fi
+    fi
     TARGET=$(target_dir "$AGENT" "$SCOPE" "$PROJECT_DIR") || die "unknown agent: $AGENT"
 
     # The source: this repository, or a fresh clone.
@@ -163,15 +183,19 @@ main() {
         [ -n "$SKILLS" ] || SKILLS="build-anki-deck flow-tailored-course"
     fi
 
+    # Validate the names first, dry run included (a clone may not exist yet).
+    if [ -z "$CLONE_DIR" ]; then
+        for s in $SKILLS; do
+            [ -f "$ROOT/skills/$s/SKILL.md" ] || die "no such skill: $s"
+        done
+    fi
+
     if [ "$MODE" = link ] && [ -n "$CLONE_DIR" ]; then
         printf 'note: the links point into %s; keep that folder.\n' "$ROOT"
     fi
     printf 'agent: %s, scope: %s, mode: %s\ntarget: %s\n' "$AGENT" "$SCOPE" "$MODE" "$TARGET"
     run mkdir -p "$TARGET"
     for s in $SKILLS; do
-        if [ "$DRY_RUN" != 1 ] && [ ! -f "$ROOT/skills/$s/SKILL.md" ]; then
-            die "no such skill: $s"
-        fi
         install_one "$ROOT/skills/$s" "$TARGET/$s"
     done
 
@@ -196,13 +220,17 @@ main() {
     printf 'then restart the agent so it discovers the skills.\n'
 }
 
-# Self-test: every agent and scope in --dry-run, then a real link, copy and AGENTS.md
-# in a temporary HOME and project. Touches nothing outside the temporary folder.
+# Self-test: every agent and scope in --dry-run, then real installs (link, copy, AGENTS.md,
+# skip, force with backup, bad names) in a temporary HOME and project. Touches nothing
+# outside the temporary folder, which is removed on exit.
 autotest() {
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/install-autotest.XXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
     fail=0
     script=$0
     root=$(cd "$(dirname "$0")/.." && pwd)
+    h="$tmp/home"
+    p="$tmp/proj"
     check() {
         # $1 label, $2 expected substring, $3 output
         case "$3" in
@@ -220,41 +248,65 @@ autotest() {
         "generic user .agents/skills" "generic project .agents/skills"
     do
         set -- $spec
-        if [ "$2" = user ]; then base="$tmp/home"; else base="$tmp/proj"; fi
-        out=$(HOME="$tmp/home" sh "$script" --agent "$1" --scope "$2" --project-dir "$tmp/proj" --dry-run 2>&1) \
+        if [ "$2" = user ]; then
+            base="$h"; want="'ln' '-s' '$root/skills/flow-tailored-course' '$base/$3/flow-tailored-course'"
+        else
+            base="$p"; want="'cp' '-R' '$root/skills/flow-tailored-course' '$base/$3/flow-tailored-course'"
+        fi
+        out=$(HOME="$h" sh "$script" --agent "$1" --scope "$2" --project-dir "$p" --dry-run 2>&1) \
             || { printf 'FAIL %s %s: exit code\n' "$1" "$2"; fail=1; }
         check "$1 $2 target" "target: $base/$3" "$out"
-        check "$1 $2 link" "would run: ln -s $root/skills/flow-tailored-course $base/$3/flow-tailored-course" "$out"
+        check "$1 $2 default mode" "would run: $want" "$out"
     done
-    if [ -e "$tmp/home" ] || [ -e "$tmp/proj" ]; then
+    if [ -e "$h" ] || [ -e "$p" ]; then
         printf 'FAIL dry-run wrote files\n'; fail=1
     fi
+    # A bad skill name is refused, dry run included.
+    if HOME="$h" sh "$script" --agent generic --skill nosuch --dry-run >/dev/null 2>&1; then
+        printf 'FAIL unknown skill accepted in --dry-run\n'; fail=1
+    fi
     # Real installs, inside the temporary folder only.
-    mkdir -p "$tmp/proj"
-    HOME="$tmp/home" sh "$script" --agent generic --scope user >/dev/null
-    [ -L "$tmp/home/.agents/skills/build-anki-deck" ] && [ -f "$tmp/home/.agents/skills/build-anki-deck/SKILL.md" ] \
-        || { printf 'FAIL link install\n'; fail=1; }
-    HOME="$tmp/home" sh "$script" --agent codex --scope project --project-dir "$tmp/proj" --copy --agents-md >/dev/null
-    [ -d "$tmp/proj/.agents/skills/flow-tailored-course" ] && [ ! -L "$tmp/proj/.agents/skills/flow-tailored-course" ] \
-        || { printf 'FAIL copy install\n'; fail=1; }
-    grep -q "tailored-course skills: begin" "$tmp/proj/AGENTS.md" 2>/dev/null \
+    mkdir -p "$p"
+    HOME="$h" sh "$script" --agent generic --scope user >/dev/null || fail=1
+    if [ -L "$h/.agents/skills/build-anki-deck" ] && [ -f "$h/.agents/skills/build-anki-deck/SKILL.md" ]; then :; else
+        printf 'FAIL user scope should link\n'; fail=1
+    fi
+    HOME="$h" sh "$script" --agent codex --scope project --project-dir "$p" --agents-md >/dev/null || fail=1
+    if [ -d "$p/.agents/skills/flow-tailored-course" ] && [ ! -L "$p/.agents/skills/flow-tailored-course" ]; then :; else
+        printf 'FAIL project scope should copy by default\n'; fail=1
+    fi
+    HOME="$h" sh "$script" --agent claude --scope project --project-dir "$p" --link --skill build-anki-deck >/dev/null || fail=1
+    [ -L "$p/.claude/skills/build-anki-deck" ] || { printf 'FAIL project --link\n'; fail=1; }
+    grep -q "tailored-course skills: begin" "$p/AGENTS.md" 2>/dev/null \
         || { printf 'FAIL AGENTS.md block\n'; fail=1; }
-    HOME="$tmp/home" sh "$script" --agent codex --scope project --project-dir "$tmp/proj" --copy --agents-md >/dev/null
-    n=$(grep -c "tailored-course skills: begin" "$tmp/proj/AGENTS.md")
+    [ "$(head -n 1 "$p/AGENTS.md")" = "<!-- tailored-course skills: begin -->" ] \
+        || { printf 'FAIL AGENTS.md starts with a blank line\n'; fail=1; }
+    grep -q 'SKILL.md`: a tailored course for one learner' "$p/AGENTS.md" \
+        || { printf 'FAIL AGENTS.md lacks the descriptions\n'; fail=1; }
+    HOME="$h" sh "$script" --agent codex --scope project --project-dir "$p" --agents-md >/dev/null || fail=1
+    n=$(grep -c "tailored-course skills: begin" "$p/AGENTS.md")
     [ "$n" = 1 ] || { printf 'FAIL AGENTS.md written %s times\n' "$n"; fail=1; }
-    out=$(HOME="$tmp/home" sh "$script" --agent generic --scope user 2>&1)
+    out=$(HOME="$h" sh "$script" --agent generic --scope user 2>&1) || fail=1
     check "existing skipped" "skipped (exists" "$out"
-    HOME="$tmp/home" sh "$script" --agent generic --scope user --copy --force >/dev/null
-    [ -d "$tmp/home/.agents/skills/build-anki-deck" ] && [ ! -L "$tmp/home/.agents/skills/build-anki-deck" ] \
-        || { printf 'FAIL --force replace\n'; fail=1; }
-    if HOME="$tmp/home" sh "$script" --agent nosuch >/dev/null 2>&1; then
+    HOME="$h" sh "$script" --agent generic --scope user --copy --force >/dev/null || fail=1
+    if [ -d "$h/.agents/skills/build-anki-deck" ] && [ ! -L "$h/.agents/skills/build-anki-deck" ]; then :; else
+        printf 'FAIL --force replace\n'; fail=1
+    fi
+    # --force on a real folder: the old one goes outside the skills folder.
+    HOME="$h" sh "$script" --agent generic --scope user --copy --force >/dev/null || fail=1
+    nb=$(ls "$h/.agents/skills-backup" 2>/dev/null | grep -c '^build-anki-deck\.' || true)
+    [ "$nb" -ge 1 ] || { printf 'FAIL backup not in skills-backup/\n'; fail=1; }
+    if ls "$h/.agents/skills" | grep -q '\.bak\|\.[0-9]\{14\}$'; then
+        printf 'FAIL a backup was left inside the skills folder\n'; fail=1
+    fi
+    if HOME="$h" sh "$script" --agent nosuch >/dev/null 2>&1; then
         printf 'FAIL unknown agent accepted\n'; fail=1
     fi
-    rm -rf "$tmp"
     if [ "$fail" = 0 ]; then
-        printf 'autotest: OK (14 dry runs, link, copy, AGENTS.md, skip, force, bad agent)\n'
+        printf 'autotest: OK (14 dry runs, bad skill, link, copy, --link, AGENTS.md, skip, force and backup, bad agent)\n'
         return 0
     fi
+    printf 'autotest: FAIL\n'
     return 1
 }
 
