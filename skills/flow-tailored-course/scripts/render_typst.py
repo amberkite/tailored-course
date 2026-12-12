@@ -196,8 +196,8 @@ class Builder:
         return p
 
     def inline(self, text):
-        text = re.sub(r"_{4,}", "<!--raw-typst #blank()-->", text)
-        text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<!--raw-typst #ratings()-->", text)
+        text = re.sub(r"_{4,}", "<tcblank>", text)
+        text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<tcratings>", text)
         text = re.sub(r"</?b>", "**", text)
         text = re.sub(r"</?i>", "*", text)
         out = []
@@ -205,13 +205,17 @@ class Builder:
             m = HEADING.match(line)
             if m and len(m.group(1)) >= 2:
                 s = slug(plain(m.group(2)))
+                # Markers travel as custom HTML tags that skins/_common.typ maps to Typst functions
+                # (cmarker `html:`); raw Typst from the course is refused (`raw-typst: false`). A blank
+                # line follows, or the HTML block would swallow the heading.
+                marks = ""
                 if s and s not in self.anchors:
                     self.anchors.add(s)
-                    out.append(f'<!--raw-typst #anchor("{s}")-->')
+                    marks += f'<tcanchor name="{s}">'
                 # The tag level never skips one (PDF/UA-1); the look keeps the level of the source.
                 seen = len(m.group(1))
                 self.level = min(seen, self.level + 1)
-                out.append(f"<!--raw-typst #look.update({seen})-->")
+                out += [marks + f'<tclook level="{seen}">', ""]
                 line = "#" * self.level + line[len(m.group(1)):]
             out.append(line)
         return "\n".join(out)
@@ -421,7 +425,11 @@ def source(meta, sections, base, labels, lay, skin):
                     f"cheat: {tval(is_cheat)}, {code})")
     files = list(b.files)
     roots = [base.resolve()] + [p.parent for p in files]
-    root = pathlib.Path(os.path.commonpath([str(r) for r in roots]))
+    try:
+        root = pathlib.Path(os.path.commonpath([str(r) for r in roots]))
+    except ValueError:  # Windows: a figure on another drive than the course
+        raise UsageError("the course and its figures are on different drives; "
+                         "move the figures next to the course") from None
 
     def rel(p):
         return "/" + p.relative_to(root).as_posix()
@@ -487,6 +495,8 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     except (layout.LayoutError, skins.SkinError, UsageError) as e:
         print(f"error: {e}")
         return 2, {}
+    if not meta.get("title", "").strip():  # PDF/UA-1 needs a document title: the first section, else the file name
+        meta["title"] = plain(sections[0][0]).strip() or md_path.stem
     labels = render_pdf.load_labels(meta.get("lang", "en"))
     wrong = [f for _, _, c in sections for f in latex_problems(c)]
     if wrong:
@@ -498,7 +508,11 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
               "(rewrite the formula with supported commands, or render with --engine chromium)")
         return 1, {}
     missing = []
-    doc, root = source(meta, sections, md_path.resolve().parent, labels, lay, skin)
+    try:
+        doc, root = source(meta, sections, md_path.resolve().parent, labels, lay, skin)
+    except UsageError as e:
+        print(f"FAILED: {e}")
+        return 1, {}
     for m in re.finditer(r'(?:fig|image)\("(/[^"]+)"', doc):
         if not (root / m.group(1)[1:]).is_file():
             missing.append(m.group(1))
@@ -578,7 +592,7 @@ def contract(name, pdf, info, labels, words=(), skin="basic"):
     if unembedded or stray or not any(k.startswith(SKIN_FONT.get(skin, "")) for k in names):
         bad.append(f"{name}: fonts not embedded {unembedded}, outside the shipped set {stray} "
                    f"(a glyph the skin's fonts lack falls back to them), or {SKIN_FONT.get(skin)} missing")
-    if "@@" in full or "**" in full or "raw-typst" in full or "<!--" in full:
+    if "@@" in full or "**" in full or "raw-typst" in full or "<!--" in full or "<tc" in full:
         bad.append(f"{name}: raw marker left in the text")
     if re.search(r"(?m)^\s*[-*] ", full):  # not "+": the text of an SVG figure may start with it
         bad.append(f"{name}: raw list marker '- ' in the text")
@@ -689,6 +703,30 @@ def autotest():
                 bad.append(f"{what} gave exit {code}, want 1")
             if what.startswith("a macro") and "\\foo" not in out.getvalue():
                 bad.append("an unknown macro must be named in the message")
+        # A course may not run Typst code: raw-typst comments are dropped, never executed.
+        for payload in ('<!--raw-typst #panic("INJECTED") -->', "<!--raw-typst #while true {} -->"):
+            wrong = d / "inject.md"
+            wrong.write_text(render_pdf.COURSES["en"].replace("(#s1)", "(#s1) " + payload, 1), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                code, _ = render(wrong, d / "inject.pdf")
+            if code != 0 or "INJECTED" in out.getvalue():
+                bad.append(f"injection {payload!r}: exit {code}, want 0 with the comment dropped")
+        # No `title:` falls back to the first section; a UTF-8 BOM is read as such.
+        head, sep, rest = render_pdf.COURSES["en"].partition("\n---\n")
+        notitle = "\n".join(l for l in head.splitlines() if not l.startswith("title:")) + sep + rest
+        for what, text in (("no title", notitle), ("a UTF-8 BOM", "\ufeff" + render_pdf.COURSES["en"])):
+            wrong = d / "edge.md"
+            wrong.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                code, info = render(wrong, d / "edge.pdf")
+            if code != 0:
+                bad.append(f"{what}: exit {code}, want 0 ({out.getvalue().strip()[-120:]})")
+                continue
+            title = pdf_facts(d / "edge.pdf")["metadata"].get("title", "")
+            want = render_pdf.read_course(wrong)[1][0][0] if what == "no title" else \
+                render_pdf.read_course(d / "en.md")[0]["title"]
+            if title != want:
+                bad.append(f"{what}: PDF title {title!r}, want {want!r}")
         # The layout grid of every skin: support x size x density.
         for name in sorted(skins.available()):
             pages = {}

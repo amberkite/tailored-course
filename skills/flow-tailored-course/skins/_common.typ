@@ -139,8 +139,18 @@
 // cmarker's own heading labels get a prefix, so they never collide with these.
 #let anchor(name) = [#metadata(none) #label(name)]
 
+// raw-typst: false, so a course can never run Typst code (`<!--raw-typst ...-->` is dropped). The
+// markers of render_typst.py come as custom HTML tags; a malformed one renders nothing.
 #let md(s) = cmarker.render(s, math: mx, smart-punctuation: false, label-prefix: "cm-",
-  prefix-label-uses: false, scope: (blank: blank, ratings: ratings, anchor: anchor, look: look))
+  prefix-label-uses: false, raw-typst: false, html: (
+    tcblank: ("void", a => blank()),
+    tcratings: ("void", a => ratings()),
+    tcanchor: ("void", a => if a.at("name", default: "") != "" { anchor(a.name) }),
+    tclook: ("void", a => {
+      let l = a.at("level", default: "")
+      if l in ("1", "2", "3", "4", "5", "6") { look.update(int(l)) }
+    }),
+  ))
 
 // ---- blocks -----------------------------------------------------------------------------------
 

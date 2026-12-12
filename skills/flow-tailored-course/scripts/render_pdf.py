@@ -99,7 +99,7 @@ def load_labels(lang):
 
 
 def read_course(md_path):
-    text = pathlib.Path(md_path).read_text(encoding="utf-8")
+    text = pathlib.Path(md_path).read_text(encoding="utf-8-sig")
     head, _, body = text.partition("\n---\n")
     meta = {k.strip(): v.strip() for k, v in (l.split(":", 1) for l in head.splitlines() if ":" in l)}
     sections = []

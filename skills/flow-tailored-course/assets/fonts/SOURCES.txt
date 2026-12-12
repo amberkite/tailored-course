@@ -15,6 +15,17 @@ Noto Emoji (monochrome) SIL OFL 1.1 (OFL-NotoEmoji.txt)   Google LLC
                         symbols of the box titles, every skin (Typst)
                         https://github.com/google/fonts/raw/main/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf
                         sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551  NotoEmoji.ttf
+                        A variable font (wght axis); Typst embeds its default instance, Regular, as a
+                        subset CID TrueType font (pdffonts, 2026-12-12: "NotoEmoji-Regular", emb yes, sub yes).
+
+Fonts embedded in the typst package (not files of this skill), written into the PDF as subsets:
+New Computer Modern Math  GUST Font License 1.0 (LicenseRef-GUST-Font-License)   GUST e-foundry
+                        https://ctan.org/pkg/newcomputermodern
+                        licence: https://tug.org/fonts/licenses/GUST-FONT-LICENSE.txt
+DejaVu Sans Mono        DejaVu Fonts License (Bitstream Vera licence; DejaVu changes public domain)
+                        https://github.com/dejavu-fonts/dejavu-fonts
+                        licence: https://dejavu-fonts.github.io/License.html
+Both as listed in the NOTICE of typst-assets: https://github.com/typst/typst-assets/blob/main/NOTICE
 
 Typst embeds New Computer Modern Math (formulas; the symbols ★ ◆ of the encre boxes) and
 DejaVu Sans Mono (code; the symbols ☞ ✎ ❝ of the encre boxes). The PDF holds only these fonts: the autotest refuses any other one

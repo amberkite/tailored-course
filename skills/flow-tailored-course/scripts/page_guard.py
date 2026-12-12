@@ -112,7 +112,7 @@ def main():
     if len(args) != 1 or args[0].startswith("-"):
         print(__doc__)
         return 2
-    found = problems(strip_pinned(pathlib.Path(args[0]).read_text(encoding="utf-8")))
+    found = problems(strip_pinned(pathlib.Path(args[0]).read_text(encoding="utf-8-sig")))
     for line in found:
         print(line)
     return 1 if found else 0
