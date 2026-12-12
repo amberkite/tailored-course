@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
-  autotest:
-    name: autotest (${{ matrix.os }}, Python ${{ matrix.python }})
+  tests:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -59,6 +59,19 @@ jobs:
         run: |
           pwsh -File scripts/install.ps1 -Agent codex -DryRun
           pwsh -File scripts/install.ps1 -Agent cursor -Scope project -ProjectDir "$env:RUNNER_TEMP\proj" -Skill build-anki-deck,flow-tailored-course -AgentsMd -DryRun
+  # Branch protection requires a check named exactly "autotest": this job reports
+  # the result of the whole matrix and of the Windows installer dry run.
+  autotest:
+    name: autotest
+    if: always()
+    needs: [tests, install-ps1]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All platforms passed
+        run: |
+          test "${{ needs.tests.result }}" = success
+          test "${{ needs.install-ps1.result }}" = success
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:
