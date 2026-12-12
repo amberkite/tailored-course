@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  autotest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          for f in skills/*/requirements.txt; do pip install -r "$f"; done
+          playwright install --with-deps chromium
+      - name: Run self-tests
+        run: |
+          set -e
+          for s in skills/*/scripts/*.py; do
+            if grep -q -- "--autotest" "$s"; then
+              echo "== $s"
+              (cd "$(dirname "$(dirname "$s")")" && python3 "scripts/$(basename "$s")" --autotest)
+            fi
+          done
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

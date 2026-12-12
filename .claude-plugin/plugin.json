@@ -1,0 +1,8 @@
+{
+  "name": "tailored-learning",
+  "version": "0.1.0",
+  "description": "Agent skills to build tailored courses, Anki decks and mock exams for one learner.",
+  "author": { "name": "amberkite" },
+  "license": "MIT",
+  "repository": "https://github.com/amberkite/tailored-course"
+}

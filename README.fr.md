@@ -25,6 +25,18 @@ Chaque skill a son propre README en anglais et en français, avec l'installation
 
 Sur Claude.ai, zipper le dossier de la skill et le téléverser dans Paramètres, Capacités, Skills.
 
+## Installer comme plugin
+
+Dans Claude Code :
+
+```
+/plugin marketplace add amberkite/tailored-course
+/plugin install tailored-learning@tailored-course
+```
+
+Le plugin expose les deux skills de ce dépôt. Les dépendances Python s'installent toujours par
+`pip install -r skills/<nom>/requirements.txt`.
+
 ## Principes
 
 - **Des sorties déterministes.** Chaque page HTML produite tourne hors ligne, sans IA, sans
