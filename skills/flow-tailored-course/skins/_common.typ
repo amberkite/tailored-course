@@ -20,7 +20,9 @@
 #let pt(x) = x * cfg.ratio * 1pt
 #let body-height = (cfg.page.height - cfg.page.top - cfg.page.bottom) * 1mm
 #let accent = theme.accent
-#let fonts = theme.font + ("Noto Emoji",)
+// The arrows of the automatic links (→ answer, ← statement) are missing from Atkinson Hyperlegible and
+// Noto Emoji: DejaVu Sans Mono, embedded in Typst, draws them rather than an unshipped fallback.
+#let fonts = theme.font + ("Noto Emoji", "DejaVu Sans Mono")
 
 // ---- page attribution: the section that runs at the top of each page --------------------------
 

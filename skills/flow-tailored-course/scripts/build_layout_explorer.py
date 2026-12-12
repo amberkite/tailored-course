@@ -2,8 +2,8 @@
 """Layout explorer: one HTML page that paginates a course live, in the browser, at each change.
 
 Self-contained script: standard library only to build the page (Playwright and PyMuPDF for the
-autotest), plus render_pdf.py, layout.py, skins.py, cdn_assets.py and page_guard.py from the same
-skill. Nothing is rendered when the page is built: no PDF, no browser.
+autotest), plus render_pdf.py (with the automatic links of autolinks.py), layout.py, skins.py,
+cdn_assets.py and page_guard.py from the same skill. Nothing is rendered when the page is built: no PDF, no browser.
 
 The page holds:
 - the HTML of the course exactly as render_pdf.py builds it (its page_html function: cover and
@@ -485,6 +485,9 @@ def build(course, out, learner=None):
     if not sections:
         print("error: no section found in the course")
         return 2
+    code, sections = render_pdf.link_course(meta, sections)  # the links the PDF will have
+    if code:
+        return code
     lang = meta.get("lang", "en")
     try:
         profile, skin, settings = recommendation(meta, learner, lang)

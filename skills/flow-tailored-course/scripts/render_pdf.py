@@ -3,7 +3,7 @@
 
 Self-contained script: standard library, Playwright and PyMuPDF only, plus `cdn_assets.py`
 (KaTeX and marked, pinned), `skins.py` (the stylesheets of ../skins/) and `layout.py` (support, size,
-density, writing, profiles) from the same skill.
+density, writing, profiles) and `autolinks.py` (the automatic links) from the same skill.
 It imports nothing from any other skill or project.
 
 Usage:
@@ -37,7 +37,7 @@ Source format:
     A header of `key: value` lines up to the first `---` line, then one section per `# ` title.
     Header keys: title, subtitle, kicker, for, footer, hero, lang (fr|en, default en),
     cheat (index of the section laid out in two columns), skin (see --skin), profile, support,
-    size, density, writing (see --profile).
+    size, density, writing (see --profile), autolinks (`no` turns the automatic links off).
     The first italic line of a section is its function (shown under the title).
 
 Markers:
@@ -47,10 +47,17 @@ Markers:
     <!-- zone: N -->     N ruled lines to write on
     <!-- rating -->      the four Anki ratings, as boxes to tick
     <!-- pagebreak -->   page break
+    <!-- anchor: name -->   an anchor (`#name`) where it stands, e.g. in front of a bold label
+    <!-- links: term = target ; ... -->
+                         key terms linked to a heading or an item (autolinks.py; alias `liens`)
     ____                 blank to fill in
     ![caption](figures/x.svg)   figure with caption
     French aliases from the prototype are accepted: `note` (rating), `saut` (pagebreak),
     `parent` (companion).
+
+Automatic links (autolinks.py, both engines): the statement and the answer of an exercise or a
+quiz question are linked both ways, a mention such as "exercise 3" or "Q2" links to the item, key
+terms link to where they are explained. `autolinks: no` in the header turns this off.
 
 Rendering: marked + KaTeX in Chrome through Playwright, on your machine (the page is a local file;
 the only network use is the one-time fetch of the two libraries from the CDN, with an integrity
@@ -62,8 +69,8 @@ Requirements: python3, playwright (with Chrome or `playwright install chromium`)
 network access to cdn.jsdelivr.net for marked and KaTeX, unless --offline-assets is given.
 
 Exit codes: 0 success, 1 rendering or check failure (KaTeX error, missing image, internal link
-without target, section not found, failed autotest), 2 usage error (bad arguments, unreadable or
-empty source, missing template).
+without target, section not found, malformed `links` pair or unknown target, failed autotest),
+2 usage error (bad arguments, unreadable or empty source, missing template, bad `autolinks:` value).
 """
 import json
 import pathlib
@@ -75,6 +82,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import autolinks  # noqa: E402  (statement and answer, mentions, key terms: the links both engines get)
 import cdn_assets  # noqa: E402  (pinned KaTeX and marked, integrity hashes, offline copies)
 import layout  # noqa: E402  (support, size, density, writing, profiles)
 import skins  # noqa: E402  (the stylesheets of ../skins/, footer colours, embedded fonts)
@@ -111,6 +119,20 @@ def read_course(md_path):
             function, content = m.group(1), content[m.end():]
         sections.append((title.strip(), function, content))
     return meta, sections
+
+
+def link_course(meta, sections):
+    """(exit code, sections) after the automatic links of autolinks.py; the same sections when the
+    header says `autolinks: no`. The code is 1 on a malformed `links` pair or an unknown target, 2 on
+    a bad `autolinks:` value; the message is printed. Called by both engines right after read_course."""
+    try:
+        return 0, autolinks.apply(meta, sections, load_labels(meta.get("lang", "en")).get("autolinks"), BREAK_KEPT)
+    except autolinks.AutolinkUsageError as e:
+        print(f"error: {e}")
+        return 2, sections
+    except autolinks.AutolinkError as e:
+        print(f"FAILED: {e}")
+        return 1, sections
 
 
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
@@ -158,6 +180,7 @@ def prepare(md, base, labels, lay=None):
              f'<span class="chip g">☐ {r["good"]}</span><span class="chip b">☐ {r["easy"]}</span></span>')
     md = re.sub(r"<!--\s*(?:rating|note)\s*-->", lambda m: chips, md)
     md = re.sub(r"<!--\s*(?:pagebreak|saut)\s*-->", '\n\n<div class="pagebreak"></div>\n\n', md)
+    md = autolinks.ANCHOR.sub(lambda m: f'<span id="{m.group(1)}"></span>', md)  # a bold label's anchor
     # [ \t]*, not \s*: \s* ate the blank line after a figure, so the next paragraph fell
     # into the figure's HTML block and printed raw ** (independent review, 2026-12-12).
     md = re.sub(r"(?m)^!\[([^\]]*)\]\(([^)]+)\)[ \t]*$",
@@ -243,6 +266,9 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if not sections:
         print("error: no section found (a section starts with a line `# Title`)")
         return 2, {}
+    code, sections = link_course(meta, sections)
+    if code:
+        return code, {}
     try:
         lay = layout.resolve(meta, dict(options or {}, skin=skin))
     except (layout.LayoutError, skins.SkinError) as e:
@@ -547,6 +573,47 @@ footer: Figure
 }
 
 
+# The automatic links (autolinks.py): its test course, without the inline image it keeps for its own test.
+AUTOLINKS_COURSE = autolinks.EN.replace(" and ![Q3 image](figures/x.svg)", "")
+AUTOLINKS_LINKS = 22  # links in the text of AUTOLINKS_COURSE: 21 made by autolinks.py, 1 written by hand
+
+
+def text_links(pdf_path):
+    """[(page, target page)] of the internal links of the text: neither the contents page nor the
+    footer's link back to it."""
+    import fitz
+    with fitz.open(pdf_path) as doc:
+        return [(i, l.get("page", -1)) for i, p in enumerate(doc) if i > 0 for l in p.get_links()
+                if l["kind"] != fitz.LINK_URI and l.get("page", -1) != 0], len(doc)
+
+
+def autolinks_checks(render_fn, d, engine):
+    """Both engines: AUTOLINKS_COURSE has its AUTOLINKS_LINKS links, each landing on a page of the
+    text; with `autolinks: no`, only the link written by hand is left."""
+    import contextlib
+    import io
+    bad = []
+    for head, want in (("", AUTOLINKS_LINKS), ("autolinks: no\n", 1)):
+        src, pdf = d / "autolinks.md", d / "autolinks.pdf"
+        src.write_text(AUTOLINKS_COURSE.replace("lang: en\n", "lang: en\n" + head, 1), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code, _ = render_fn(src, pdf)
+        tag = f"{engine}, autolinks{': no' if head else ''}"
+        if code != 0:
+            bad.append(f"{tag}: render failed with code {code} ({out.getvalue().strip()[-160:]})")
+            continue
+        links, pages = text_links(pdf)
+        if len(links) != want or any(not 0 < target < pages for _, target in links):
+            bad.append(f"{tag}: {len(links)} links in the text, want {want}, each with a target page: {links}")
+    src = d / "autolinks.md"
+    src.write_text(AUTOLINKS_COURSE.replace("rise = Exercise 1", "rise = Exercise 9"), encoding="utf-8")
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        code, _ = render_fn(src, d / "autolinks.pdf")
+    if code != 1 or "rise = Exercise 9" not in out.getvalue():
+        bad.append(f"{engine}: an unknown key-term target gave exit {code} without naming the pair")
+    return bad
+
+
 # One course that uses every feature, rendered in every skin by the autotest.
 SKINS_COURSE = """title: Skins
 subtitle: Every feature, every skin
@@ -772,6 +839,7 @@ def autotest():
         code, _ = render(src, d / "nope.pdf", "nope")
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
+        bad += autolinks_checks(render, d, "chromium")
         bad += layout_checks(d, src)
     for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
         if pop_engine_arg(argv)[0] != want:

@@ -21,6 +21,35 @@
    "quote": "Citation",
    "feynman": "Explique-le avec tes mots",
    "companion": "Pour la personne qui accompagne"
+  },
+  "autolinks": {
+   "to_answer": "→ correctif",
+   "to_statement": "← énoncé",
+   "items": {
+    "exercise": [
+     "Exercice"
+    ],
+    "question": [
+     "Question",
+     "Q"
+    ],
+    "p": [
+     "P"
+    ],
+    "notion": [
+     "Notion"
+    ],
+    "prerequisite": [
+     "Prérequis"
+    ]
+   },
+   "quiz": [
+    "Quiz"
+   ],
+   "and": [
+    "et",
+    "ou"
+   ]
   }
  },
  "skins": {
