@@ -197,7 +197,7 @@ class Builder:
         text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<tcratings>", text)
         text = re.sub(r"</?b>", "**", text)
         text = re.sub(r"</?i>", "*", text)
-        text = autolinks.ANCHOR.sub(self.hand_anchor, text)
+        text = autolinks.sub_outside_code(autolinks.ANCHOR, self.hand_anchor, text)
         out = []
         for line in text.split("\n"):
             m = HEADING.match(line)

@@ -14,25 +14,34 @@ What it rewrites (on by default; the header key `autolinks: no` turns it off, an
 then reach the engines untouched):
     Items        a `##`/`###` heading or a bold label at the start of a line (`**Exercise 3.**`,
                  `**Q2.**`) whose text starts with an item word and a number (`Exercise 3`, `Q2`,
-                 `Notion 2`, `2.1`). The words come from `render.autolinks.items` in
-                 templates/<lang>.json, one list per kind of item (`Q` and `Question` are one kind).
-    Answers      the answer key is the section whose title matches render_pdf.BREAK_KEPT. An item
-                 found outside it (the statement, first occurrence) and inside it (the answer) gets
-                 `[→ answer](#...)` after its label or heading, and the answer `[← statement](#...)`
-                 (labels `to_answer`, `to_statement`). A `**Quiz.**` answer links back to the quiz
-                 heading (a heading holding a word of `render.autolinks.quiz`).
+                 `Exercise 2.1`), followed by the end of the label, `.`, `:`, `)`, ` (` or ` - ` and a
+                 title: `## Q3 2025 results` is no item. The words come from `render.autolinks.items`
+                 in templates/<lang>.json (English when the language has no file), one entry per kind
+                 (`Q` and `Question` are one kind), with `answered`: whether the kind has answers.
+                 One-letter words (`Q`, `P`) count in capitals only.
+    Answers      every section whose title matches render_pdf.BREAK_KEPT is an answer key. An item of
+                 an answered kind found outside them (the statement, first occurrence) and inside one
+                 (the answer) gets `[→ answer](#...)` after its label or heading, and the answer
+                 `[← statement](#...)` (labels `to_answer`, `to_statement`). A `**Quiz.**` answer links
+                 back to the quiz heading (a heading holding a word of `render.autolinks.quiz`). An item
+                 written twice outside the answer key, an answer without statement, numbered items
+                 without answer key: a `note:` line, never an error.
     Mentions     "exercise 3", "Q2", "notions 1 and 3" in running text link to the statement of the
-                 item (its answer when there is no statement). Never inside a heading, a link or an
-                 image, inline code or a code block, maths, an HTML comment or tag, a box title, or
-                 the block of that item itself. A mention of no item stays plain text.
-    Key terms    `<!-- links: term = target ; term = target -->` (French alias `liens`) is removed and
-                 links the first occurrence of each term in each section (whole word, any case, an
-                 optional plural s) to its target: a heading text, a section title or an item name;
-                 never inside the target's own block. A malformed pair or an unknown target is an
+                 item (its answer when there is no statement), unless the number is followed by
+                 another number (`Q1 2026`) or a word of `not_before` ("3 times"). Never inside a
+                 heading, a link (inline, reference, wrapped over two lines) or an image, a reference
+                 definition, a URL, inline code or a code block, maths, an HTML comment or tag, a box
+                 title, or the block of that item itself. A mention of no item stays plain text.
+    Key terms    `<!-- links: term = target ; term = target -->` (French alias `liens`; ignored inside
+                 code) is removed and links the first occurrence of each term in each section (whole
+                 word, any case, an optional plural s) to its target: a heading text, a section title,
+                 an item name, or an anchor written `#slug` or `#s<n>`; never inside the target's own
+                 block. A pair splits at its first ` = `. A malformed pair or an unknown target is an
                  error that names the pair.
     Anchors      a bold-label item that a link points to gets `<!-- anchor: name -->` in front of
                  its label; render_pdf.py turns the marker into an `id`, render_typst.py into a
-                 Typst label. An author may write the marker by hand; its name is then kept.
+                 Typst label (never inside code; the first of a name wins, a `note:` names the
+                 others). An author may write the marker by hand; its name is then kept.
 
 The rewrite is idempotent: run twice, it changes nothing more.
 
@@ -63,8 +72,63 @@ LINKS_MARKER = re.compile(r"<!--\s*(?:links|liens)\s*:(.*?)-->", re.S)
 # A bold label at the start of a line: box prefix, hand anchor, the label, a link right after it.
 LABEL = re.compile(r"^(?P<pre>(?:>[ ]?)*)(?P<anchor><!--\s*anchor:\s*(?P<name>[A-Za-z0-9][\w-]*)\s*-->)?"
                    r"(?P<label>\*\*(?P<inner>[^*\n]+)\*\*)(?P<nav>[ ]\[[^\]\n]*\]\(#[^)\s]*\))?")
-# What a mention or a term never touches: inline code, maths, links and images, comments, tags.
-PROTECTED = re.compile(r"(`+).+?\1|\$\$.+?\$\$|\$[^$\n]+?\$|!?\[[^\]\n]*\]\([^)\n]*\)|<!--.*?-->|<[^>\n]+>")
+# What a mention or a term never touches: inline code, maths, inline and reference links and images,
+# comments, tags and autolinks, bare URLs. Shortcut links (`[text]` with a definition) are added per course.
+PROTECTED = (r"(`+).+?\1|\$\$.+?\$\$|\$[^$\n]+?\$|!?\[[^\]\n]*\]\([^)\n]*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]"
+             r"|<!--.*?-->|<[^>\n]+>|\bhttps?://\S+|\bwww\.\S+")
+# A link reference definition, `[ref]: url "title"`: the whole line is left alone.
+REFDEF = re.compile(r"^ {0,3}(?:>\s?)*\[([^\]\n]+)\]:\s*\S")
+# Link text that wraps over two lines.
+WRAPPED = re.compile(r"!?\[[^\]\n]*\n[^\]\n]*\](?:\([^)\n]*\)|\[[^\]\n]*\])")
+INLINE_CODE = re.compile(r"(`+).+?\1")
+# What may follow the number of an item in a heading or a bold label: the end, `.`, `:`, `)`,
+# ` (` or ` - ` and a title. `## Q3 2025 results` is not an item.
+HEAD_END = re.compile(r"$|[.:)]|[ \t]\(|[ \t]+-[ \t]+\S")
+
+
+def code_ranges(text):
+    """[(start, end)] of the fenced code blocks and inline code spans of a text."""
+    out, pos, fence, start = [], 0, None, 0
+    for line in text.split("\n"):
+        end = pos + len(line)
+        m = FENCE.match(line)
+        if fence:
+            if m and m.group(1) == fence:
+                out.append((start, end))
+                fence = None
+        elif m:
+            fence, start = m.group(1), pos
+        else:
+            out += [(pos + x.start(), pos + x.end()) for x in INLINE_CODE.finditer(line)]
+        pos = end + 1
+    if fence:
+        out.append((start, len(text)))
+    return out
+
+
+def outside_code(rx, text):
+    """The matches of rx in text that do not start inside code."""
+    ranges = code_ranges(text)
+    return [m for m in rx.finditer(text) if not any(a <= m.start() < b for a, b in ranges)]
+
+
+def sub_outside_code(rx, fn, text):
+    """rx.sub(fn, text), code left verbatim: a marker inside a code block or inline code is text."""
+    out, pos = [], 0
+    for m in outside_code(rx, text):
+        out += [text[pos:m.start()], fn(m)]
+        pos = m.end()
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def anchor_notes(sections):
+    """One note per anchor name written more than once (outside code): the first one is used."""
+    count = {}
+    for _, _, content in sections:
+        for m in outside_code(ANCHOR, content):
+            count[m.group(1)] = count.get(m.group(1), 0) + 1
+    return [f"note: anchor '{n}' is written {c} times; links go to the first one" for n, c in count.items() if c > 1]
 
 
 class AutolinkError(Exception):
@@ -111,10 +175,14 @@ class Vocab:
 
     def __init__(self, cfg):
         self.to_answer, self.to_statement = cfg["to_answer"], cfg["to_statement"]
-        self.kind = {}
-        for kind, words in cfg["items"].items():
-            for w in words:
+        self.kind, self.answered = {}, set()
+        for kind, spec in cfg["items"].items():
+            for w in spec["words"]:
                 self.kind[w.lower()] = kind
+            if spec.get("answered"):
+                self.answered.add(kind)
+        self.not_before = re.compile(r"[ \u00a0]+(?:\d|(?:" + "|".join(re.escape(w) for w in cfg["not_before"])
+                                     + r")(?![\w]))", re.I)
         alts = "|".join(re.escape(w) for w in sorted(self.kind, key=len, reverse=True))
         self.item = re.compile(rf"(?<![\w])(?P<w>{alts})(?P<s>s?)(?P<sp>[  ]*)(?P<n>{NUM})(?![\w])", re.I)
         self.quiz = re.compile(r"(?<![\w])(?:" + "|".join(re.escape(w) for w in cfg["quiz"]) + r")(?![\w])", re.I)
@@ -125,7 +193,7 @@ class Vocab:
         """(kind, number) of an item match, or None when the spacing or the plural does not fit."""
         w = m.group("w")
         single = len(w) == 1
-        if single and (m.group("s") or m.group("sp")):
+        if single and (m.group("s") or m.group("sp") or not w.isupper()):
             return None
         if not single and not m.group("sp"):
             return None
@@ -134,9 +202,16 @@ class Vocab:
         return self.kind[w.lower()], m.group("n")
 
     def head(self, text):
-        """(kind, number) when text starts with an item, else None."""
-        m = self.item.match(text.strip())
-        return self.key(m) if m else None
+        """(kind, number) when text starts with an item followed by HEAD_END, else None."""
+        text = text.strip()
+        m = self.item.match(text)
+        if not m or not HEAD_END.match(text, m.end()):
+            return None
+        return self.key(m)
+
+    def name(self, text):
+        """The item as written at the start of text (`Exercise 3`)."""
+        return self.item.match(text.strip()).group(0)
 
     def is_quiz(self, text):
         return bool(self.quiz.search(text)) and self.head(text) is None
@@ -181,15 +256,33 @@ def line_states(lines):
     return out
 
 
-def rewrite_free(text, start, fn):
-    """Apply fn to the parts of text[start:] outside the protected spans; text[:start] is kept."""
+def rewrite_free(text, start, fn, protect, extra=()):
+    """Apply fn to the parts of text[start:] outside the protected spans (matches of protect, and the
+    (start, end) ranges of extra); text[:start] is kept."""
     out, pos = [text[:start]], start
-    for m in PROTECTED.finditer(text, start):
-        out.append(fn(text[pos:m.start()]))
-        out.append(m.group(0))
-        pos = m.end()
+    for a, b in sorted([m.span() for m in protect.finditer(text)] + list(extra)):
+        if b <= pos:
+            continue
+        a = max(a, pos)
+        out += [fn(text[pos:a]), text[a:b]]
+        pos = b
     out.append(fn(text[pos:]))
     return "".join(out)
+
+
+def wrapped_ranges(lines):
+    """{line: [(start, end)]} covered by a link whose text wraps over two lines."""
+    text, starts, pos = "\n".join(lines), [], 0
+    for line in lines:
+        starts.append(pos)
+        pos += len(line) + 1
+    out = {}
+    for m in WRAPPED.finditer(text):
+        for i, st in enumerate(starts):
+            a, b = max(m.start(), st), min(m.end(), st + len(lines[i]))
+            if a < b or (a == b and st <= m.start() <= st + len(lines[i])):
+                out.setdefault(i, []).append((a - st, b - st))
+    return out
 
 
 class Course:
@@ -215,7 +308,8 @@ class Course:
                     if level in (2, 3):
                         key = vocab.head(text) or (("quiz",) if vocab.is_quiz(text) else None)
                         if key:
-                            self.occ.append(dict(sec=s, line=i, form="heading", key=key, level=level))
+                            self.occ.append(dict(sec=s, line=i, form="heading", key=key, level=level,
+                                                 name=vocab.name(text) if key[0] != "quiz" else text))
                     continue
                 m = LABEL.match(line)
                 if m:
@@ -223,18 +317,44 @@ class Course:
                     key = vocab.head(inner) or (("quiz",) if vocab.is_quiz(inner) and len(inner) < 40 else None)
                     if key:
                         self.occ.append(dict(sec=s, line=i, form="label", key=key, level=9,
-                                             hand=m.group("name")))
+                                             hand=m.group("name"),
+                                             name=vocab.name(inner) if key[0] != "quiz" else inner))
         self.slug_count = {}
         for h in self.headings:
             self.slug_count[h[4]] = self.slug_count.get(h[4], 0) + 1
         for o in self.occ:
             o["end"] = self.block_end(o)
-        # statement: first occurrence outside the answer key; answer: first inside it
-        self.statement, self.answer_of = {}, {}
+        # statement: first occurrence outside every answer key; answer: first inside one, for the
+        # kinds that have answers (render.autolinks.items.<kind>.answered) and the quiz
+        self.statement, self.answer_of, twice = {}, {}, []
         for o in self.occ:
-            target = self.answer_of if self.answer[o["sec"]] else self.statement
-            target.setdefault(o["key"], o)
+            k = o["key"]
+            if not self.answer[o["sec"]]:
+                if k in self.statement and k != ("quiz",) and self.statement[k]["name"] not in twice:
+                    twice.append(self.statement[k]["name"])
+                self.statement.setdefault(k, o)
+            elif k[0] == "quiz" or k[0] in vocab.answered:
+                self.answer_of.setdefault(k, o)
+        for o in self.occ:  # an item without answers found only in the answer key is its own statement
+            if o["key"][0] not in vocab.answered and o["key"][0] != "quiz":
+                self.statement.setdefault(o["key"], o)
+        self.notes = []
+        if twice:
+            self.notes.append("note: items written more than once outside the answer key (links go to the "
+                              "first one): " + ", ".join(twice))
+        alone = [o["name"] for k, o in self.answer_of.items() if k not in self.statement and k[0] != "quiz"]
+        if alone:
+            self.notes.append("note: answers without a statement in this course: " + ", ".join(alone))
+        if not any(self.answer) and any(o["key"][0] in vocab.answered for o in self.occ):
+            self.notes.append("note: numbered items but no answer-key section (a section title with one of: "
+                              "answer key, answers, solutions, corrigé, correctif), so no statement-answer links")
         self.used = set()  # id() of the label occurrences a link points to
+        # shortcut reference links, `[text]` with a definition `[text]: url`, are protected as well
+        defs = sorted({re.sub(r"\s+", " ", m.group(1).strip()) for ls in self.lines for line in ls
+                       for m in [REFDEF.match(line)] if m}, key=len, reverse=True)
+        extra = r"|!?\[(?:" + "|".join(re.escape(d).replace(r"\ ", r"\s+") for d in defs) + r")\]" if defs else ""
+        self.protect = re.compile(PROTECTED + extra, re.I)
+        self.hand = {m.group(1) for _, _, c in sections for m in outside_code(ANCHOR, c)}
 
     def block_end(self, o):
         """The line after the block of an occurrence: a label runs to the next item or heading, a
@@ -293,7 +413,7 @@ class Course:
 
     def skip_line(self, s, i):
         line = self.lines[s][i]
-        return (self.protected[s][i] or HEADING.match(line) or CALLOUT_TITLE.match(line)
+        return (self.protected[s][i] or HEADING.match(line) or CALLOUT_TITLE.match(line) or REFDEF.match(line)
                 or (line.lstrip().startswith("<") and not line.lstrip().startswith("<!--")))
 
     def free_start(self, s, i):
@@ -305,22 +425,34 @@ class Course:
 
 
 def parse_terms(sections):
-    """[(term, target, the pair as written)] of every `links` marker of the course."""
+    """[(term, target, the pair as written)] of every `links` marker of the course (not in code). A
+    pair splits at its first ` = ` (else its first `=`): the target may hold `=`, never `;`."""
     pairs = []
     for _, _, content in sections:
-        for m in LINKS_MARKER.finditer(content):
+        for m in outside_code(LINKS_MARKER, content):
             for raw in m.group(1).split(";"):
                 if not raw.strip():
                     continue
-                term, eq, target = (x.strip() for x in raw.partition("="))
-                if not eq or not term or not target or "=" in target:
+                term, eq, target = (x.strip() for x in raw.partition(" = " if " = " in raw else "="))
+                if not eq or not term or not target:
                     raise AutolinkError(f"links marker: malformed pair '{raw.strip()}' (write: term = target)")
                 pairs.append((term, target, raw.strip()))
     return pairs
 
 
 def resolve_target(course, target, pair):
-    """(anchor, block (sec, start, end) or None) of a key-term target."""
+    """(anchor, block (sec, start, end); (-1, 0, 0) when none) of a key-term target."""
+    if target.startswith("#"):  # an anchor: a heading's slug, `s<n>`, or a hand anchor
+        name = target[1:]
+        for s, i, level, text, sl in course.headings:
+            if sl == name:
+                return sl, (s, i, course.heading_block(s, i, level))
+        n = re.fullmatch(r"s(\d+)", name)
+        if n and int(n.group(1)) < len(course.titles):
+            return name, (int(n.group(1)), 0, len(course.lines[int(n.group(1))]))
+        if name in course.hand:
+            return name, (-1, 0, 0)
+        raise AutolinkError(f"links marker: '{pair}': no heading, section or anchor '{target}'")
     m = course.v.item.fullmatch(target.strip())
     key = course.v.key(m) if m else None
     if key:
@@ -339,24 +471,29 @@ def resolve_target(course, target, pair):
     raise AutolinkError(f"links marker: '{pair}': unknown target '{target}' (a heading text, a section title or an item name)")
 
 
-def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY):
+def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
     """The sections with their automatic links; the same list when `autolinks: no`.
 
     meta, sections: as render_pdf.read_course returns them. cfg: `render.autolinks` of the course
     language (read from templates/ when None). answer_key: the pattern of the answer-key title
-    (render_pdf.BREAK_KEPT). Raises AutolinkError (malformed pair, unknown target)."""
+    (render_pdf.BREAK_KEPT); every section whose title matches it is an answer key. notes: a list
+    that receives the `note:` lines (an item written twice, an answer without statement, no answer
+    key), which never stop the render. Raises AutolinkError (malformed pair, unknown target)."""
     if not enabled(meta):
         return sections
     if cfg is None:
         cfg = load_config(meta.get("lang", "en"))
     vocab = Vocab(cfg)
     course = Course(sections, vocab, answer_key)
+    if notes is not None:
+        notes += course.notes
     terms = parse_terms(sections)
     resolved = [(t, *resolve_target(course, target, pair)) for t, target, pair in terms]
     lines = course.lines
 
     # 1. mentions
     for s in range(len(lines)):
+        wrapped = wrapped_ranges(lines[s])
         for i in range(len(lines[s])):
             if course.skip_line(s, i):
                 continue
@@ -367,14 +504,14 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY):
                     if m.start() < pos:
                         continue
                     key = vocab.key(m, plural=True)
-                    if key is None:
+                    if key is None or vocab.not_before.match(seg, m.end()):  # "Q1 2026", "3 times"
                         continue
                     out.append(seg[pos:m.start()])
                     out.append(link(m.group(0), key))
                     pos = m.end()
                     while True:  # "exercises 2 and 3", "Q1, 2 or 4"
                         c = vocab.chain.match(seg, pos)
-                        if not c:
+                        if not c or vocab.not_before.match(seg, c.end()):
                             break
                         out.append(seg[pos:c.start("n")])
                         out.append(link(c.group("n"), (key[0], c.group("n"))))
@@ -387,14 +524,15 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY):
                     return text
                 anchor = course.target(key)
                 return f"[{text}](#{anchor})" if anchor else text
-            lines[s][i] = rewrite_free(lines[s][i], course.free_start(s, i), mention)
+            lines[s][i] = rewrite_free(lines[s][i], course.free_start(s, i), mention, course.protect,
+                                       wrapped.get(i, ()))
 
     # 2. key terms: the first occurrence in each section, longest term first
     for term, anchor, (ts, t0, t1) in sorted(resolved, key=lambda r: -len(r[0])):
         words = r"\s+".join(re.escape(w) for w in term.split())
         rx = re.compile(rf"(?<![\w])(?:{words})s?(?![\w])", re.I)
         for s in range(len(lines)):
-            done = False
+            done, wrapped = False, wrapped_ranges(lines[s])
             for i in range(len(lines[s])):
                 if done:
                     break
@@ -410,7 +548,8 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY):
                         return seg
                     done = True
                     return f"{seg[:m.start()]}[{m.group(0)}](#{anchor}){seg[m.end():]}"
-                lines[s][i] = rewrite_free(lines[s][i], course.free_start(s, i), first)
+                lines[s][i] = rewrite_free(lines[s][i], course.free_start(s, i), first, course.protect,
+                                           wrapped.get(i, ()))
 
     # 3. statement and answer, both ways; the quiz answers back to the quiz heading
     after, before, label_nav = {}, {}, {}
@@ -451,8 +590,7 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY):
             new.append(line)
             if (s, i) in after:
                 new += [after[(s, i)], ""]
-        text = "\n".join(new)
-        text = LINKS_MARKER.sub("", text)
+        text = sub_outside_code(LINKS_MARKER, lambda m: "", "\n".join(new))
         out.append((title, function, text))
     return out
 
@@ -556,6 +694,63 @@ Suite.
 """
 
 
+EDGE = """title: Edge cases
+lang: en
+---
+# Questions
+*Locate yourself*
+
+**Q1.** A real question.
+
+## Q3 2025 results
+The heading is not an item.
+
+**Exercise 3 times a day** keeps you fit, not an item.
+
+### Exercise 1 - Real
+Statement of the real one.
+
+### Exercise 2 (two)
+Q1 2026 was good; repeat exercise 1 3 times, or exercise 1 x 2. A q1 in lower case. See exercise 1.
+See [exercise 1][ref], [exercise 1][], [exercise 1] and https://example.org/exercise-1 or <https://example.org/q1>.
+A link whose text [wraps over
+exercise 1 lines](#s0) stays intact.
+
+[exercise 1]: https://example.org/e1 "Exercise 1"
+[ref]: https://example.org/exercise-1
+
+`<!-- links: code = Exercise 9 -->` and `<!-- anchor: inline -->` stay text.
+
+```
+<!-- liens: block = Nowhere -->
+<!-- anchor: fenced -->
+```
+
+### Exercise 1 - Again
+A second statement of exercise 1.
+
+## Notion 2 - The idea
+Text.
+
+<!-- links: ratio = Ratio a = b ; idea = #notion-2-the-idea ; whole = #s1 -->
+
+## Ratio a = b
+A ratio. The idea. The whole.
+
+# Answer key
+*Correct yourself*
+
+**Notion 2, faded.** Not an answer.
+
+**Exercise 7.** No statement.
+
+# Solutions
+*More answers*
+
+**Exercise 2.** Answer in a second answer-key section; a ratio, the idea.
+"""
+
+
 def parse(text):
     """(meta, sections) of a test course, as render_pdf.read_course reads a file."""
     head, _, body = text.partition("\n---\n")
@@ -575,15 +770,72 @@ def dead_links(sections):
     return [t for _, t in links_of(sections) if t not in anchors and not re.fullmatch(r"s\d+", t)]
 
 
+def edge_checks(en):
+    """The fixes of the review: markers in code, reference links and URLs, stricter items, answered
+    kinds, several answer keys, notes, `links` pairs split at ` = `, `#slug` and `#s<n>` targets."""
+    bad = []
+    meta, secs = parse(EDGE)
+    notes = []
+    out = apply(meta, secs, en, notes=notes)
+    body = "\n".join(c for _, _, c in out)
+    src = "\n".join(c for _, _, c in secs)
+    for what, text in (
+            ("not an item (number then a number)", "## Q3 2025 results\nThe heading"),
+            ("not an item (number then a word)", "\n**Exercise 3 times a day** keeps"),
+            ("a mention before a number", "Q1 2026 was good"), ("a mention before 'times'", "exercise 1 3 times"),
+            ("a mention before 'x'", "exercise 1 x 2"), ("a lower-case single-letter word", "A q1 in"),
+            ("reference links", "See [exercise 1][ref], [exercise 1][], [exercise 1] and https://example.org/exercise-1 or <https://example.org/q1>."),
+            ("wrapped link text", "[wraps over\nexercise 1 lines](#s0)"),
+            ("reference definitions", '[exercise 1]: https://example.org/e1 "Exercise 1"\n[ref]: https://example.org/exercise-1'),
+            ("markers in inline code", "`<!-- links: code = Exercise 9 -->` and `<!-- anchor: inline -->`"),
+            ("markers in a code block", "```\n<!-- liens: block = Nowhere -->\n<!-- anchor: fenced -->\n```"),
+            ("a mention still linked", "See [exercise 1](#exercise-1-real)."),
+            ("an answer in a second answer key", "### Exercise 2 (two)\n[→ answer](#tc-answer-exercise-2)"),
+            ("back from the second answer key", "**Exercise 2.** [← statement](#exercise-2-two)"),
+            ("a target holding ' = '", "a [ratio](#ratio-a-b), the [idea](#notion-2-the-idea)."),
+            ("a #slug and a #s<n> target", "The [idea](#notion-2-the-idea). The [whole](#s1)."),
+            ("a notion is not answered", "## Notion 2 - The idea\nText.")):
+        if text not in body:
+            bad.append(f"edge: {what}: '{text}' not found")
+    if "**[Notion 2](#notion-2-the-idea), faded.** Not" not in body or "[[" in body or "](#" in body.split("[ref]: ")[1].split("\n")[0]:
+        bad.append("edge: a notion answer, a nested link or an altered definition")
+    if body.count("<!-- links") != src.count("<!-- links") - 1 or body.count("<!-- liens") != 1:
+        bad.append("edge: a links marker in code was removed, or the real one was kept")
+    for want in ("more than once outside the answer key (links go to the first one): Exercise 1",
+                 "answers without a statement in this course: Exercise 7"):
+        if not any(want in n for n in notes):
+            bad.append(f"edge: note missing: {want} (notes: {notes})")
+    if dead_links(out) or apply(meta, out, en) != out:
+        bad.append(f"edge: links without target {dead_links(out)}, or not idempotent")
+    notes = []
+    apply({"lang": "en"}, [("Practice", "", "### Exercise 1\nText.\n")], en, notes=notes)
+    if not any("no answer-key section" in n for n in notes):
+        bad.append(f"edge: no note for a course without answer key: {notes}")
+    dup = [("A", "", "<!-- anchor: x -->**Q1.** a\n\n<!-- anchor: x -->b\n\n`<!-- anchor: x -->`\n")]
+    if anchor_notes(dup) != ["note: anchor 'x' is written 2 times; links go to the first one"]:
+        bad.append(f"edge: anchor notes {anchor_notes(dup)}")
+    if sub_outside_code(ANCHOR, lambda m: "A", "<!-- anchor: a --> `<!-- anchor: b -->`\n```\n<!-- anchor: c -->\n```") \
+            != "A `<!-- anchor: b -->`\n```\n<!-- anchor: c -->\n```":
+        bad.append("edge: sub_outside_code touched code")
+    try:
+        apply(meta, [(t, f, c.replace("whole = #s1", "whole = #nowhere")) for t, f, c in secs], en)
+        bad.append("edge: an unknown #slug target gave no error")
+    except AutolinkError as e:
+        if "whole = #nowhere" not in str(e):
+            bad.append(f"edge: the message does not name the pair: {e}")
+    return bad
+
+
 def autotest():
     bad = []
     en, fr = load_config("en"), load_config("fr")
     for lang, cfg in (("en", en), ("fr", fr)):
-        for k in ("to_answer", "to_statement", "items", "quiz", "and"):
+        for k in ("to_answer", "to_statement", "items", "quiz", "and", "not_before"):
             if k not in cfg:
                 bad.append(f"templates/{lang}.json: render.autolinks.{k} missing")
-        if set(cfg.get("items", {})) != set(en.get("items", {})):
-            bad.append(f"templates/{lang}.json: item kinds differ from English")
+        if set(cfg.get("items", {})) != set(en.get("items", {})) or \
+                any(not v.get("words") or "answered" not in v for v in cfg.get("items", {}).values()):
+            bad.append(f"templates/{lang}.json: item kinds differ from English, or a kind lacks words or answered")
     meta, secs = parse(EN)
     out = apply(meta, secs, en)
     body = "\n".join(c for _, _, c in out)
@@ -662,6 +914,7 @@ def autotest():
         bad.append(f"fr: links without target: {dead_links(out)}")
     if apply(meta, out, fr) != out:
         bad.append("fr: not idempotent")
+    bad += edge_checks(en)
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1

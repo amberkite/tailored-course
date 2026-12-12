@@ -26,22 +26,37 @@
    "to_answer": "→ correctif",
    "to_statement": "← énoncé",
    "items": {
-    "exercise": [
-     "Exercice"
-    ],
-    "question": [
-     "Question",
-     "Q"
-    ],
-    "p": [
-     "P"
-    ],
-    "notion": [
-     "Notion"
-    ],
-    "prerequisite": [
-     "Prérequis"
-    ]
+    "exercise": {
+     "words": [
+      "Exercice"
+     ],
+     "answered": true
+    },
+    "question": {
+     "words": [
+      "Question",
+      "Q"
+     ],
+     "answered": true
+    },
+    "p": {
+     "words": [
+      "P"
+     ],
+     "answered": true
+    },
+    "notion": {
+     "words": [
+      "Notion"
+     ],
+     "answered": false
+    },
+    "prerequisite": {
+     "words": [
+      "Prérequis"
+     ],
+     "answered": false
+    }
    },
    "quiz": [
     "Quiz"
@@ -49,6 +64,10 @@
    "and": [
     "et",
     "ou"
+   ],
+   "not_before": [
+    "fois",
+    "x"
    ]
   }
  },

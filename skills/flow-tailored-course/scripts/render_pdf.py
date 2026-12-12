@@ -123,10 +123,16 @@ def read_course(md_path):
 
 def link_course(meta, sections):
     """(exit code, sections) after the automatic links of autolinks.py; the same sections when the
-    header says `autolinks: no`. The code is 1 on a malformed `links` pair or an unknown target, 2 on
+    header says `autolinks: no`. The `note:` lines (an item written twice, an answer without statement,
+    no answer key, an anchor name written twice) go to stderr. The code is 1 on a malformed `links` pair or an unknown target, 2 on
     a bad `autolinks:` value; the message is printed. Called by both engines right after read_course."""
+    notes = []
     try:
-        return 0, autolinks.apply(meta, sections, load_labels(meta.get("lang", "en")).get("autolinks"), BREAK_KEPT)
+        sections = autolinks.apply(meta, sections, load_labels(meta.get("lang", "en")).get("autolinks"),
+                                   BREAK_KEPT, notes)
+        for note in notes + autolinks.anchor_notes(sections):  # never an error: the render goes on
+            print(note, file=sys.stderr)
+        return 0, sections
     except autolinks.AutolinkUsageError as e:
         print(f"error: {e}")
         return 2, sections
@@ -152,8 +158,9 @@ def list_spacing(lines):
     return out
 
 
-def prepare(md, base, labels, lay=None):
-    """Turn the course markers into HTML; protect the maths from marked."""
+def prepare(md, base, labels, lay=None, anchors=None):
+    """Turn the course markers into HTML; protect the maths from marked. anchors: the names of the
+    `<!-- anchor: name -->` already placed in the page (the first one of a name wins, as in Typst)."""
     maths = []
 
     def keep(m):
@@ -180,7 +187,14 @@ def prepare(md, base, labels, lay=None):
              f'<span class="chip g">☐ {r["good"]}</span><span class="chip b">☐ {r["easy"]}</span></span>')
     md = re.sub(r"<!--\s*(?:rating|note)\s*-->", lambda m: chips, md)
     md = re.sub(r"<!--\s*(?:pagebreak|saut)\s*-->", '\n\n<div class="pagebreak"></div>\n\n', md)
-    md = autolinks.ANCHOR.sub(lambda m: f'<span id="{m.group(1)}"></span>', md)  # a bold label's anchor
+    anchors = set() if anchors is None else anchors
+
+    def anchor(m):  # a bold label's anchor; inside code the marker stays text
+        if m.group(1) in anchors:
+            return ""
+        anchors.add(m.group(1))
+        return f'<span id="{m.group(1)}"></span>'
+    md = autolinks.sub_outside_code(autolinks.ANCHOR, anchor, md)
     # [ \t]*, not \s*: \s* ate the blank line after a figure, so the next paragraph fell
     # into the figure's HTML block and printed raw ** (independent review, 2026-12-12).
     md = re.sub(r"(?m)^!\[([^\]]*)\]\(([^)]+)\)[ \t]*$",
@@ -195,7 +209,7 @@ def page_html(meta, sections, base, labels, skin=None, lay=None):
     """The HTML page of the course. lay: a layout from layout.resolve() (None: the skin alone)."""
     if lay is None:
         lay = layout.resolve({}, {"skin": skin} if skin else {})
-    chunks, maths = [], []
+    chunks, maths, anchors = [], [], set()
     toc = "".join(f'<li><span class="n">{n}</span><a href="#s{n}">{t}</a><span class="f">{f}</span></li>'
                   for n, (t, f, _) in enumerate(sections))
     hero = f'<img class="hero" src="{(base / meta["hero"]).resolve().as_uri()}">' if meta.get("hero") else ""
@@ -204,7 +218,7 @@ def page_html(meta, sections, base, labels, skin=None, lay=None):
              + (f'<div class="for">{meta["for"]}</div>' if meta.get("for") else "")
              + f'<div class="toc" id="toc"><div class="t">{labels["contents"]}</div><ol>{toc}</ol></div></div>')
     for n, (title, function, content) in enumerate(sections):
-        md, m = prepare(content, base, labels, lay)
+        md, m = prepare(content, base, labels, lay, anchors)
         shift = len(maths)
         md = re.sub(r"@@M(\d+)@@", lambda x: f"@@M{int(x.group(1)) + shift}@@", md)
         maths += m
@@ -578,6 +592,30 @@ AUTOLINKS_COURSE = autolinks.EN.replace(" and ![Q3 image](figures/x.svg)", "")
 AUTOLINKS_LINKS = 22  # links in the text of AUTOLINKS_COURSE: 21 made by autolinks.py, 1 written by hand
 
 
+ANCHORS_COURSE = """title: Anchors
+lang: en
+---
+# Anchors
+*Function*
+
+See [the first place](#dup).
+
+<!-- pagebreak -->
+
+First <!-- anchor: dup -->place.
+
+<!-- pagebreak -->
+
+Second <!-- anchor: dup -->place.
+
+```
+<!-- anchor: fenced -->
+```
+
+And `<!-- anchor: inline -->` in code.
+"""
+
+
 def text_links(pdf_path):
     """[(page, target page)] of the internal links of the text: neither the contents page nor the
     footer's link back to it."""
@@ -605,6 +643,26 @@ def autolinks_checks(render_fn, d, engine):
         links, pages = text_links(pdf)
         if len(links) != want or any(not 0 < target < pages for _, target in links):
             bad.append(f"{tag}: {len(links)} links in the text, want {want}, each with a target page: {links}")
+    # Anchor markers inside code print as text; of two anchors with one name the first wins, with a note.
+    src, pdf = d / "anchors.md", d / "anchors.pdf"
+    src.write_text(ANCHORS_COURSE, encoding="utf-8")
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+        code, _ = render_fn(src, pdf)
+    if code != 0:
+        bad.append(f"{engine}, anchors: render failed with code {code}")
+    else:
+        import fitz
+        with fitz.open(pdf) as doc:
+            texts = [p.get_text() for p in doc]
+        first = next((i for i, t in enumerate(texts) if "First place" in t), -1)
+        links, _ = text_links(pdf)
+        full = "\n".join(texts)
+        if links != [(1, first)]:
+            bad.append(f"{engine}, anchors: the link to a doubled anchor goes to {links}, want [(1, {first})]")
+        if "<!-- anchor: fenced -->" not in full or "<!-- anchor: inline -->" not in full:
+            bad.append(f"{engine}, anchors: a marker inside code did not print as text")
+        if "anchor 'dup' is written 2 times" not in err.getvalue():
+            bad.append(f"{engine}, anchors: no note for the doubled anchor ({err.getvalue().strip()})")
     src = d / "autolinks.md"
     src.write_text(AUTOLINKS_COURSE.replace("rise = Exercise 1", "rise = Exercise 9"), encoding="utf-8")
     with contextlib.redirect_stdout(io.StringIO()) as out:
