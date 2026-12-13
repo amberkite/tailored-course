@@ -413,7 +413,12 @@ function select(i) {
   sel = Math.max(0, Math.min(i, n - 1));
   shown.contentDocument.querySelectorAll(".pagedjs_page").forEach((p, j) => p.classList.toggle("sel", j === sel));
   const t = shown.contentDocument.querySelectorAll(".pagedjs_page")[sel];
-  if (t) t.scrollIntoView({block: "nearest"});
+  if (t) {  // "nearest", by hand: only the thumbnails' own frame scrolls, never the page around it
+    const se = shown.contentDocument.scrollingElement, r = t.getBoundingClientRect();
+    const vh = shown.contentWindow.innerHeight;
+    if (r.top < 0) se.scrollTop += r.top;
+    else if (r.bottom > vh) se.scrollTop += Math.min(r.bottom - vh, r.top);
+  }
   if (bigFrame && bigFrame.contentDocument) {
     const bd = bigFrame.contentDocument;
     bd.querySelectorAll(".pagedjs_page").forEach((p, j) => p.classList.toggle("sel", j === sel));
