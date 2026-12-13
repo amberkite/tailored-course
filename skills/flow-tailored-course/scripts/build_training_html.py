@@ -787,7 +787,9 @@ def browser_check(path):
         else:
             moves = wheel(pg, 900, 420, inner=body, start="document.querySelector('.app').getBoundingClientRect().top + scrollY - 60")
             end = pg.evaluate(f"[window.scrollY, document.documentElement.scrollHeight - innerHeight, {body}.scrollTop]")
-            if min(moves) < 0 or 0 in moves[:-1] or end[0] < end[1] - 1 or not end[2]:
+            # at the end of the inner pane, macOS Chrome keeps the gesture on it for one more tick
+            # (scroll latching): one step that moves nothing is allowed there, never two
+            if min(moves) < 0 or moves[:-1].count(0) > 1 or end[0] < end[1] - 1 or not end[2]:
                 bad.append(f"above 1280 px, the frame did not scroll inside then hand back to the page: moves {moves}, end {end}")
         pg.set_viewport_size({"width": 320, "height": 800})
         if pg.evaluate("document.documentElement.scrollWidth") > 330:
