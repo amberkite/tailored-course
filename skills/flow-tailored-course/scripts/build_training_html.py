@@ -647,6 +647,22 @@ def browser_check(path):
         pg.wait_for_timeout(300)
         if pg.locator(".band .pill.b-p1").count() < 1 or pg.evaluate("document.querySelector('[data-done]').textContent") != "2":
             bad.append("an exercise checked wrong and not rated is not counted as Again")
+        # the wheel: the page moves by exactly the wheel step, never back (a scroll call during the
+        # scroll would pull it back at each notion crossed)
+        pg.evaluate("window.scrollTo(0, 0)")
+        pg.wait_for_timeout(100)
+        moves = []
+        top = pg.evaluate("document.documentElement.scrollHeight - innerHeight")
+        for _ in range(25):
+            y0 = pg.evaluate("window.scrollY")
+            pg.mouse.wheel(0, 300)
+            pg.wait_for_timeout(120)
+            y1 = pg.evaluate("window.scrollY")
+            moves.append(y1 - y0)
+            if y1 >= top - 1:
+                break
+        if any(m != 300 for m in moves[:-1]) or moves[-1] < 0:
+            bad.append(f"wheel steps of 300 px moved the page by {moves}")
         pg.set_viewport_size({"width": 320, "height": 800})
         if pg.evaluate("document.documentElement.scrollWidth") > 330:
             bad.append("horizontal scrolling at 320 px")

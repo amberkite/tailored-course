@@ -58,6 +58,9 @@ FORBIDDEN = (
     ("sendBeacon", re.compile(r"\bsendBeacon\b")),
     ("EventSource", re.compile(r"\bEventSource\b")),
     ("dynamic import(", re.compile(r"\bimport\s*\(")),
+    # it scrolls the whole document from inside a sticky bar, and a page then jumps back while the
+    # reader scrolls (bug of the Training prototype, 2026-12-13): scroll a bar with scrollLeft instead
+    ("scrollIntoView", re.compile(r"\bscrollIntoView\b")),
     ("anthropic", re.compile(r"anthropic", re.I)),
     ("openai", re.compile(r"openai", re.I)),
     ("claude.complete", re.compile(r"\bclaude\s*\.\s*complete\b", re.I)),
@@ -81,7 +84,7 @@ def autotest():
                 "fetch(": "fetch('/x')", "XMLHttpRequest": "new XMLHttpRequest()", "WebSocket": "new WebSocket(u)",
                 "sendBeacon": "navigator.sendBeacon(u)", "EventSource": "new EventSource(u)",
                 "dynamic import(": "import('./m.js')", "anthropic": "Anthropic()", "openai": "OpenAI()",
-                "claude.complete": "claude.complete(p)", "window.claude": "window.claude.x"}[name]
+                "claude.complete": "claude.complete(p)", "window.claude": "window.claude.x", "scrollIntoView": "tab.scrollIntoView({block: 'nearest'})"}[name]
         if not problems(trap):
             bad.append(f"trap not caught: {name}")
     # a pinned library is left out; one byte changed and it is checked again
