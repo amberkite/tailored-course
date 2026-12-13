@@ -426,7 +426,7 @@ def unpack(files, out):
         if isinstance(v, dict):
             p.write_bytes(base64.b64decode(v["b64"]))
         else:
-            p.write_text(v, encoding="utf-8")
+            p.write_text(v, encoding="utf-8", newline="")  # the bytes as packed, on Windows too
     return sorted(files)
 
 
