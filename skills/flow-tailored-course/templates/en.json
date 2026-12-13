@@ -81,10 +81,11 @@
  },
  "layout": {
   "title": "Layout",
-  "question": "Which layout for the course? I suggest a profile, which you can adjust setting by setting.",
+  "question": "Which layout for the course? I suggest a profile, eco unless the learner needs more room to read, which you can adjust setting by setting.",
   "recommend": "Recommended for this learner: {profile}",
-  "goldilocks": "Not too much, not too little: four settings, three steps at most each. Past a threshold, larger is not more legible, and each step adds pages.",
+  "goldilocks": "Not too much, not too little: four settings, a few steps each, and one profile by default, eco. Past a threshold, larger is not more legible, and each step adds pages.",
   "profiles": {
+   "eco": "Eco (default): basic, A4, 10.5 pt, full width, small margins, compact",
    "struggling-child": "Struggling child: lisible, 14 pt, airy, large writing zones",
    "pupil": "Pupil: basic, 13 pt, standard",
    "adult-paper": "Adult, paper: encre (black and white), 12 pt, compact",
@@ -103,6 +104,8 @@
     "tablet": "Tablet"
    },
    "size": {
+    "10": "10 pt",
+    "10.5": "10.5 pt",
     "12": "12 pt",
     "13": "13 pt",
     "14": "14 pt"
@@ -125,7 +128,9 @@
     "tablet": "A 4:3 screen page of 180 x 240 mm, thin margins, links and contents unchanged."
    },
    "size": {
-    "12": "The minimum for running text.",
+    "10": "Paper saving, the smallest: full width, small margins; tables and captions keep their size.",
+    "10.5": "Paper saving (eco): full width between margins of 14 mm, the size of the first prototype.",
+    "12": "The minimum where the readability rules are required; the column keeps 45 to 70 characters per line.",
     "13": "One step of comfort for a young reader.",
     "14": "The useful maximum: beyond it, pages are added without better reading."
    },
@@ -148,7 +153,9 @@
    "skin_encre": "encre: no information carried by colour alone, for a black-and-white laser print.",
    "support_paper": "Paper: the course is read and written on in print.",
    "support_tablet": "Tablet: a page the size of the screen saves zooming; a design choice of the skill, no study cited.",
-   "size_12": "12 pt: the minimum for running text; past the critical print size, larger type no longer speeds reading (Legge and Bigelow 2011, references/print.md §3).",
+   "size_10": "10 pt: the fewest pages, for a confident adult reader; full width, and never for a child, a struggling, dyslexic or low-vision reader (references/print.md §0 and §3).",
+   "size_10.5": "10.5 pt: eco, the default since 0.10.0: full width and small margins, as the first prototype printed, to spare paper; for a reader at ease, never where the readability rules are required (references/print.md §0 and §3).",
+   "size_12": "12 pt: the minimum where the readability rules are required; past the critical print size, larger type no longer speeds reading (Legge and Bigelow 2011, references/print.md §3).",
    "size_13": "13 pt: one step of comfort for a young reader, inside the 12-14 pt range of the BDA guide (references/print.md §3).",
    "size_14": "14 pt: for a struggling, dyslexic or low-vision reader; no more, as larger no longer helps (Legge and Bigelow 2011; BDA; references/print.md §3).",
    "density_airy": "Airy: line height 1.5, what the BDA guide asks for dyslexic readers (references/print.md §4).",
@@ -166,10 +173,11 @@
    "skin": "Skin",
    "advice": "Advice:",
    "pages": "{n} pages",
-   "delta": "{k} compared with standard",
-   "same": "as many as standard",
-   "standard": "standard",
-   "standard_is": "Standard: {skin}, A4, 12 pt, standard, normal zones ({n} pages).",
+   "delta": "{k} compared with eco",
+   "same": "as many as eco",
+   "standard": "eco",
+   "standard_is": "Default (eco): {skin}, A4, 10.5 pt, full width, compact, normal zones ({n} pages).",
+   "standard_is_own": "Default: {skin}, A4, its own size and spacing, normal zones ({n} pages).",
    "recommended": "recommended",
    "computing": "Paginating...",
    "computed": "Paginated in {s} s.",

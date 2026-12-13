@@ -9,8 +9,9 @@ The page holds:
 - the HTML of the course exactly as render_pdf.py builds it (its page_html function: cover and
   contents, typed boxes, answer zones, question blocks, cheat sheet, KaTeX maths, figures embedded
   as data), with the answer zones marked with their number of lines;
-- the four skins (their stylesheets, fonts embedded) and, for each of the 288 combinations of skin,
-  support, size, density and writing, the lines layout.py adds (layout.rules), so the browser
+- the four skins (their stylesheets, fonts embedded) and, for each of the 432 admitted combinations
+  of skin, support, size, density and writing (480, less the sizes under 12 pt with the `lisible`
+  skin, refused by layout.py), the lines layout.py adds (layout.rules), so the browser
   rebuilds the very stylesheet render_pdf.py would use (the autotest checks it byte for byte);
 - the profiles, the recommendation, the advice and their sources (layout.py, templates/<lang>.json).
 In the browser, each change of profile, skin or setting rebuilds that stylesheet and paginates the
@@ -19,13 +20,15 @@ or embedded with --offline-assets): same @page rules, same computed margins and 
 section breaks as the PDF. The recalculation waits 300 ms after the last change, shows an
 indicator, and keeps the previous pages on screen until the new ones are ready.
 Shown: every page as a clickable thumbnail, the chosen page enlarged, "N pages (+k compared with
-standard)" (the standard, computed once at loading, is the recommended skin on A4, 12 pt, standard
-density, normal zones), the advice of each setting, the recommended combination starred, and the
-lines to write in the course header. Keyboard: Tab between groups, arrows inside a group.
+eco)" (the reference, computed once at loading, is the default profile eco in the recommended skin,
+or in basic when that skin is lisible), the advice of each setting, the recommended combination
+starred, and the lines to write in the course header (always `profile:` or `skin:`, which the
+renderers require). A setting the chosen skin refuses (under 12 pt with lisible) is greyed out.
+Keyboard: Tab between groups, arrows inside a group.
 
 The page count is an estimate: Paged.js lays the pages out in the browser window, while the PDF
 comes from Typst (render_pdf.py's default engine) or Chrome (`--engine chromium`). The estimate
-does not depend on the engine; the autotest measures its gap to both PDFs on four combinations
+does not depend on the engine; the autotest measures its gap to both PDFs on five combinations
 (the Typst engine keeps within 10 % of Chrome: render_typst.py --parity); the PDF is the reference.
 
 Deterministic: no AI, no randomness in the page's own code, no network but the pinned CDN; the
@@ -69,7 +72,8 @@ LIB_NAMES = ("katex.css", "katex.js", "marked.js", "paged.js")
 MIME = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
         ".gif": "image/gif", ".webp": "image/webp"}
 ZONE = re.compile(r'class=(\\?)"zone\1" style=\1"height:([\d.]+)mm\1"')
-FIDELITY = (  # the four combinations the autotest compares with render_pdf.py
+FIDELITY = (  # the five combinations the autotest compares with render_pdf.py
+    ("basic", "paper", "10.5", "compact", "normal"),  # eco, the default
     ("basic", "paper", "12", "standard", "normal"),
     ("lisible", "paper", "14", "airy", "large"),
     ("encre", "paper", "12", "compact", "normal"),
@@ -135,10 +139,31 @@ def recommendation(meta, learner, lang):
     return lay["profile"], lay["skin"], lay["settings"]
 
 
-def style_data():
-    """The skins and, per combination, the indices of the lines layout.rules() appends."""
-    lines, index, rules = [], {}, {}
+def combos():
+    """Every admitted combination (skin, support, size, density, writing): those layout.resolve()
+    refuses (a size under 12 pt with the lisible skin) are left out."""
+    out = []
     for c in itertools.product(skins.available(), *(layout.AXES[a] for a in AXES)):
+        try:
+            layout.resolve({}, dict(zip(("skin",) + AXES, c)), quiet=True)
+        except layout.LayoutError:
+            continue
+        out.append(c)
+    return out
+
+
+def reference(skin):
+    """The combination the page counts are compared with: the profile eco in this skin, or in basic
+    when this skin refuses it (lisible)."""
+    eco = layout.PROFILES[layout.DEFAULT_PROFILE]
+    c = (skin,) + tuple(eco[a] for a in AXES)
+    return dict(zip(("skin",) + AXES, c if c in combos() else (eco["skin"],) + c[1:]))
+
+
+def style_data():
+    """The skins and, per admitted combination, the indices of the lines layout.rules() appends."""
+    lines, index, rules = [], {}, {}
+    for c in combos():
         lay = layout.resolve({}, dict(zip(("skin",) + AXES, c)), quiet=True)
         _, out = layout.rules(lay)
         ids = []
@@ -250,11 +275,14 @@ function el(tag, attrs, text) { const e = document.createElement(tag); for (cons
 function profileCombo(p) { const v = D.profiles[p], c = {skin: v.skin}; AX.forEach(a => c[a] = v[a]); return c; }
 
 // ---- the stylesheet of a combination: the skin scaled, then the lines of layout.rules() ----
-function scale(css, r) { return css.replace(/font-size:\s*([\d.]+)pt/g, (_, x) => "font-size: " + (parseFloat(x) * r).toFixed(2) + "pt"); }
+// layout.scaled_size: at 10 and 10.5 pt, small texts keep their size and headings stay above the running text
+function sized(x, r, t) { return r < 1 && t < 12 ? (x <= t ? x : Math.max(t, x * r)) : x * r; }
+function scale(css, r, t) { return css.replace(/font-size:\s*([\d.]+)pt/g, (_, x) => "font-size: " + sized(parseFloat(x), r, t).toFixed(2) + "pt"); }
 function cssFor(c) {
   const s = D.skins[c.skin];
-  return scale(s.css, Number(c.size) / s.size) + D.mark + D.rules[key(c)].map(i => D.lines[i]).join("\n") + "\n";
+  return scale(s.css, Number(c.size) / s.size, Number(c.size)) + D.mark + D.rules[key(c)].map(i => D.lines[i]).join("\n") + "\n";
 }
+const allowed = c => D.rules[key(c)] !== undefined;
 // Paged.js 0.4.3 fails ("item doesn't belong to list") on a selector list that holds :first-of-type
 // in a rule with a break; the same rules, one selector each, mean the same thing.
 function forPaged(css) {
@@ -420,13 +448,15 @@ function build() {
     D.values[a].forEach(v => {
       const b = el("button", {type: "button", role: "radio", "data-axis": a, "data-value": v, "aria-checked": "false"});
       b.textContent = (a === "skin" ? v : L.values[a][v]) + (D.rec[a] === v ? " ★" : "");
-      b.addEventListener("click", () => { st[a] = v; changed(); });
+      b.addEventListener("click", () => { pick(a, v); });
       b.addEventListener("keydown", e => {
         const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
         if (!step) return;
         e.preventDefault();
-        const vals = D.values[a], i = (vals.indexOf(st[a]) + step + vals.length) % vals.length;
-        st[a] = vals[i]; changed();
+        const vals = D.values[a];
+        let i = vals.indexOf(st[a]);
+        do { i = (i + step + vals.length) % vals.length; } while (!allowed(Object.assign({}, st, {[a]: vals[i]})) && vals[i] !== st[a]);
+        pick(a, vals[i]);
         g.querySelector('[data-value="' + vals[i] + '"]').focus();
       });
       g.appendChild(b);
@@ -435,19 +465,30 @@ function build() {
     $("axes").appendChild(el("p", {class: "advice", id: "adv-" + a}));
   });
 }
+// A choice the skin refuses (under 12 pt with lisible) is greyed out; choosing lisible lifts the size to 12 pt.
+function pick(a, v) {
+  const next = Object.assign({}, st, {[a]: v});
+  if (!allowed(next)) {
+    if (a !== "skin") return;
+    next.size = "12";
+  }
+  Object.assign(st, next); changed();
+}
 function counts() {
   const n = cache[key(st)];
   $("count").textContent = n === undefined ? "" : fmt(X.pages, {n: n});
   if (n === undefined || std === null) { $("delta").textContent = ""; }
   else { const k = n - std; $("delta").textContent = "(" + (k === 0 ? X.same : fmt(X.delta, {k: (k > 0 ? "+" : "") + k})) + ")"; }
   $("recmark").innerHTML = same(st, D.start) ? '<span class="badge">★ ' + esc(X.recommended) + "</span>" : "";
-  $("std").textContent = std === null ? "" : fmt(X.standard_is, {skin: D.start.skin, n: std});
+  $("std").textContent = std === null ? "" : fmt(X.standard_is, {skin: D.base.skin, n: std});
 }
 function ui() {
   document.querySelectorAll("[data-profile]").forEach(b => b.setAttribute("aria-pressed", String(same(profileCombo(b.dataset.profile), st))));
   document.querySelectorAll("[data-axis]").forEach(b => {
     const on = st[b.dataset.axis] === b.dataset.value;
     b.setAttribute("aria-checked", String(on)); b.setAttribute("tabindex", on ? "0" : "-1");
+    const ok = b.dataset.axis === "skin" || allowed(Object.assign({}, st, {[b.dataset.axis]: b.dataset.value}));
+    b.disabled = !ok; b.setAttribute("aria-disabled", String(!ok));
   });
   AX.forEach(a => { $("adv-" + a).innerHTML = esc(L.describe[a][st[a]]) + "<br><b>" + esc(X.advice) + "</b> " + esc(L.reasons[a + "_" + st[a]]); });
   $("adv-skin").innerHTML = "<b>" + esc(X.advice) + "</b> " + esc(L.reasons["skin_" + st.skin]);
@@ -462,7 +503,7 @@ async function start() {
   try {
     const warn = await prepare();
     if (warn) $("std").textContent = warn;
-    const base = Object.assign({}, D.start, {support: "paper", size: "12", density: "standard", writing: "normal"});
+    const base = D.base;
     setBusy(true, X.computing);
     std = await API.measure(base);
     cache[key(base)] = std;
@@ -511,7 +552,7 @@ def build(course, out, learner=None):
         "title": meta.get("title", course.stem), "lang": lang, "labels": layout.labels(lang), "axes": list(AXES),
         "values": dict({a: list(v) for a, v in layout.AXES.items()}, skin=skins.available()),
         "profiles": layout.PROFILES, "profileOrder": list(layout.PROFILES), "recProfile": profile,
-        "rec": start, "start": start, "skins": sk, "lines": lines, "rules": rules, "mark": layout.LAYOUT_MARK,
+        "rec": start, "start": start, "base": reference(skin), "skins": sk, "lines": lines, "rules": rules, "mark": layout.LAYOUT_MARK,
         "zoneMm": zone_mm, "src": src, "libs": tags, "offline": bool(libs),
     }
     blob = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).replace("</", "<\\/")
@@ -607,8 +648,14 @@ def autotest():
             if cdn_assets.check_page_sri(html) or "file://" in page_guard.strip_pinned(html) or "data:image/svg+xml;base64," not in html:
                 bad.append("CDN tag without integrity, a local address left, or the figure not embedded")
             data = json.loads(html.split('type="application/json">', 1)[1].split("</script>", 1)[0].replace("<\\/", "</"))
-            if len(data["rules"]) != 4 * 72 or data["zoneMm"]["normal"] != {"3": 23.4}:
-                bad.append("the page needs the 288 combinations and the zone heights")
+            if len(data["rules"]) != 432 or data["zoneMm"]["normal"] != {"3": 23.4}:
+                bad.append(f"the page needs the 432 admitted combinations and the zone heights ({len(data['rules'])})")
+            if any(k.startswith("lisible|") and k.split("|")[2] in ("10", "10.5") for k in data["rules"]):
+                bad.append("a size under 12 pt with lisible is offered")
+            if data["base"] != {"skin": "basic", "support": "paper", "size": "10.5", "density": "compact", "writing": "normal"}:
+                bad.append(f"the page counts must be compared with eco, got {data['base']}")
+            if data["profileOrder"][0] != "eco":
+                bad.append("the profile eco, the default, must come first")
             if 'data-lines=\\"3\\"' not in data["src"] or "pagedjs@" + cdn_assets.PAGED_VERSION not in data["libs"]["paged.js"]:
                 bad.append("zones not marked, or Paged.js not pinned")
         with contextlib.redirect_stdout(io.StringIO()):
@@ -636,7 +683,7 @@ def autotest():
                     pg.goto(out.resolve().as_uri())
                     pg.wait_for_function("window.EXPLORER && window.EXPLORER.ready", timeout=120000)
                     diff = 0
-                    for c in itertools.product(skins.available(), *(layout.AXES[a] for a in AXES)):
+                    for c in combos():
                         want = layout.stylesheet(layout.resolve({}, dict(zip(("skin",) + AXES, c)), quiet=True))
                         if pg.evaluate("c => EXPLORER.cssFor(c)", dict(zip(("skin",) + AXES, c))) != want:
                             diff += 1

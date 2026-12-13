@@ -13,12 +13,13 @@ nothing from any other skill or project. PyMuPDF is used by the autotest only.
 
 Usage:
     python3 render_typst.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
-        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact|dense]
-        [--writing small|normal|large] [--offline-assets <folder>]
+        [--support paper|tablet] [--size 10|10.5|12|13|14] [--density airy|standard|compact|dense]
+        [--writing small|normal|large] [--offline-assets <folder>] [--defaults]
     python3 render_typst.py --autotest
     python3 render_typst.py --parity      (Typst against Chromium, every skin; needs Playwright)
 
-Same options as render_pdf.py (see its help). --offline-assets is accepted and ignored: Typst
+Same options as render_pdf.py (see its help), the same refusal of a source that names neither
+`skin:` nor `profile:` (exit 2, unless --defaults). --offline-assets is accepted and ignored: Typst
 needs no CDN. Every skin has its Typst template, ../skins/<name>.typ (its theme), completed by
 ../skins/_common.typ (the functions shared by every skin). A skin without template would be a
 usage error (exit 2) that names the Chromium engine as the way out (`render_pdf.py --engine chromium`).
@@ -378,7 +379,7 @@ def settings(lay, skin):
     s, src = lay["settings"], lay["source"]
     support = s["support"]
     w, h = layout.PAGE[support]
-    top, side, bottom = layout.TABLET_MARGINS if support == "tablet" else f["margins"]
+    top, side, bottom = layout.margins(lay)
     if src["density"] == "default":
         sp = DEFAULT_SPACING.get(skin, DEFAULT_SPACING["basic"])
         lh, par, li, box, head = (sp[k] for k in ("lh", "par", "li", "box", "head"))
@@ -715,9 +716,10 @@ def autotest():
             bad += b
             if name != "encre" and not any(k.split("+")[-1].startswith("NotoEmoji") for k in f["fonts"]):
                 bad.append(f"skins course, {name}: the box symbols (Noto Emoji) are missing")
-            measure = render_pdf.line_measure(d / "skins.pdf")
-            if not 45 <= measure <= 70:
-                bad.append(f"skins course, {name}: {measure:.0f} characters per line, outside 45-70")
+            problem = render_pdf.measure_problem(d / "skins.pdf",
+                                                 layout.resolve({}, {"skin": name}, quiet=True), f"skins course, {name}")
+            if problem:
+                bad.append(problem)
         # The automatic links: their count and targets, `autolinks: no`; the arrows in every skin's font.
         bad += render_pdf.autolinks_checks(render, d, "typst")
         bad += render_pdf.print_checks(render, d, "typst")[0]
@@ -784,15 +786,23 @@ def autotest():
             for sup, size, den in itertools.product(layout.AXES["support"], layout.AXES["size"], layout.AXES["density"]):
                 tag = f"{name}/{sup}/{size}/{den}"
                 pdf = d / "grid.pdf"
-                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    code, info = render(src, pdf, name, {"support": sup, "size": size, "density": den})
+                opts = {"support": sup, "size": size, "density": den}
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                    code, info = render(src, pdf, name, opts)
+                if name == "lisible" and float(size) < layout.READABLE_FLOOR:  # the readability rules
+                    if code != 2 or "print.md §3" not in out.getvalue():
+                        bad.append(f"layout {tag}: exit {code}, want 2 (under 12 pt with lisible)")
+                    continue
                 if code != 0:
                     bad.append(f"layout {tag}: render failed with code {code}")
                     continue
                 pages[(sup, size, den)] = info["pages"]
-                measure = render_pdf.line_measure(pdf)
-                if not 45 <= measure <= 70:
-                    bad.append(f"layout {tag}: {measure:.0f} characters per line, outside 45-70")
+                problem = render_pdf.measure_problem(pdf,
+                                                     layout.resolve({}, dict(opts, skin=name), quiet=True), f"layout {tag}")
+                if problem:
+                    bad.append(problem)
+                if size == "10.5" and den == "compact" and render_pdf.body_size(pdf) != 10.5:
+                    bad.append(f"layout {tag}: running text at {render_pdf.body_size(pdf)} pt, want 10.5")
                 if sup == "tablet" and size == "12" and den == "standard":
                     f = pdf_facts(pdf)
                     w, h = f["size_mm"]
@@ -806,6 +816,9 @@ def autotest():
             dense = pages.get(("paper", "12", "dense"))
             if dense and compact and dense > compact:
                 bad.append(f"layout {name}: dense ({dense} pages) longer than compact ({compact})")
+            eco = pages.get(("paper", "10.5", "compact"))
+            if eco and compact and eco > compact:
+                bad.append(f"layout {name}: 10.5 pt compact ({eco} pages) longer than 12 pt compact ({compact})")
         # The public examples, in their own skin.
         for example in sorted(SKILL.glob("examples/*/Components/course.md")):
             tag = f"example {example.parent.parent.name}"
@@ -817,10 +830,16 @@ def autotest():
             lang = render_pdf.read_course(example)[0].get("lang", "en")
             b, _ = contract(tag, d / "ex.pdf", info, render_pdf.load_labels(lang), (), info["skin"])
             bad += b
-            measure = render_pdf.line_measure(d / "ex.pdf")
-            if not 45 <= measure <= 70:
-                bad.append(f"{tag}: {measure:.0f} characters per line, outside 45-70")
+            problem = render_pdf.measure_problem(d / "ex.pdf",
+                                                 layout.resolve(render_pdf.read_course(example)[0], {}, quiet=True), tag)
+            if problem:
+                bad.append(problem)
+        # The default profile eco against the default before 0.10.0, on the two examples.
+        eco_bad, eco_rows = render_pdf.eco_checks(render, d, "typst")
+        bad += eco_bad
+        print("\n".join(eco_rows))
         shutil.rmtree(d / "figures", ignore_errors=True)
+    bad += render_pdf.guard_checks("typst")
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
@@ -834,7 +853,7 @@ PARITY_TOLERANCE = 0.10  # pages, Typst against Chromium
 
 def parity():
     """Typst against Chromium, every skin, on the skins course and the public examples: pages within
-    10 %, 45 to 70 characters per line in both, the footers, internal links and bookmarks of the
+    10 %, the line length of the layout in both (render_pdf.measure_problem), the footers, internal links and bookmarks of the
     contract, PDF/UA-1 for Typst. Prints a table (pages, size, seconds); needs Playwright and Chromium."""
     import contextlib
     import io
@@ -871,6 +890,10 @@ def parity():
                         bad.append(f"{name}/{tag}/{engine}: render failed with code {code}")
                         break
                     facts[engine] = (info["pages"], pdf.stat().st_size, secs, render_pdf.line_measure(pdf))
+                    problem = render_pdf.measure_problem(pdf, layout.resolve(render_pdf.read_course(src)[0],
+                                                                             {"skin": name}, quiet=True), f"{name}/{tag}/{engine}")
+                    if problem:
+                        bad.append(problem)
                     if engine == "typst":
                         lang = render_pdf.read_course(src)[0].get("lang", "en")
                         bad += contract(f"{name}/{tag}", pdf, info, render_pdf.load_labels(lang), (), name)[0]
@@ -882,9 +905,6 @@ def parity():
                             f"{cm:4.1f} / {tm:4.1f} car.")
                 if "/mock" not in tag and abs(tp - cp) > PARITY_TOLERANCE * cp + 1e-9:
                     bad.append(f"{name}/{tag}: {tp} pages with Typst, {cp} with Chromium (beyond 10 %)")
-                for engine, m in (("chromium", cm), ("typst", tm)):
-                    if not 45 <= m <= 70:
-                        bad.append(f"{name}/{tag}/{engine}: {m:.0f} characters per line, outside 45-70")
         browser.close()
     print("skin     course                     Chromium -> Typst: pages, size, time; characters per line")
     print("\n".join(rows))
@@ -898,7 +918,7 @@ def parity():
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    args = sys.argv[1:]
+    defaults, args = render_pdf.pop_defaults_arg(sys.argv[1:])
     try:
         args = drop_offline(args)
         skin, args = skins.pop_skin_arg(args)
@@ -915,6 +935,9 @@ def main():
     if len(args) != 2 or args[0].startswith("-"):
         print(__doc__)
         return 2
+    refused = render_pdf.choice_guard(args[0], skin, options, defaults)
+    if refused:
+        return refused
     return render(args[0], args[1], skin, options)[0]
 
 

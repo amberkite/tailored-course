@@ -29,6 +29,11 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
 | `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |
+| `skin` | the style chosen in the intake (F4): `basic`, `clean`, `lisible` or `encre` |
+| `profile` | the layout chosen in the intake (F5): `eco` (the default), `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`; `size:`, `density:`, `support:`, `writing:` override one setting (`print.md` §5) |
+
+The renderers refuse a header with neither `skin:` nor `profile:` (exit 2): the style and the layout are
+the user's choice, asked in the intake (F4, F5).
 
 The `for` line is the only place the profile appears in the course. `export_notebooklm.py`
 drops it.

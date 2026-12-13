@@ -14,12 +14,16 @@
 // left of every page's footer),
 // toc, cheat, text_x.
 //
-// theme sizes are the point sizes of the skin's stylesheet (skins/<name>.css), scaled by cfg.ratio.
+// theme sizes are the point sizes of the skin's stylesheet (skins/<name>.css), scaled by cfg.ratio (pt()).
 //
 // PDF/UA-1: the footer is a page artifact, so it carries no link (Typst refuses a link in an
 // artifact); the bookmarks and the contents on the cover lead to each section.
 
-#let pt(x) = x * cfg.ratio * 1pt
+// At 10 and 10.5 pt (cfg.size under 12) a text already at or under the running size keeps its size and a
+// larger one never goes under it: layout.scaled_size(), the same rule as the stylesheets.
+#let pt(x) = if cfg.ratio < 1 and cfg.size < 12 {
+  (if x <= cfg.size { x } else { calc.max(cfg.size, x * cfg.ratio) }) * 1pt
+} else { x * cfg.ratio * 1pt }
 #let body-height = (cfg.page.height - cfg.page.top - cfg.page.bottom) * 1mm
 #let accent = theme.accent
 // The arrows of the automatic links (→ answer, ← statement) are missing from Atkinson Hyperlegible and
@@ -179,6 +183,9 @@
     })
 }
 
+// A spaced hyphen never starts a line of the cover: a no-break space before it ("design - mock exam").
+#let keep-dash(s) = s.replace(" - ", "\u{a0}- ")
+
 // A box: the skin's frame (fill, stroke, radius) around a title led by the kind's symbol.
 #let callout(kind, title, body) = {
   let k = theme.kinds.at(kind, default: theme.kinds.abstract)
@@ -236,8 +243,8 @@
   text(size: pt(c.kicker.size), fill: c.kicker.fill, weight: "bold", m.kicker)
   block(above: 4pt, below: 6pt, width: 100%, stroke: (bottom: c.title.at("rule", default: none)),
     inset: (bottom: if c.title.at("rule", default: none) != none { 6pt } else { 0pt }),
-    text(size: pt(c.title.size), fill: c.title.fill, weight: "bold", m.title))
-  block(below: 12pt, text(size: pt(c.sub.size), fill: c.sub.fill, m.subtitle))
+    text(size: pt(c.title.size), fill: c.title.fill, weight: "bold", keep-dash(m.title)))
+  block(below: 12pt, text(size: pt(c.sub.size), fill: c.sub.fill, keep-dash(m.subtitle)))
   if m.reader != "" {
     block(width: calc.min(cfg.col, 182) * 1mm, below: 12pt, inset: (x: 12pt, y: 6pt), ..c.reader, md(m.reader))
   }

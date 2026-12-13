@@ -1,6 +1,31 @@
-# Print - four evidence-based rules for courses on paper
+# Print - the default for paper, and four evidence-based rules for courses on paper
 
-Researched 2026-12-12. Each rule gives what to do, why, the sources and the level of evidence: **A** meta-analysis, **B** experimental study, **C** expert or official guide. Most typography research was run on screens; where a rule rests on screen studies, it says so. Complements `presentation.md`.
+Researched 2026-12-12, revised 2026-12-13 (0.10.0: the default `eco`). Each rule gives what to do, why, the sources and the level of evidence: **A** meta-analysis, **B** experimental study, **C** expert or official guide. Most typography research was run on screens; where a rule rests on screen studies, it says so. Complements `presentation.md`.
+
+## 0. Sobriety on paper: the default is `eco`
+
+**The decision.** Since 0.10.0 a course that names no profile is laid out with the profile `eco`. The maintainer decided it on 2026-12-13, after courses printed under the 12 pt floor of 0.4.0 to 0.9.0 came out far longer than the first course the skill produced:
+
+> *"Les règles de min. 12 points font des cours beaucoup trop longs en nombre de pages. Revenir aux standards initiaux du premier cours : 10 pt, pleine largeur, petites marges ; il faut penser aux arbres et à la planète."* (the maintainer, 2026-12-13)
+>
+> *Translation: the 12-point minimum makes courses far too long in pages; go back to the first course's standards, 10 pt, full width, small margins; think of the trees and the planet.*
+
+**What `eco` sets** (measured on the stylesheet of the first prototype's renderer: A4, margins 14 mm at the top and sides and 16 mm at the bottom, Helvetica 10.5 pt, line height 1.45, text the full width of the page, tables 9.8 pt, figures at most 72 % of the width and 82 mm high): the skin `basic`, A4 paper, **10.5 pt**, the text **the full width** between margins of 14 mm (16 mm at the bottom), line height **1.3** with the sections following each other (density `compact`), writing zones `normal`. Tables, captions and notes keep their size (9 to 10 pt in `basic`); headings shrink with the text but never under it; figures keep the skin's share of the (wider) column. The size `10` goes one step further. Any skin but `lisible` takes `eco`; a setting written in the header or given as an option still wins, axis by axis.
+
+**Where the readability rules stay required.** For the profile `struggling-child`, a `pupil` who struggles with reading, the skin `lisible` and any dyslexic or low-vision reader, the rules of §3 and §4 are not advice but a floor: 12 pt at least, 45 to 70 characters per line, line height 1.3 to 1.5. The renderers refuse (exit 2) a size under 12 pt with the profile `struggling-child` or the skin `lisible`, and `layout.resolve()` does the same for a struggling or dyslexic learner; with the profile `pupil` they print one `note:` and go on (the renderer does not know whether the pupil struggles: the intake does, F5). A course with the skin `lisible` and no profile is not given `eco`: it keeps the skin's own 13 pt and line height 1.5. Everywhere else §3 and §4 become advice: the intake (F5) proposes a larger profile when the learner needs it, and `scripts/layout.py --recommend` proposes `eco` when nothing points elsewhere.
+
+**Why it holds for a confident reader.** Legge and Bigelow (2011, §3) argue that the type sizes of everyday print sit near the low end of the range where reading speed is at its maximum for readers with normal vision, so 10 to 10.5 pt at a normal reading distance is no extreme for a fluent adult; that this carries over to a course on paper is this skill's reading of the review, not a measure. A full-width line of about 100 characters goes past the 45 to 90 characters Butterick advises (§4, **C**): that is the price paid for the paper, chosen by the maintainer, and the reason why `eco` is never the choice for a reader in difficulty. Line height 1.3 stays inside the 1.3 to 1.5 of §4.
+
+**Measured** (2026-12-13, `examples/ddd-en` and `examples/fractions-fr`, on GitHub when the skill comes from a release zip; pages before 0.10.0, at the skin's own 12 pt, then with `eco`; each course in its own skin, `clean`, then in `basic`):
+
+| Course | Engine | Own skin (`clean`) | `basic` |
+|---|---|---|---|
+| DDD (adult, 676 lines of source) | Typst | 40 -> 28 (-30 %) | 36 -> 27 (-25 %) |
+| DDD | Chromium | 38 -> 29 (-24 %) | 36 -> 25 (-31 %) |
+| Fractions (pupil, many answer zones) | Typst | 28 -> 22 (-21 %) | 25 -> 21 (-16 %) |
+| Fractions | Chromium | 27 -> 22 (-19 %) | 25 -> 20 (-20 %) |
+
+Full lines hold about 100 characters in `basic` (DDD: 103 with Typst, 101 with Chromium). Both renderers' autotests render the two examples before and after and check that `eco` gives fewer pages with the running text at 10.5 pt. The answer zones keep their height, so a course full of them gains less.
 
 ## 1. Put labels inside the figure, cut decoration
 
@@ -29,9 +54,9 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 
 **For the generator:** every notion with a procedure follows the sequence solved, faded, full; the intake level (novice, partial, advanced) sets how much is solved.
 
-## 3. Body text 12 pt minimum, 13-14 pt for struggling readers
+## 3. Body text: 12 pt where the readability rules are required, 13-14 pt for struggling readers
 
-**Do:** set body text at 12 pt at least; 13 to 14 pt for young children, struggling or dyslexic readers; nothing under 10 pt, captions and footers included. Do not go larger "to be safe".
+**Do:** where the readability rules are required (§0: a child or teenager who struggles, a dyslexic or low-vision reader, the skin `lisible`), set body text at 12 pt at least, 13 to 14 pt for young children and struggling or dyslexic readers. For a confident reader it is advice: the default `eco` sets 10.5 pt (§0). Nothing under 10 pt, captions and footers included; the skins' captions (9 pt) and the eco tables (9.8 pt) fall short of it, as the first prototype's did. Do not go larger "to be safe".
 
 **Why:** reading speed rises until a critical print size, then stays flat; larger type adds pages without helping, and children read no better in much larger type.
 
@@ -40,13 +65,13 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 - Katzir, T., Hershko, S. & Halamish, V. (2013). Study of print size in 2nd and 5th graders, *PLoS ONE*. Exact title and whether the reading was on screen or paper not confirmed. **B**
 - British Dyslexia Association, Dyslexia Style Guide: 12-14 pt. The guide page could not be read (404); figures from secondary sources. **C**
 
-**For the generator:** the `size` setting offers 12, 13 and 14 pt and nothing larger (§5); `basic`, `clean` and `encre` are drawn at 12 pt, the `lisible` skin at 13 pt.
+**For the generator:** the `size` setting offers 10, 10.5, 12, 13 and 14 pt and nothing larger (§5); 10.5 pt is the default (`eco`, §0); `basic`, `clean` and `encre` are drawn at 12 pt, the `lisible` skin at 13 pt; a size under 12 pt is refused with the `lisible` skin or the `struggling-child` profile.
 
 ## 4. 45-70 characters per line, line spacing 1.3-1.5, left-aligned
 
-**Do:** keep lines between 45 and 70 characters, spaces included; set line spacing at 1.3 to 1.5 times the type size (1.5 for dyslexic readers); align left, ragged right, no justification (or justification only with hyphenation).
+**Do:** where the readability rules are required (§0), keep lines between 45 and 70 characters, spaces included; set line spacing at 1.3 to 1.5 times the type size (1.5 for dyslexic readers); align left, ragged right, no justification (or justification only with hyphenation). For a confident reader the measure is advice: at 10 and 10.5 pt (`eco`) the text runs the full width, about 100 characters per line, to save paper (§0).
 
-**Exception:** the density `dense` (§5, for a long course printed for a confident adult only) sets the line spacing at 1.2 and about 68 characters per line.
+**Exceptions:** the default `eco` (§0, full width at line height 1.3); the density `dense` (§5, for a long course printed for a confident adult only) sets the line spacing at 1.2 and, at 12 to 14 pt, about 68 characters per line.
 
 **Why:** long lines make the eye lose the start of the next line; justification creates uneven gaps ("rivers") that slow struggling readers.
 
@@ -55,56 +80,37 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 - British Dyslexia Association, Dyslexia Style Guide (via secondary sources): line spacing at least 1.5, left-aligned, not justified. **C**
 - Rello, L., Pielot, M. & Marcos, M.-C. (2016). Make it big! The effect of font size and line spacing on online readability. *CHI 2016*, 3637-3648. Line spacing matters little except at extremes; screen study. **B**
 
-**For the generator:** A4 single column at 12 pt runs past 70 characters: use wider margins or a narrower text column; check the measure in each skin. Since 0.4.0 the column is computed from the size and the support (§5), and the renderer's autotest measures it in every skin, support, size and density. The Typst engine (default since 0.7.0) takes the same column from `layout.py` and makes it the page margins of each section, and draws each line as a CSS line box (line height around the baseline), so the spacing of each skin is the stylesheet's; its autotest measures every skin in every support, size and density, and `render_typst.py --parity` compares it with Chromium (measured 2026-12-12, skins course: 68 characters per line in every skin with Typst, 67 with Chromium).
+**For the generator:** at 12 to 14 pt the column is computed from the size and the support (§5); at 10 and 10.5 pt it is the full width between the eco margins. The renderers' autotests measure 45 to 70 characters per line at 12 to 14 pt in every skin, support and density, and check at 10 and 10.5 pt that the running text spans the column. The Typst engine (default since 0.7.0) takes the same column from `layout.py` and makes it the page margins of each section, and draws each line as a CSS line box (line height around the baseline), so the spacing of each skin is the stylesheet's; `render_typst.py --parity` compares it with Chromium (measured 2026-12-12, skins course: 68 characters per line in every skin with Typst, 67 with Chromium, at 12 pt).
 
 ## 5. The layout settings: Goldilocks, not a cockpit
 
-**Do:** offer four settings, three steps at most each (density has a fourth, `dense`, kept for a long
-printed course, see below), and a recommended profile with one reason per setting; never a free slider. Larger is not better past the critical print size (§3), and every step up
-adds pages. Show the user the effect (every page and the page count, paginated live in the browser; an
-estimate, the PDF is the reference) before printing a long course: `scripts/build_layout_explorer.py`.
+**Do:** offer four settings, a few steps each, and a recommended profile with one reason per setting; never a free slider. Larger is not better past the critical print size (§3), and every step up adds pages. Show the user the effect (every page and the page count, paginated live in the browser; an estimate, the PDF is the reference) before printing a long course: `scripts/build_layout_explorer.py`.
 
 | Setting | Steps | Rule it applies | Evidence |
 |---|---|---|---|
-| `size` | 12 / 13 / 14 pt | §3: 12 pt minimum, 13-14 for young, struggling, dyslexic or low-vision readers, no larger | **B** (Legge and Bigelow 2011), **C** (BDA) |
-| `density` | line height 1.5 / 1.4 / 1.3 / 1.2 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact also lets sections follow each other; dense (below) goes to 1.2 and about 68 characters per line | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016, a screen study: carrying it to paper is this skill's inference) |
-| `support` | A4 paper / tablet page 180 x 240 mm | the measure of §4 holds on both: the column is computed from size and support | design choice of the skill, no study cited |
+| `size` | 10 / 10.5 / 12 / 13 / 14 pt | §0: 10.5 pt by default (`eco`), full width at 10 and 10.5; §3: 12 pt minimum where the readability rules are required, 13-14 for young, struggling, dyslexic or low-vision readers, no larger | the maintainer's decision (§0); **B** (Legge and Bigelow 2011), **C** (BDA) |
+| `density` | line height 1.5 / 1.4 / 1.3 / 1.2 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact (the default, with `eco`) also lets sections follow each other; dense (below) goes to 1.2 and about 68 characters per line | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016, a screen study: carrying it to paper is this skill's inference) |
+| `support` | A4 paper / tablet page 180 x 240 mm | at 12 to 14 pt the measure of §4 holds on both: the column is computed from size and support | design choice of the skill, no study cited |
 | `writing` | zones x 0.75 / 1 / 1.5 | larger zones and ruling for a child's handwriting, smaller for an adult who writes little | design choice of the skill, no study cited |
 
-Margins are not a setting: they follow from the measure (45 to 70 characters, aiming at 62; about 68 in
-`dense`).
+Margins are not a setting: at 12 to 14 pt they follow from the measure (45 to 70 characters, aiming at 62; about 68 in `dense`); at 10 and 10.5 pt they are the first prototype's, 14 mm (16 mm at the bottom), and the text fills the width between them.
 
-`scripts/layout.py` holds the profiles, the priority of the settings and `recommend()`; its reasons,
-in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
+`scripts/layout.py` holds the profiles (`eco`, the default, then `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`), the priority of the settings and `recommend()`; its reasons, in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
 
 ### A long course printed for a confident adult: `density: dense`
 
-**Do:** for a long course (more than about 30 pages) printed for an adult at ease with reading, write
-`density: dense` in the header (any skin but `lisible`, size 12). Never for a child, a struggling or a
-dyslexic reader: keep `airy` or `standard` there. The renderers print one `note:` line on stderr (the
-render goes on) when `dense` meets the `struggling-child` or `pupil` profile or the `lisible` skin, and
-`layout.resolve()` does the same for a learner under 16, struggling or dyslexic. A course with many answer
-zones and figures gains less: they keep their height.
+**Do:** for a long course (more than about 30 pages) printed for an adult at ease with reading who wants to keep 12 pt, write `density: dense` in the header (any skin but `lisible`). With `eco` (10.5 pt, full width) the course is already shorter. Never for a child, a struggling or a dyslexic reader: keep `airy` or `standard` there. The renderers print one `note:` line on stderr (the render goes on) when `dense` meets the `struggling-child` or `pupil` profile or the `lisible` skin, and `layout.resolve()` does the same for a learner under 16, struggling or dyslexic. A course with many answer zones and figures gains less: they keep their height.
 
-**Why:** `dense` sets the line height at 1.2, the low end of Butterick's range (120-145 %, **C**) and under
-this skill's 1.3 (§4), and widens the column to about 68 characters per line (measured on the DDD example:
-median 66, 90th percentile 70 to 71 characters on full lines). It also tightens the space between blocks
-and chains the sections as `compact` does. Rello et al. (2016) found that line spacing matters little except
-at extremes, but they measured reading on screens; that 1.2 is no extreme on paper for a fluent reader is
-this skill's own inference, not a finding of the study. The size stays at 12 pt at least (§3): the sizes
-under 12 pt of some legacy course renderers are not offered.
+**Why:** `dense` sets the line height at 1.2, the low end of Butterick's range (120-145 %, **C**) and under this skill's 1.3 (§4), and widens the column to about 68 characters per line (measured on the DDD example: median 66, 90th percentile 70 to 71 characters on full lines). It also tightens the space between blocks and chains the sections as `compact` does. Rello et al. (2016) found that line spacing matters little except at extremes, but they measured reading on screens; that 1.2 is no extreme on paper for a fluent reader is this skill's own inference, not a finding of the study.
 
-**Measured** (Typst, 2026-12-13, `examples/ddd-en`, on GitHub when the skill comes from a release zip; 676 lines of source; pages, then mean characters per full line):
+**Measured** (Typst, 2026-12-13, before 0.10.0, `examples/ddd-en`; 676 lines of source; pages, then mean characters per full line):
 
-| Skin | Default | 12 compact | 12 dense | 13 dense | 14 dense |
+| Skin | Skin's own (12 pt) | 12 compact | 12 dense | 13 dense | 14 dense |
 |---|---|---|---|---|---|
 | `clean` (the course's skin) | 40, 65 | 35 (-13 %), 60 | 32 (-20 %), 66 | 34 (-15 %), 66 | 38 (-5 %), 66 |
 | `basic` (the default skin) | 36, 66 | 32 (-11 %), 60 | 30 (-17 %), 66 | 31 (-14 %), 66 | 32 (-11 %), 67 |
 
-No combination of the first three densities shortens this course by a quarter (best: 12 pt compact, -11 to
--13 %); `dense` reaches -17 to -20 % in the two skins. The fractions example, full of answer zones, goes
-from 28 to 24 pages in `compact` and in `dense` alike. The Chromium engine follows (`clean`, DDD: 38 pages
-by default, 32 in `dense`).
+`eco` (§0) gives 28 and 27 pages on the same course. The fractions example, full of answer zones, goes from 28 to 24 pages in `compact` and in `dense` alike, 22 with `eco`. The Chromium engine follows (`clean`, DDD: 38 pages with the skin's own values, 32 in `dense`, 29 with `eco`).
 
 ### The footer text
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The layout settings of a course PDF: support, size, density, writing, and the five profiles.
+"""The layout settings of a course PDF: support, size, density, writing, and the six profiles.
 
 Self-contained helper (standard library only), imported by render_pdf.py and
 build_layout_explorer.py. A layout setting is orthogonal to the skin (skins.py): the skin decides
@@ -7,8 +7,14 @@ the look (font, colours, boxes), the four settings decide how much fits on a pag
 
     support   paper (A4, default) | tablet (a 4:3 portrait screen page, 180 x 240 mm, thin margins,
               no print margins; links and contents unchanged)
-    size      12 (default) | 13 | 14   point size of the running text; headings and notes follow
-    density   airy | standard (default) | compact | dense
+    size      10 | 10.5 (default, profile eco) | 12 | 13 | 14   point size of the running text;
+              headings follow. 10 and 10.5 are the paper-saving sizes: the text runs the full width
+              between margins of 14 mm (16 mm at the bottom), and the small texts (tables, captions,
+              notes, at or under the running size) keep their size. 12 to 14 keep the measure of 45 to 70
+              characters per line. Under 12 pt is refused (exit 2) where the readability rules are
+              required: the struggling-child profile, the lisible skin, a struggling or dyslexic
+              learner (references/print.md §3); with the pupil profile, a `note:` on stderr.
+    density   airy | standard | compact (default, profile eco) | dense
               line height 1.5 / 1.4 / 1.3 / 1.2 and the space between blocks; in compact and dense
               the sections follow each other instead of each opening a new page (the cover and
               contents, the cheat sheet and the answer key keep their page break); dense also
@@ -19,10 +25,13 @@ the look (font, colours, boxes), the four settings decide how much fits on a pag
     writing   small | normal (default) | large
               answer zones (`<!-- zone: N -->`) 0.75 / 1 / 1.5 times as high, wider ruling
 
-Margins are not a setting: the text column is computed from the size and the support so that a
-line holds 45 to 70 characters (references/print.md §4, aiming at about 62).
+Margins are not a setting: at 12 to 14 pt the text column is computed from the size and the
+support so that a line holds 45 to 70 characters (references/print.md §4, aiming at about 62); at
+10 and 10.5 pt it is the full width between the margins of the first prototype (14 mm, 16 mm at the
+bottom; the tablet page keeps its thin margins).
 
 Profiles set everything, skin included:
+    eco               basic, paper, 10.5, compact, normal (the default: full width, small margins)
     struggling-child  lisible, paper, 14, airy, large
     pupil             basic, paper, 13, standard, normal
     adult-paper       encre, paper, 12, compact, normal
@@ -30,8 +39,11 @@ Profiles set everything, skin included:
     quick-review      basic, paper, 12, compact, small
 
 Priority, axis by axis: command-line option > explicit key of the course header > profile >
-default. An axis that nothing sets keeps the skin's own value (12 pt and its own spacing; 13 pt
-in `lisible`), so a course without any layout key renders exactly as before 0.4.0.
+default. Since 0.10.0 the default is the profile `eco` (sobriety on paper, the maintainer's
+decision of 2026-12-13): a course that names no profile gets eco's values on every axis it does not
+set. Where the readability rules are required (the `lisible` skin, a struggling or dyslexic learner)
+there is no implicit eco: an axis nothing sets keeps the skin's own value (12 pt and its own
+spacing; 13 pt in `lisible`), as before 0.10.0.
 An invalid value is a usage error (exit 2) that lists the admitted values.
 
 recommend(learner) proposes a profile, adjusted settings and one reason per setting, sourced in
@@ -56,12 +68,15 @@ import skins  # noqa: E402
 TEMPLATES = HERE.parent / "templates"
 AXES = {
     "support": ("paper", "tablet"),
-    "size": ("12", "13", "14"),
+    "size": ("10", "10.5", "12", "13", "14"),
     "density": ("airy", "standard", "compact", "dense"),
     "writing": ("small", "normal", "large"),
 }
+# The values of an axis nothing sets when no profile applies: the skin's own (source "default").
 DEFAULTS = {"support": "paper", "size": "12", "density": "standard", "writing": "normal"}
+DEFAULT_PROFILE = "eco"  # since 0.10.0: the profile of a course that names none (references/print.md §0)
 PROFILES = {
+    "eco": {"skin": "basic", "support": "paper", "size": "10.5", "density": "compact", "writing": "normal"},
     "struggling-child": {"skin": "lisible", "support": "paper", "size": "14", "density": "airy", "writing": "large"},
     "pupil": {"skin": "basic", "support": "paper", "size": "13", "density": "standard", "writing": "normal"},
     "adult-paper": {"skin": "encre", "support": "paper", "size": "12", "density": "compact", "writing": "normal"},
@@ -77,6 +92,9 @@ RULING = {"small": 7.0, "normal": 7.8, "large": 9.6}  # mm between two writing l
 LEGACY_RULING = 7.8
 PAGE = {"paper": (210.0, 297.0), "tablet": (180.0, 240.0)}
 TABLET_MARGINS = (10.0, 10.0, 15.0)  # top, sides, bottom (the footer lives in the bottom one)
+ECO_MARGINS = (14.0, 14.0, 16.0)  # top, sides, bottom at 10 and 10.5 pt: the first prototype's sheet
+FULL_WIDTH_UNDER = 12.0  # a size under this runs the full width (no measure of 45 to 70 characters)
+READABLE_FLOOR = 12.0  # references/print.md §3: the floor where the readability rules are required
 TARGET_CHARS = 62  # references/print.md §4: 45 to 70, aim 60 to 65
 DENSE_CHARS = 68  # density dense: about 68 characters per line, the long end of the range, fewer lines
 CHAINED = ("compact", "dense")  # densities in which the sections follow each other
@@ -90,7 +108,8 @@ class LayoutError(Exception):
 def _norm(axis, value):
     v = str(value).strip().lower()
     if axis == "size":
-        v = re.sub(r"\s*pt$", "", v)
+        v = re.sub(r"\s*pt$", "", v).replace(",", ".")
+        v = {"10.0": "10", "10.50": "10.5", "12.0": "12", "13.0": "13", "14.0": "14"}.get(v, v)
     if v not in AXES[axis]:
         raise LayoutError(f"invalid {axis} '{value}'; admitted values: {', '.join(AXES[axis])}")
     return v
@@ -135,17 +154,92 @@ def dense_notes(lay, learner=None):
             "reader (references/print.md §5); the render goes on"]
 
 
+def needs_readability(profile, skin, learner=None):
+    """Why the readability rules are required here ([] when they are advice only): the profile
+    struggling-child, the skin lisible, a struggling or dyslexic (or low-vision) learner
+    (references/print.md §0 and §3: 12 pt at least, 45 to 70 characters per line)."""
+    why = []
+    if profile == "struggling-child":
+        why.append("the profile struggling-child")
+    if skin == "lisible":
+        why.append("the skin lisible")
+    L = learner or {}
+    if _yes(L.get("struggling", "")) or _yes(L.get("dyslexia", "")):
+        why.append("a struggling or dyslexic learner")
+    return why
+
+
+def full_width(lay):
+    """True when the text runs the full width between the margins (the sizes under 12 pt, chosen)."""
+    return bool(lay) and lay["source"]["size"] != "default" and float(lay["settings"]["size"]) < FULL_WIDTH_UNDER
+
+
+def margins(lay):
+    """(top, sides, bottom) of the page in mm: the tablet's thin margins, the eco margins at 10 and
+    10.5 pt on paper, else the skin's own."""
+    if lay["settings"]["support"] == "tablet":
+        return TABLET_MARGINS
+    if full_width(lay):
+        return ECO_MARGINS
+    return _skin_facts(lay["skin"])["margins"]
+
+
+def scaled_size(x, ratio, target):
+    """A font size of the skin's stylesheet under the layout: multiplied by the ratio; at the sizes
+    under 12 pt, a text already at or under the running size (tables, captions, notes) keeps its size,
+    and a larger one (headings) never goes under the running size. The layout explorer (JavaScript)
+    and the Typst skins (`pt()` in _common.typ) apply the same rule."""
+    if ratio < 1 and target < FULL_WIDTH_UNDER:
+        return x if x <= target else max(target, x * ratio)
+    return x * ratio
+
+
+def small_notes(lay, learner=None):
+    """Why a size under 12 pt is not recommended here, where it is still allowed ([] when nothing
+    speaks against it): the pupil profile, a learner under 16 (references/print.md §3)."""
+    if not full_width(lay):
+        return []
+    why = []
+    if lay["profile"] == "pupil":
+        why.append("the profile pupil is meant for a young reader")
+    L = learner or {}
+    try:
+        age = int(float(str(L.get("age", "")).strip())) if str(L.get("age", "")).strip() else None
+    except ValueError:
+        age = None
+    if age is not None and age < 16:
+        why.append(f"the learner is {age}, under 16")
+    if not why:
+        return []
+    return [f"size {lay['settings']['size']} pt is not recommended here: {'; '.join(why)}. 12 pt at least "
+            "for a young reader (references/print.md §3); the render goes on"]
+
+
 def resolve(meta=None, cli=None, learner=None, quiet=False):
     """Settle the skin and the four settings, axis by axis.
 
     meta: the course header (dict); cli: the command-line choices (dict with any of profile, skin,
     support, size, density, writing). Returns {"profile", "skin", "settings", "source", "active"}:
     source[axis] is option, header, profile or default; `active` is False when nothing at all was
-    set, so the renderer leaves the skin untouched. learner: what is known of the reader (age,
+    set, so the renderer leaves the skin untouched (only where no profile applies: since 0.10.0 a course
+    naming no profile gets eco, see needs_readability(); `implicit` is True then; the internal option
+    `_base: skin` asks for the skin's own values, the default before 0.10.0, for the autotests' before
+    and after). A size under 12 pt where the readability rules are required raises LayoutError.
+    learner: what is known of the reader (age,
     struggling, dyslexia, as in recommend()). `notes`: why `dense` is not recommended here
     (dense_notes), each printed on stderr as a `note:` line unless quiet; they never stop the render."""
     meta, cli = meta or {}, {k: v for k, v in (cli or {}).items() if v not in (None, "")}
     profile = check_profile(cli.get("profile") or meta.get("profile"))
+    implicit = False
+    if profile is None and cli.get("_base") != "skin":
+        # The default profile, unless the readability rules are required (the skin chosen, the learner).
+        chosen = cli.get("skin") or meta.get("skin")
+        try:
+            chosen = skins.resolve(chosen) if chosen else None
+        except skins.SkinError as e:
+            raise LayoutError(str(e))
+        if not needs_readability(None, chosen, learner):
+            profile, implicit = DEFAULT_PROFILE, True
     prof = PROFILES.get(profile, {})
     settings, source = {}, {}
     for axis in AXES:
@@ -165,8 +259,15 @@ def resolve(meta=None, cli=None, learner=None, quiet=False):
     else:
         skin, source["skin"] = skins.resolve(None), "default"
     active = any(source[a] != "default" for a in AXES)
-    lay = {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active}
-    lay["notes"] = dense_notes(lay, learner)
+    lay = {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active,
+           "implicit": implicit}
+    if full_width(lay):
+        why = needs_readability(profile, skin, learner)
+        if why:
+            raise LayoutError(f"size {settings['size']} pt is under {READABLE_FLOOR:g} pt, refused for "
+                              f"{' and '.join(why)}: the readability rules are required there "
+                              "(references/print.md §3); admitted sizes: 12, 13, 14")
+    lay["notes"] = dense_notes(lay, learner) + small_notes(lay, learner)
     if not quiet:
         for n in lay["notes"]:
             print(f"note: {n}", file=sys.stderr)
@@ -224,8 +325,10 @@ def column_mm(lay):
     """Width of the text column (mm) and the width available between the page margins."""
     f = _skin_facts(lay["skin"])
     support = lay["settings"]["support"]
-    side = TABLET_MARGINS[1] if support == "tablet" else f["margins"][1]
+    side = margins(lay)[1]
     avail = PAGE[support][0] - 2 * side
+    if full_width(lay):
+        return round(avail, 1), avail
     dense = is_dense(lay)
     if lay["source"]["size"] == "default" and support == "paper" and not dense:
         return f["width"], avail
@@ -255,10 +358,8 @@ def zone_mm(lines, lay):
 
 def body_mm(lay):
     """Height (mm) of the page body, between the top and bottom margins."""
-    f = _skin_facts(lay["skin"])
-    support = lay["settings"]["support"]
-    top, _, bottom = TABLET_MARGINS if support == "tablet" else f["margins"]
-    return PAGE[support][1] - top - bottom
+    top, _, bottom = margins(lay)
+    return PAGE[lay["settings"]["support"]][1] - top - bottom
 
 
 WIDE_FIGURE_HEIGHT = 0.85  # a wide figure (`<!-- figure: wide -->`) is at most this share of the body high
@@ -269,8 +370,17 @@ def footer_inset(lay):
     return 28.0 if lay and lay["settings"]["support"] == "tablet" else 42.0
 
 
-def _scale_fonts(css_text, ratio):
-    return re.sub(r"font-size:\s*([\d.]+)pt", lambda m: f"font-size: {float(m.group(1)) * ratio:.2f}pt", css_text)
+def _fixed2(x):
+    """x with 2 decimals, a tie rounded up, as JavaScript's toFixed(2) does (the layout explorer
+    rebuilds the stylesheet in the browser, byte for byte): 16.625 gives 16.63, not 16.62."""
+    import decimal
+    return str(decimal.Decimal(x).quantize(decimal.Decimal("0.01"), rounding=decimal.ROUND_HALF_UP))
+
+
+def _scale_fonts(css_text, ratio, target=None):
+    target = FULL_WIDTH_UNDER if target is None else target
+    return re.sub(r"font-size:\s*([\d.]+)pt",
+                  lambda m: f"font-size: {_fixed2(scaled_size(float(m.group(1)), ratio, target))}pt", css_text)
 
 
 LAYOUT_MARK = "\n/* layout (scripts/layout.py) */\n"
@@ -283,14 +393,14 @@ def stylesheet(lay):
         return base
     ratio, out = rules(lay)
     if ratio is not None:
-        base = _scale_fonts(base, ratio)
+        base = _scale_fonts(base, ratio, text_size(lay))
     return base + LAYOUT_MARK + "\n".join(out) + "\n"
 
 
 def rules(lay):
     """What a layout adds to the skin: (font ratio or None, the CSS lines appended).
 
-    stylesheet() = the skin, its `font-size: Xpt` multiplied by the ratio (2 decimals), then
+    stylesheet() = the skin, its `font-size: Xpt` scaled by scaled_size() (2 decimals), then
     LAYOUT_MARK and these lines. The layout explorer rebuilds the stylesheet in the browser from
     these two parts; its autotest checks that it gets this function's text, byte for byte."""
     f, s, src = _skin_facts(lay["skin"]), lay["settings"], lay["source"]
@@ -304,6 +414,10 @@ def rules(lay):
         out.append(".cover img.hero { max-height: 52mm; } figure img { max-height: 70mm; }")
         # the browser's 8 px body margin would narrow a column as wide as the page body (Typst has none)
         out.append("body { margin: 0; }")
+    if full_width(lay) and s["support"] == "paper":
+        top, side, bottom = ECO_MARGINS
+        out.append(f"@page {{ margin: {top:g}mm {side:g}mm {bottom:g}mm; }}")
+        out.append("body { margin: 0; }")  # as on the tablet page: the column is the whole page body
     if src["size"] != "default" or src["support"] != "default" or is_dense(lay):
         col, avail = column_mm(lay)
         ext = max(0.0, round((avail - col) / 2, 1))
@@ -355,7 +469,10 @@ def parse_learner(text):
 
 
 def recommend(learner=None, lang="en"):
-    """Propose a profile, the settings and one reason per setting for a learner.
+    """Propose a profile, the settings and one reason per setting for a learner: `eco` when nothing
+    points elsewhere (since 0.10.0), `struggling-child` for a struggling child or a dyslexic reader,
+    `adult-tablet` on a screen, `pupil` under 16, `quick-review` for a revision, `adult-paper` for a
+    black-and-white print.
 
     learner keys (all optional): age (number), struggling (yes/no), dyslexia (yes/no, dyslexia or
     low vision), reading (paper | tablet), bw (yes/no: printed in black and white), review (yes/no:
@@ -383,11 +500,11 @@ def recommend(learner=None, lang="en"):
         profile = "pupil"
     elif review:
         profile = "quick-review"
-    elif age is not None or bw:
+    elif bw or struggling:  # a struggling adult keeps 12 pt and the measure (references/print.md §0)
         profile = "adult-paper"
     else:
-        profile = None
-    base = dict(PROFILES[profile]) if profile else {"skin": skins.DEFAULT, **DEFAULTS}
+        profile = DEFAULT_PROFILE  # no particular need: eco, sobriety on paper (references/print.md §0)
+    base = dict(PROFILES[profile])
     reasons = {}
     # adjustments, each with its reason
     if profile == "adult-tablet" and child:
@@ -396,7 +513,7 @@ def recommend(learner=None, lang="en"):
         base.update(size="14", density="airy")
     if bw and base["skin"] not in ("encre", "lisible"):
         base["skin"] = "encre"
-    if profile == "adult-paper" and not bw and "bw" in L:
+    if profile == "adult-paper" and not bw:
         base["skin"] = skins.DEFAULT
     # reasons
     reasons["skin"] = lab["skin_" + base["skin"]]
@@ -427,11 +544,42 @@ def autotest():
         bad.append("the option must win over the header skin")
     if resolve({"profile": "struggling-child"}, {"profile": "adult-tablet"})["settings"]["support"] != "tablet":
         bad.append("the option profile must win over the header profile")
-    none = resolve({}, {})
-    if none["active"] or none["skin"] != "basic" or none["settings"] != DEFAULTS:
-        bad.append("nothing set: inactive layout, skin basic and the defaults expected")
+    # nothing set: the profile eco (since 0.10.0); `_base: skin` gives the skin's own values (before)
+    eco = resolve({}, {})
+    want_eco = {a: PROFILES["eco"][a] for a in AXES}
+    if eco["profile"] != "eco" or not eco["implicit"] or eco["skin"] != "basic" or eco["settings"] != want_eco:
+        bad.append(f"nothing set: the profile eco expected, got {eco['profile']} {eco['settings']}")
+    if not full_width(eco) or margins(eco) != ECO_MARGINS or column_mm(eco)[0] != 182.0 or body_mm(eco) != 267.0:
+        bad.append(f"eco: full width between 14/14/16 mm margins expected, column {column_mm(eco)[0]} mm")
+    eco_css = stylesheet(eco)
+    for want in ("@page { margin: 14mm 14mm 16mm; }", "line-height: 1.3;", "break-before: auto",
+                 "font-size: 10.50pt; line-height: 1.45", "font-size: 9.80pt", "font-size: 9.00pt"):
+        if want not in eco_css:
+            bad.append(f"eco stylesheet: {want!r} missing (10.5 pt text, small texts kept, eco margins)")
+    if abs(scaled_size(19, 10.5 / 12, 10.5) - 16.625) > 1e-9 or abs(scaled_size(12, 10.5 / 12, 10.5) - 10.5) > 1e-9 \
+            or scaled_size(9.8, 10.5 / 12, 10.5) != 9.8 or abs(scaled_size(9.8, 12 / 13, 12) - 9.8 * 12 / 13) > 1e-9:
+        bad.append("scaled_size: headings scaled, small texts kept at 10 and 10.5 pt only")
+    none = resolve({}, {"_base": "skin"})
+    if none["active"] or none["skin"] != "basic" or none["settings"] != DEFAULTS or none["profile"]:
+        bad.append("_base skin: inactive layout, skin basic and the defaults expected")
     if stylesheet(none) != skins.css("basic"):
-        bad.append("nothing set must leave the skin's stylesheet untouched")
+        bad.append("_base skin must leave the skin's stylesheet untouched")
+    own = resolve({"skin": "lisible"})
+    if own["implicit"] or own["active"] or text_size(own) != 13:
+        bad.append("the skin lisible alone: no implicit eco, the skin's own 13 pt")
+    if resolve({}, {}, {"dyslexia": "yes"})["implicit"] or resolve({}, {}, {"struggling": "yes"})["implicit"]:
+        bad.append("a dyslexic or struggling learner: no implicit eco")
+    for meta, cli, learner in (({"skin": "lisible", "size": "10.5"}, {}, None), ({"profile": "struggling-child"}, {"size": "10"}, None),
+                               ({"profile": "eco"}, {"skin": "lisible"}, None), ({"size": "10.5"}, {}, {"dyslexia": "yes"}),
+                               ({}, {"profile": "eco"}, {"struggling": "yes"})):
+        try:
+            resolve(meta, cli, learner)
+            bad.append(f"a size under 12 pt accepted where the readability rules are required: {meta} {cli} {learner}")
+        except LayoutError as e:
+            if "12, 13, 14" not in str(e) or "print.md §3" not in str(e):
+                bad.append(f"the refusal of {meta} {cli} must name the admitted sizes and print.md §3")
+    if resolve({"size": "10,5"})["settings"]["size"] != "10.5" or resolve({"size": "10 pt"})["settings"]["size"] != "10":
+        bad.append("size '10,5' or '10 pt' not accepted")
     if resolve({"size": "13 pt"})["settings"]["size"] != "13":
         bad.append("size '13 pt' not accepted")
     for meta, word in (({"size": "11"}, "12, 13, 14"), ({"density": "tight"}, "airy, standard, compact, dense"),
@@ -460,9 +608,14 @@ def autotest():
     for skin in skins.available():
         for sup in AXES["support"]:
             for size in AXES["size"]:
-                col, avail = column_mm(resolve({"skin": skin, "support": sup, "size": size}))
+                if skin == "lisible" and float(size) < READABLE_FLOOR:
+                    continue  # refused, checked above
+                lay = resolve({"skin": skin, "support": sup, "size": size})
+                col, avail = column_mm(lay)
                 if not 80 <= col <= avail:
                     bad.append(f"column {skin}/{sup}/{size}: {col} mm outside 80-{avail}")
+                if full_width(lay) != (float(size) < 12) or (full_width(lay) and col != avail):
+                    bad.append(f"column {skin}/{sup}/{size}: full width at 10 and 10.5 pt only")
     tab = stylesheet(resolve({"support": "tablet"}))
     if "size: 180mm 240mm" not in tab or "margin: 10mm 10mm 15mm" not in tab:
         bad.append("tablet page size or margins")
@@ -474,6 +627,8 @@ def autotest():
     for skin in skins.available():
         for sup in AXES["support"]:
             for size in AXES["size"]:
+                if skin == "lisible" and float(size) < READABLE_FLOOR:
+                    continue
                 d_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "dense"}, quiet=True))[0]
                 c_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "compact"}))[0]
                 if not c_col <= d_col:
@@ -488,7 +643,7 @@ def autotest():
     for meta, learner, word in guards:
         with contextlib.redirect_stderr(io.StringIO()) as err:
             got = resolve(meta, {}, learner)
-        lines = [x for x in err.getvalue().splitlines() if x.startswith("note: ")]
+        lines = [x for x in err.getvalue().splitlines() if x.startswith("note: density dense")]
         if len(lines) != 1 or word not in lines[0] or got["settings"]["density"] != "dense":
             bad.append(f"dense guard {meta} {learner}: want one note naming {word}, got {err.getvalue()!r}")
     for meta, learner in (({"density": "dense"}, {"age": "30"}), ({"skin": "lisible", "density": "compact"}, {"age": "9"}),
@@ -502,8 +657,12 @@ def autotest():
     if err.getvalue() or not quiet["notes"]:
         bad.append("quiet=True must keep the notes in the layout and print nothing")
     if not (chained(resolve({"density": "compact"})) and chained(dense) and not chained(resolve({"density": "airy"}))
-            and not chained(none) and is_dense(dense) and not is_dense(resolve({"density": "compact"}))):
+            and not chained(none) and chained(eco) and is_dense(dense) and not is_dense(resolve({"density": "compact"}))):
         bad.append("chained() or is_dense()")
+    with contextlib.redirect_stderr(io.StringIO()) as err:
+        resolve({"profile": "pupil", "size": "10.5"})
+    if "note: size 10.5 pt is not recommended" not in err.getvalue() or "pupil" not in err.getvalue():
+        bad.append(f"pupil at 10.5 pt: one note naming the profile expected, got {err.getvalue()!r}")
     big = stylesheet(resolve({"skin": "clean", "size": "14"}))
     if "font-size: 14.00pt" not in big or "font-size: 30.33pt" not in big:
         bad.append("size 14 must scale the running text and the headings")
@@ -528,7 +687,7 @@ def autotest():
     cases = [({"age": "9", "struggling": "yes"}, "struggling-child"), ({"dyslexia": "yes", "age": "35"}, "struggling-child"),
              ({"age": "13"}, "pupil"), ({"age": "40", "bw": "yes"}, "adult-paper"),
              ({"age": "40", "reading": "tablet"}, "adult-tablet"), ({"age": "30", "review": "yes"}, "quick-review"),
-             ({}, None)]
+             ({}, "eco"), ({"age": "40"}, "eco"), ({"age": "40", "struggling": "yes"}, "adult-paper")]
     for learner, want_p in cases:
         r = recommend(learner, "fr")
         if r["profile"] != want_p:
@@ -542,8 +701,10 @@ def autotest():
         bad.append("a struggling teenager must get 14 pt, airy")
     if recommend({"age": "12", "reading": "paper", "bw": "yes"})["skin"] != "encre":
         bad.append("a black-and-white print must get encre")
-    if recommend({})["settings"] != DEFAULTS:
-        bad.append("no information: the defaults")
+    if recommend({})["settings"] != {a: PROFILES["eco"][a] for a in AXES} or recommend({})["skin"] != "basic":
+        bad.append("no information: the profile eco")
+    if recommend({"age": "40", "struggling": "yes"})["skin"] != "basic":
+        bad.append("a struggling adult printing in colour: adult-paper in basic")
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
@@ -561,7 +722,9 @@ def main():
         for p, v in PROFILES.items():
             print(f"{p:17} " + ", ".join(f"{k} {x}" for k, x in v.items()))
         for a, vals in AXES.items():
-            print(f"{a:8} {' | '.join(vals)} (default {DEFAULTS[a]})")
+            print(f"{a:8} {' | '.join(vals)} (default {PROFILES[DEFAULT_PROFILE][a]}, profile {DEFAULT_PROFILE})")
+        print(f"default: the profile {DEFAULT_PROFILE}; where the readability rules are required (skin lisible, a "
+              "struggling or dyslexic learner), the skin's own values")
         return 0
     if args and args[0] == "--recommend" and len(args) in (2, 4):
         lang = args[3] if len(args) == 4 and args[2] == "--lang" else "en"

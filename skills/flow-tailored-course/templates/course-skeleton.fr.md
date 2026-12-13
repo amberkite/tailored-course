@@ -5,6 +5,8 @@ for: <b>Pour {{prénom ou pseudonyme}}</b>, {{âge}}, {{année ou formation}}. {
 footer: {{Titre du cours}} · cours sur mesure
 hero: figures/hero.svg
 lang: fr
+skin: {{réponse F4 : basic | clean | lisible | encre}}
+profile: {{réponse F5 : eco | struggling-child | pupil | adult-paper | adult-tablet | quick-review}}
 cheat: 8
 ---
 # Comment fonctionne ce cours
