@@ -21,6 +21,7 @@
    "no": "no"
   },
   "boxes": {
+   "field": "Self-assessment",
    "rating_words": [
     "rating"
    ],

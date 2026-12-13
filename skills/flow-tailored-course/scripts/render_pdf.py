@@ -214,9 +214,17 @@ def fill_boxes(sections, labels):
             short = False
             while i < len(lines) and _cells(lines[i]) is not None and not code[i]:
                 cells = _cells(lines[i])
+                first = re.sub(r"[|*_`\[\]]|\(#[^)]*\)|<!--.*?-->", "", cells[0]).strip() if cells else ""
+
+                def where(k):  # said by a screen reader with the box: "Q1 · My rating before"
+                    h = head[k] if k < len(head) else ""
+                    return " · ".join(x for x in (first, h) if x).replace("-->", "")
                 cells = [re.sub(r"<!--\s*(?:rating|note)\s*-->", RATING_SHORT, c) for c in cells]
                 cells = [kinds[k] if not c and k < len(kinds) and kinds[k] else c for k, c in enumerate(cells)]
-                short = short or any(RATING_SHORT in c for c in cells)
+                cells = [c.replace(RATING_SHORT, f"<!-- rating: short | {where(k)} -->").replace(
+                    YESNO, f"<!-- yesno | {where(k)} -->") if c in (RATING_SHORT, YESNO) else c
+                    for k, c in enumerate(cells)]
+                short = short or any("<!-- rating: short" in c for c in cells)
                 new.append("| " + " | ".join(cells) + " |")
                 i += 1
             if short and legend:
@@ -296,8 +304,8 @@ def prepare(md, base, labels, lay=None, anchors=None):
     rs, yn = labels.get("ratings_short", {}), labels.get("yesno", {})
     short = (f'<span class="ratings short"><span class="chip r">☐ {rs.get("again", "")}</span><span class="chip o">☐ {rs.get("hard", "")}</span>'
              f'<span class="chip g">☐ {rs.get("good", "")}</span><span class="chip b">☐ {rs.get("easy", "")}</span></span>')
-    md = re.sub(r"<!--\s*(?:rating|note):\s*short\s*-->", lambda m: short, md)
-    md = re.sub(r"<!--\s*yesno\s*-->", lambda m: f'<span class="yesno">☐ {yn.get("yes", "")} ☐ {yn.get("no", "")}</span>', md)
+    md = re.sub(r"<!--\s*(?:rating|note):\s*short\s*(?:\|[^>]*?)?-->", lambda m: short, md)
+    md = re.sub(r"<!--\s*yesno\s*(?:\|[^>]*?)?-->", lambda m: f'<span class="yesno">☐ {yn.get("yes", "")} ☐ {yn.get("no", "")}</span>', md)
     md = re.sub(r"<!--\s*(?:rating|note)\s*-->", lambda m: chips, md)
     md = re.sub(r"<!--\s*(?:pagebreak|saut)\s*-->", '\n\n<div class="pagebreak"></div>\n\n', md)
     anchors = set() if anchors is None else anchors

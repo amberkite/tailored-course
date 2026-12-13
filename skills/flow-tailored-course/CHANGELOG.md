@@ -17,6 +17,10 @@ before the course is written, the agent's progress step by step, and the downloa
 - **Boxes to tick for every self-assessment, tables included:** an empty cell under a "rating" /
   "note" column gets four short boxes (a legend follows the table), under a header ending with "?"
   yes/no boxes. New markers `<!-- rating: short -->` and `<!-- yesno -->`.
+- **Boxes you tick on the screen:** `scripts/pdf_fields.py` lays a form field on every box of the
+  Typst PDF (one radio group per rating or yes/no), tagged so the file stays PDF/UA-1 (checked with
+  veraPDF 1.28.2). New dependency `pypdf` (pure Python, also in the Atelier). A 75-page course: 302
+  boxes in 80 groups.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
   ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
 - Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes

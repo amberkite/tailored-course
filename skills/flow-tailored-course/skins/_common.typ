@@ -139,21 +139,37 @@
 
 // The four Anki ratings as boxes to tick; `short`: initials only, for a table cell (a legend
 // under the table, added by render_pdf.fill_boxes, names them).
-#let ratings(short: false) = {
-  let c = theme.chip
-  let chip(col, t) = box(stroke: c.stroke + col, radius: c.radius, inset: (x: if short { 2pt } else { c.pad }, y: 1.5pt),
-    fill: c.at("fill", default: none), text(size: pt(c.size), weight: "bold", fill: col,
-      [#box(width: 0.65em, height: 0.65em, stroke: 0.6pt + col, baseline: 0.05em) #t]))
-  let r = if short { cfg.labels.ratings_short } else { cfg.labels.ratings }
-  let (a, b, g, e) = c.colors
-  let gap = if short { 1.5pt } else { 3pt }
-  box(chip(a, r.again) + h(gap) + chip(b, r.hard) + h(gap) + chip(g, r.good) + h(gap) + chip(e, r.easy))
+// The place of every box to tick, for render_typst.py, which lays a form field on it (`<tc-box>`):
+// the group (one rating, one yes/no), the value, the page and the top-left corner, in pt.
+#let tc-group = counter("tc-group")
+#let tickbox(group, value, size, col, ctx: "") = box(width: size, height: size, stroke: 0.6pt + col, baseline: 0.05em,
+  place(top + left, context {
+    let p = here().position()
+    [#metadata((g: group, v: value, c: ctx, page: p.page, x: p.x.pt(), y: p.y.pt(), s: size.to-absolute().pt())) <tc-box>]
+  }))
+
+#let ratings(short: false, ctx: "") = {
+  tc-group.step()
+  context {
+    let g = tc-group.get().first()
+    let c = theme.chip
+    let r = if short { cfg.labels.ratings_short } else { cfg.labels.ratings }
+    let chip(col, key) = box(stroke: c.stroke + col, radius: c.radius, inset: (x: if short { 2pt } else { c.pad }, y: 1.5pt),
+      fill: c.at("fill", default: none), text(size: pt(c.size), weight: "bold", fill: col,
+        [#tickbox(g, key, 0.65em, col, ctx: ctx) #r.at(key)]))
+    let (a, b, gg, e) = c.colors
+    let gap = if short { 1.5pt } else { 3pt }
+    box(chip(a, "again") + h(gap) + chip(b, "hard") + h(gap) + chip(gg, "good") + h(gap) + chip(e, "easy"))
+  }
 }
 
 // Yes or no, two boxes to tick (a table cell under a header ending with "?").
-#let yesno() = {
-  let b = box(width: 0.65em, height: 0.65em, stroke: 0.6pt, baseline: 0.05em)
-  box([#b #cfg.labels.yesno.yes #h(4pt) #b #cfg.labels.yesno.no])
+#let yesno(ctx: "") = {
+  tc-group.step()
+  context {
+    let g = tc-group.get().first()
+    box([#tickbox(g, "yes", 0.65em, black, ctx: ctx) #cfg.labels.yesno.yes #h(4pt) #tickbox(g, "no", 0.65em, black, ctx: ctx) #cfg.labels.yesno.no])
+  }
 }
 
 // The anchor of a heading (`[text](#slug)`), set by render_typst.py with the slug of render_pdf.py;
@@ -165,9 +181,9 @@
 #let md(s) = cmarker.render(s, math: mx, smart-punctuation: false, label-prefix: "cm-",
   prefix-label-uses: false, raw-typst: false, html: (
     tcblank: ("void", a => blank()),
-    tcratings: ("void", a => ratings()),
-    tcratingsshort: ("void", a => ratings(short: true)),
-    tcyesno: ("void", a => yesno()),
+    tcratings: ("void", a => ratings(ctx: a.at("ctx", default: ""))),
+    tcratingsshort: ("void", a => ratings(short: true, ctx: a.at("ctx", default: ""))),
+    tcyesno: ("void", a => yesno(ctx: a.at("ctx", default: ""))),
     tcanchor: ("void", a => if a.at("name", default: "") != "" { anchor(a.name) }),
     tclook: ("void", a => {
       let l = a.at("level", default: "")

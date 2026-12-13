@@ -40,6 +40,7 @@ without target, unknown LaTeX macro, malformed `links` pair or unknown target, f
 2 usage error (bad arguments, unreadable or empty source, skin without Typst template, `typst`
 package missing, bad `autolinks:` value).
 """
+import html
 import json
 import os
 import pathlib
@@ -73,6 +74,7 @@ PREAMBLE = ('#import "@preview/cmarker:{cmarker}"\n#import "@preview/mitex:{mite
 QUESTION = re.compile(r"^###\s+(Question|Exercice|Exercise|Quiz|Q\d)", re.I)
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 SUBQ = re.compile(r"^\s*[-*+]\s+\*\*\([a-z0-9]{1,2}\)", re.I)
+LABEL_AT = re.compile(r"^(?:>\s?)*(?:<!--.*?-->)?\*\*([^*\n]+)\*\*")
 FIGURE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)[ \t]*$")
 ZONE = re.compile(r"^\s*<!--\s*zone:\s*(\d+)\s*-->\s*$")
 PAGEBREAK = re.compile(r"^\s*<!--\s*(?:pagebreak|saut)\s*-->\s*$")
@@ -195,9 +197,13 @@ class Builder:
 
     def inline(self, text):
         text = re.sub(r"_{4,}", "<tcblank>", text)
-        text = re.sub(r"<!--\s*(?:rating|note):\s*short\s*-->", "<tcratingsshort>", text)
-        text = re.sub(r"<!--\s*yesno\s*-->", "<tcyesno>", text)
-        text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<tcratings>", text)
+        def ctx(m):  # what a screen reader says with the boxes: the table cell, else the item label
+            return html.escape((m.group(1) or "").strip(" |"), quote=True)
+        text = re.sub(r"<!--\s*(?:rating|note):\s*short\s*(\|[^>]*?)?-->", lambda m: f'<tcratingsshort ctx="{ctx(m)}">', text)
+        text = re.sub(r"<!--\s*yesno\s*(\|[^>]*?)?-->", lambda m: f'<tcyesno ctx="{ctx(m)}">', text)
+        text = "\n".join(re.sub(r"<!--\s*(?:rating|note)\s*-->", lambda m, l=line: '<tcratings ctx="{}">'.format(
+            html.escape(re.sub(r"[*_`]", "", (LABEL_AT.match(l) or [None, ""])[1]).strip(" .:"), quote=True)), line)
+            for line in text.split("\n"))
         text = re.sub(r"</?b>", "**", text)
         text = re.sub(r"</?i>", "*", text)
         text = autolinks.sub_outside_code(autolinks.ANCHOR, self.hand_anchor, text)
@@ -505,6 +511,7 @@ def compile_pdf(doc, root, pdf_path):
     try:
         typst.compile(data, output=str(pdf_path), pdf_standards=["ua-1"], **kw)
         report = json.loads(typst.query(data, "<tc-report>", field="value", one=True, **kw))
+        report["boxes"] = json.loads(typst.query(data, "<tc-box>", field="value", **kw))
     except typst.TypstError as e:
         hints = "; ".join(getattr(e, "hints", []) or [])
         return f"FAILED: {e}" + (f" ({hints})" if hints else ""), {}
@@ -565,10 +572,18 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if problem:
         print(problem)
         return 1, {}
+    boxes = report.get("boxes", [])
+    if boxes:  # the boxes to tick become form fields, still PDF/UA-1 (pdf_fields.py)
+        try:
+            import pdf_fields
+            pdf_fields.add_fields(pdf_path, boxes, pdf_path, meta.get("lang", "en"))
+        except ImportError:
+            print("advice: the Python package `pypdf` is missing (pip install -r requirements.txt): "
+                  "the boxes are drawn, not tickable on the screen; the render goes on")
     pages = report["pages"]
     per = [(-1, labels["contents"], pages.count(-1))] + [
         (n, sections[n][0], pages.count(n)) for n in range(len(sections))]
-    info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"],
+    info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"], "boxes": len(boxes),
             "per_section": per, "skin": skin, "engine": "typst",
             "layout": dict(lay["settings"], profile=lay["profile"]), "advice": list(lay["notes"])}
     print(f"written: {pdf_path.name} - {len(pages)} pages, {len(sections)} sections, "
@@ -658,7 +673,8 @@ def autotest():
     lab = render_pdf.load_labels("fr")
     boxed = render_pdf.fill_boxes([("S", "", "| Question | Ma note avant | J'ai progressé ? | Notion |\n|---|---|---|---|\n"
                                          "| Q1 | | | x |\n| Q2 | <!-- rating --> | non | |\n\nSuite")], lab)
-    want = ("| Q1 | <!-- rating: short --> | <!-- yesno --> | x |\n| Q2 | <!-- rating: short --> | non |  |\n\n"
+    want = ("| Q1 | <!-- rating: short | Q1 · Ma note avant --> | <!-- yesno | Q1 · J'ai progressé ? --> | x |\n"
+            "| Q2 | <!-- rating: short | Q2 · Ma note avant --> | non |  |\n\n"
             f"*{lab['boxes']['legend']}*\n\nSuite")
     if want not in boxed[0][2] or render_pdf.fill_boxes(boxed, lab) != boxed:
         bad.append(f"boxes in tables: {boxed[0][2]!r}")

@@ -71,6 +71,8 @@ WHEELS = {
     "frozendict-2.5.1-py3-none-any.whl": "b6e602e286b912beca1e12615f50eda6c74646b440c8cfde34221adee6c98c5e",
     "sqlite3-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl": "aab7214b987a3803fca283a8221e4b9d3274abc05d0cf506ea1a2ae7e09e3bf0",
     "pyyaml-6.0.2-cp313-cp313-pyodide_2025_0_wasm32.whl": "d0b3d100f3ebe90c0ea62f04d9ac2d3c38ca0023be5d240ef92c77b94c9495f8",
+    # pdf_fields.py: the boxes to tick as form fields (pure Python), the same version as requirements.txt.
+    "pypdf-6.17.0-py3-none-any.whl": "5bd827266a21553b74d910e350131a6227b72f2ab4209bf372814b8195fa11c5",
 }
 TYPST_ASSETS = "https://raw.githubusercontent.com/typst/typst-assets/v0.14.2/files/fonts/"
 TYPST_FONTS = {

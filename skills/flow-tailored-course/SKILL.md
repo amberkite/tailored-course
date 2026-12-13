@@ -385,7 +385,8 @@ section (answer key, Anki guide, thesaurus, annexes; header key `secondary:` to 
 reader back: a target there shows `↩ Linked from:` with a link to every place of the main path that
 calls it; the main sections never carry these lines. The link to the answer closes the
 statement. Every self-assessment has boxes to tick, tables included: an empty cell under a "rating"
-column, or under a header ending with "?", is filled with boxes (`references/course-structure.md` §8). A pair
+column, or under a header ending with "?", is filled with boxes, and the Typst engine makes every
+box tickable on the screen, still PDF/UA-1 (`scripts/pdf_fields.py`, `references/course-structure.md` §8). A pair
 without `=` or an unknown target stops the render (exit 1, the pair named); a `note:` line (an item
 written twice, an answer without statement) does not. `autolinks: no` in the header
 turns it off. What stays by hand: `references/course-structure.md` §8.

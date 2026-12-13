@@ -229,7 +229,10 @@ says `autolinks: no`, and then the PDF is what it was without them):
 renderers fill a table by themselves: in a column whose header holds "note" ("rating" in English),
 an empty cell gets the four short rating boxes; under a header ending with "?", it gets yes/no
 boxes; a legend of the initials follows the table. So the skeleton's empty cells (gap map,
-before/after table, review calendar) come out as boxes.
+before/after table, review calendar) come out as boxes. With the Typst engine every box can be
+ticked on the screen too: `scripts/pdf_fields.py` lays a form field on it (one radio group per
+rating or yes/no, a second click unticks), tagged so the file stays PDF/UA-1 (a `Form` element per
+field, its description "Q3 · My rating before: Hard"). The Chromium engine draws the boxes only.
 
 Still by hand: links to a section (`[section 6](#s6)`), to a notion from the gap map, the thesaurus
 or a cheat-sheet hint, to a catch-up page of Annex A, and any link whose target is not an item.
