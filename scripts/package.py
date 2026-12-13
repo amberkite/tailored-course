@@ -104,6 +104,7 @@ KEEP_EXAMPLES = {
     "flow-tailored-course": (
         "examples/fractions-fr/Components/practice.json",
         "examples/fractions-fr/Components/simulation.json",
+        "examples/fractions-fr/Components/training.json",
         "examples/simulation-fractions-fr.json",
         "examples/simulation-physics-en.json",
         "examples/layout/Skins_showcase.pdf",
