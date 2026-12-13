@@ -8,9 +8,10 @@ before the course is written, the agent's progress step by step, and the downloa
   the recommended one marked, then "adjust a setting" (`scripts/styles.py`, labels in
   `templates/<lang>.json`, key `styles`). The recommendation is still `layout.py --recommend`
   (`eco` when nothing points elsewhere, shown as "Custom, after Classic").
-- **Every internal link works both ways** (`scripts/autolinks.py`, `references/course-structure.md` §8):
-  a target that a place links to, without linking back, gets one line `↩ Linked from:` (`↩ Vient de :`)
-  with a link to each such place. On a 74-page real course: 190 links without return before, 0 after.
+- **Links back from the secondary sections** (`scripts/autolinks.py`, `references/course-structure.md` §8):
+  a target in the answer key, the Anki guide, the thesaurus or the annexes gets one line
+  `↩ Linked from:` (`↩ Vient de :`) with a link to every place of the main path that calls it; never
+  in a main section. New header key `secondary:` to choose the secondary sections.
 - **The `→ answer` link closes the statement** (before the rating boxes, or after the exercise),
   instead of standing right after the label.
 - **Boxes to tick for every self-assessment, tables included:** an empty cell under a "rating" /

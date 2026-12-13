@@ -1002,7 +1002,8 @@ footer: Figure
 
 # The automatic links (autolinks.py): its test course, without the inline image it keeps for its own test.
 AUTOLINKS_COURSE = autolinks.EN.replace(" and ![Q3 image](figures/x.svg)", "")
-AUTOLINKS_LINKS = 29  # links in the text of AUTOLINKS_COURSE: 28 made by autolinks.py (7 of them links back), 1 written by hand
+AUTOLINKS_LINKS = 31  # links in the text of AUTOLINKS_COURSE: 24 made by autolinks.py (2 of them links back), 7 written by hand
+AUTOLINKS_HAND = 7  # the hand links alone (`autolinks: no`)
 
 
 ANCHORS_COURSE = """title: Anchors
@@ -1044,7 +1045,7 @@ def autolinks_checks(render_fn, d, engine):
     import contextlib
     import io
     bad = []
-    for head, want in (("", AUTOLINKS_LINKS), ("autolinks: no\n", 1)):
+    for head, want in (("", AUTOLINKS_LINKS), ("autolinks: no\n", AUTOLINKS_HAND)):
         src, pdf = d / "autolinks.md", d / "autolinks.pdf"
         src.write_text(AUTOLINKS_COURSE.replace("lang: en\n", "lang: en\n" + head, 1), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as out:

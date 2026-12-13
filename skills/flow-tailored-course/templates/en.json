@@ -42,6 +42,7 @@
    "to_answer": "→ answer",
    "to_statement": "← statement",
    "came_from": "Linked from:",
+   "secondary": ["answer key", "answers", "solutions", "anki", "thesaurus", "glossary", "annex", "appendix"],
    "items": {
     "exercise": {
      "words": [

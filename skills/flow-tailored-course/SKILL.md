@@ -380,9 +380,10 @@ skin's width.
 **Automatic links.** Both engines get the same links from `scripts/autolinks.py`: an exercise or quiz
 question and its answer in the answer key are linked both ways (write the answer under the same bold
 label, `**Exercise 3.**`, `**Q2.**`), a mention such as "exercise 3" or "Q2" links to the item, and the
-terms of a `<!-- links: term = target ; ... -->` marker link to their heading or item. Every internal
-link, hand links included, gets its way back: the target shows `↩ Linked from:` with a link to each
-place that points to it (rule of the course: a link always works both ways). The link to the answer closes the
+terms of a `<!-- links: term = target ; ... -->` marker link to their heading or item. A secondary
+section (answer key, Anki guide, thesaurus, annexes; header key `secondary:` to choose) brings the
+reader back: a target there shows `↩ Linked from:` with a link to every place of the main path that
+calls it; the main sections never carry these lines. The link to the answer closes the
 statement. Every self-assessment has boxes to tick, tables included: an empty cell under a "rating"
 column, or under a header ending with "?", is filled with boxes (`references/course-structure.md` §8). A pair
 without `=` or an unknown target stops the render (exit 1, the pair named); a `note:` line (an item

@@ -29,6 +29,7 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
 | `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |
+| `secondary` | the numbers of the secondary sections, which get the links back (§8): `5, 6, 7, 9`; `none`; absent, found from their titles |
 | `skin` | the style chosen in the intake (F4): `basic`, `clean`, `lisible` or `encre` |
 | `profile` | the layout chosen in the intake (F5): `eco` (the default), `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`; `size:`, `density:`, `support:`, `writing:` override one setting (`print.md` §5) |
 
@@ -212,11 +213,17 @@ says `autolinks: no`, and then the PDF is what it was without them):
 - **Answer link after the statement.** The `→ answer` link closes the statement: before the rating
   boxes of a bold-label question, at the end of its running text, or in its own paragraph after the
   last line of an exercise; the `← statement` link of the answer stays right after its label.
-- **Links back.** Every internal link has its way back, hand links included. When A links to B and
-  B's block holds no link to A, B gets one line `↩ Linked from: [A](#a) · ...` (French `↩ Vient de :`,
-  key `came_from`): under B's heading (after its own answer link), after the first paragraph of B's
-  bold label, or at the top of B's section for `#s<n>`. A is the anchored item the link sits in, else
-  its heading, else its section; one link back per source. Never write these lines by hand.
+- **Links back, from the secondary sections only.** The main path (how-to, self-assessments,
+  notions, practice, cheat sheet) sends the reader to secondary sections (answer key, Anki guide,
+  thesaurus, annexes) and must bring them back. A target in a secondary section that a main section
+  links to, without a link back already, gets one line `↩ Linked from: [A](#a) · ...` (French
+  `↩ Vient de :`, key `came_from`) with a link to every main place that calls it: under its heading,
+  after the first paragraph of its bold label, or at the top of its section for `#s<n>`. Never in a
+  main section, never from one secondary section to another. Secondary sections: the answer keys
+  and the titles holding a word of `render.autolinks.secondary` ("answer key", "Anki", "thesaurus",
+  "annex"...), or the header key `secondary: 5, 6, 7, 9`. A jump from main to main (gap map to a
+  notion) has no written way back: the PDF reader's back button covers it. Never write these lines
+  by hand.
 
 **Boxes to tick, always.** Every self-assessment has boxes to tick, never an empty cell. The
 renderers fill a table by themselves: in a column whose header holds "note" ("rating" in English),

@@ -39,11 +39,12 @@ then reach the engines untouched):
                  an item name, or an anchor written `#slug` or `#s<n>`; never inside the target's own
                  block. A pair splits at its first ` = `. A malformed pair or an unknown target is an
                  error that names the pair.
-    Links back   every other internal link gets its way back: the target (a heading, a bold-label
-                 item, a section) gets `[← source](#...)` for each place that links to it and that it
-                 does not link to already, in one line `↩ Linked from: [A](#a) · [B](#b)` (label
-                 `came_from`); the source is the item, else the heading, else the section the link
-                 sits in, one link back per source.
+    Links back   the main path sends the reader to secondary sections (answer keys, Anki guide,
+                 thesaurus, annexes: `render.autolinks.secondary`, or the header key `secondary: 5, 7`)
+                 and must bring them back: a target in a secondary section gets one line
+                 `↩ Linked from: [A](#a) · [B](#b)` (label `came_from`) with a link to each place of a
+                 main section that links to it and that it does not link to already (the item, else
+                 the heading, else the section the link sits in). Never in a main section.
     Anchors      a bold-label item that a link points to gets `<!-- anchor: name -->` in front of
                  its label; render_pdf.py turns the marker into an `id`, render_typst.py into a
                  Typst label (never inside code; the first of a name wins, a `note:` names the
@@ -606,14 +607,32 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
                 new += ["", tail[(s, i)][1]]
         text = sub_outside_code(LINKS_MARKER, lambda m: "", "\n".join(new))
         out.append((title, function, text))
-    return back_links(out, vocab, course.answer)
+    return back_links(out, vocab, course.answer, secondary_sections(meta, sections, cfg, course.answer))
 
 
 LINK = re.compile(r"(?<!!)\[([^\]\n]*)\]\(#([^)\s]*)\)")
 
 
-def back_links(sections, vocab, answer):
-    """5. Every internal link gets its way back. A link from A to B, where B's block holds no link to A,
+def secondary_sections(meta, sections, cfg, answer):
+    """Per section, True when it is secondary: a place the main path sends the reader to and back
+    from (answer keys, the Anki guide, the thesaurus, the annexes). The header key `secondary:` lists
+    their numbers (`secondary: 5, 6, 7, 9`; `secondary: none` for none); without it, an answer key,
+    or a title holding a word of `render.autolinks.secondary` of the course language."""
+    v = meta.get("secondary", "").strip().lower()
+    if v:
+        if v in OFF | {"none", "aucune", "aucun"}:
+            return [False] * len(sections)
+        nums = re.findall(r"\d+", v)
+        if not nums or re.sub(r"[\d,;\s]", "", v):
+            raise AutolinkUsageError(f"secondary: '{meta['secondary']}' is not a list of section numbers")
+        return [str(s) in nums for s in range(len(sections))]
+    words = [w.lower() for w in cfg.get("secondary", [])]
+    return [answer[s] or any(w in t.lower() for w in words) for s, (t, _, _) in enumerate(sections)]
+
+
+def back_links(sections, vocab, answer, secondary):
+    """5. The way back from a secondary section to the main path. A link from A, in a main section, to
+    B, in a secondary one (`secondary_sections`), where B's block holds no link to A,
     adds `↩ Linked from: [A](#a) · ...` (label `came_from`) at B: on the line after B's heading (after
     its own statement/answer link), after the first paragraph of B's bold label, or at the top of B's section for a `#s<n>`
     target. A is the item the link sits in (when it has an anchor), else its heading, else its
@@ -679,7 +698,7 @@ def back_links(sections, vocab, answer):
             continue
         src = item or head
         ts, t0, t1 = block(target)
-        if src[0] == target or (s == ts and t0 <= i < t1):
+        if src[0] == target or (s == ts and t0 <= i < t1) or not secondary[ts] or secondary[s]:
             continue
         sources.setdefault(target, []).append((src, head, sec))
     adds = {}
@@ -766,6 +785,7 @@ lang: en
 
 ## The quiz
 **Q1.** What is a slope? <!-- rating -->
+Catch-up page: [Catch-up 2](#catch-up-2).
 <!-- zone: 2 -->
 
 **Q2.** Compute $Q3 + 1$ and see `Q3` and Q3. <!-- rating -->
@@ -800,7 +820,7 @@ $$
 Statement of exercise 1, then exercises 1 and 2, as in notion 1. A slope here. A rise there.
 
 ### Exercise 2
-No answer for this one. See exercise 1. Another slope.
+No answer for this one. See exercise 1. Another slope. Check it in the [answer key](#s3), catch up with [Catch-up 1](#catch-up-1).
 
 # Answer key
 *Correct yourself*
@@ -811,7 +831,16 @@ No answer for this one. See exercise 1. Another slope.
 
 **Q2.** Four.
 
-**Exercise 1.** Two thirds; the slope again.
+**Exercise 1.** Two thirds; the slope again. Catch up with [Catch-up 1](#catch-up-1).
+
+# Annex A
+*Catch up*
+
+## Catch-up 1
+The rise, again. Back to [Exercise 2](#exercise-2).
+
+## Catch-up 2
+Read [Catch-up 1](#catch-up-1).
 """
 
 FR = """title: Liens
@@ -935,7 +964,7 @@ def edge_checks(en):
             ("back from the second answer key", "**Exercise 2.** [← statement](#exercise-2-two)"),
             ("a target holding ' = '", "a [ratio](#ratio-a-b), the [idea](#notion-2-the-idea)."),
             ("a #slug and a #s<n> target", "The [idea](#notion-2-the-idea). The [whole](#s1)."),
-            ("a notion is not answered", "## Notion 2 - The idea\n\n↩ Linked from: [Ratio a = b](#ratio-a-b) · [Answer key](#s1) · [Exercise 2 (answer)](#tc-answer-exercise-2)\n\nText.")):
+            ("a notion is not answered", "## Notion 2 - The idea\nText.")):
         if text not in body:
             bad.append(f"edge: {what}: '{text}' not found")
     if "**[Notion 2](#notion-2-the-idea), faded.** Not" not in body or "[[" in body or "](#" in body.split("[ref]: ")[1].split("\n")[0]:
@@ -983,10 +1012,9 @@ def autotest():
     body = "\n".join(c for _, _, c in out)
     want = [
         ("statement -> answer (label)", "<!-- anchor: tc-question-1 -->**Q1.** What is a [slope](#notion-1-the-slope)? [→ answer](#tc-answer-question-1) <!-- rating -->"),
-        ("back to the sources (label)", "<!-- zone: 2 -->\n\n↩ Linked from: [Q3](#tc-question-3) · [Answer key](#s3)\n\n<!-- anchor: tc-question-2"),
-        ("back to the sources (heading)", "## Notion 1 - The slope\n\n↩ Linked from: [Answer key](#s3) · [Q1 (answer)](#tc-answer-question-1)\n\nThe slope"),
-        ("back to the sources (section)", "↩ Linked from: [Notion 1 - The slope](#notion-1-the-slope)\n\n## The quiz"),
-        ("back under the heading", "### Exercise 1 (guided) - The walker\n\n↩ Linked from: [Answer key](#s3)\n\nStatement"),
+        ("back to the main path (heading)", "## Catch-up 2\n\n↩ Linked from: [Q1](#tc-question-1)\n\nRead"),
+        ("back to the main path (section)", "↩ Linked from: [Exercise 2](#exercise-2)\n\n**Quiz.**"),
+        ("no way back already linked", "## Catch-up 1\nThe [rise]"),
         ("answer -> statement (label)", "<!-- anchor: tc-answer-question-1 -->**Q1.** [← statement](#tc-question-1) Rise"),
         ("statement -> answer (heading)", "A rise there.\n\n[→ answer](#tc-answer-exercise-1)\n\n### Exercise 2"),
         ("answer -> heading statement", "**Exercise 1.** [← statement](#exercise-1-guided-the-walker)"),
@@ -1021,8 +1049,20 @@ def autotest():
     if dead_links(out):
         bad.append(f"en: links without target: {dead_links(out)}")
     added = len(links_of(out)) - len(links_of(secs))
-    if added != 28:  # 7 short links (both ways, the quiz), 9 mentions, 5 key terms, 7 links back
-        bad.append(f"en: {added} internal links added, want 28")
+    if added != 24:  # 7 short links (both ways, the quiz), 9 mentions, 6 key terms, 2 links back
+        bad.append(f"en: {added} internal links added, want 24")
+    if any("↩" in c for t, _, c in out if t not in ("Answer key", "Annex A")):
+        bad.append("en: a link back in a main section")
+    if any("↩" in c for _, _, c in apply({**meta, "secondary": "none"}, secs, en)):
+        bad.append("en: `secondary: none` still adds links back")
+    only = apply({**meta, "secondary": "4"}, secs, en)
+    if "↩" in only[3][2] or "↩ Linked from: [Q1](#tc-question-1)" not in only[4][2]:
+        bad.append("en: `secondary: 4` is not the only secondary section")
+    try:
+        apply({**meta, "secondary": "4, annex"}, secs, en)
+        bad.append("en: a bad `secondary:` value gave no error")
+    except AutolinkUsageError:
+        pass
     if apply(meta, out, en) != out:
         bad.append("en: not idempotent (a second run changed the sections)")
     if apply(dict(meta, autolinks="no"), secs, en) is not secs:
