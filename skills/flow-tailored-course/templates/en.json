@@ -21,6 +21,54 @@
    "quote": "Quote",
    "feynman": "Explain it in your own words",
    "companion": "For the person helping"
+  },
+  "autolinks": {
+   "to_answer": "→ answer",
+   "to_statement": "← statement",
+   "items": {
+    "exercise": {
+     "words": [
+      "Exercise"
+     ],
+     "answered": true
+    },
+    "question": {
+     "words": [
+      "Question",
+      "Q"
+     ],
+     "answered": true
+    },
+    "p": {
+     "words": [
+      "P"
+     ],
+     "answered": true
+    },
+    "notion": {
+     "words": [
+      "Notion"
+     ],
+     "answered": false
+    },
+    "prerequisite": {
+     "words": [
+      "Prerequisite"
+     ],
+     "answered": false
+    }
+   },
+   "quiz": [
+    "Quiz"
+   ],
+   "and": [
+    "and",
+    "or"
+   ],
+   "not_before": [
+    "times",
+    "x"
+   ]
   }
  },
  "skins": {

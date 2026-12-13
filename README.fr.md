@@ -65,7 +65,7 @@ flowchart LR
 
 | | Sortie | Usage |
 |---|---|---|
-| 📘 | Cours PDF | apprendre et se mesurer ; chaque section paginée à part, liens internes, signets, PDF balisé |
+| 📘 | Cours PDF | apprendre et se mesurer ; chaque section paginée à part, liens internes (énoncé et réponse reliés dans les deux sens), signets, PDF balisé |
 | 🃏 | Deck Anki (`.apkg`) | retenir dans la durée ; identifiants stables, une mise à jour garde la progression |
 | 📝 | Interro blanche et corrigé (PDF) | se mettre en conditions d'examen ; le corrigé à part |
 | 🎧 | Pack NotebookLM (option) | une source par section à écouter, sans aucun profil de l'apprenant |

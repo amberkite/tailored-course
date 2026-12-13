@@ -7,7 +7,8 @@ and a PDF/UA-1 file (tagged, checked by the compiler) in one pass.
 
 Self-contained script: standard library and the `typst` Python package (bindings of the Typst
 compiler, pinned in requirements.txt: one wheel per system, no binary to install apart), plus
-`layout.py`, `skins.py` and `render_pdf.py` (source reader, labels) from the same skill. It imports
+`layout.py`, `skins.py`, `autolinks.py` and `render_pdf.py` (source reader, labels, automatic links)
+from the same skill. It imports
 nothing from any other skill or project. PyMuPDF is used by the autotest only.
 
 Usage:
@@ -34,8 +35,9 @@ Page attribution: a page belongs to the section that runs at its top (in compact
 section that starts in the middle of a page leaves that page to the one before).
 
 Exit codes: 0 success, 1 rendering or check failure (LaTeX error, missing image, internal link
-without target, unknown LaTeX macro, failed autotest), 2 usage error (bad arguments, unreadable or empty source,
-skin without Typst template, `typst` package missing).
+without target, unknown LaTeX macro, malformed `links` pair or unknown target, failed autotest),
+2 usage error (bad arguments, unreadable or empty source, skin without Typst template, `typst`
+package missing, bad `autolinks:` value).
 """
 import json
 import os
@@ -46,6 +48,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import autolinks  # noqa: E402  (the anchor marker, slug and plain shared with the automatic links)
 import layout  # noqa: E402  (support, size, density, writing, profiles)
 import render_pdf  # noqa: E402  (read_course, load_labels, list_spacing, the test courses)
 import skins  # noqa: E402  (skin names and tokens)
@@ -170,18 +173,9 @@ def tval(v):
 
 # ---- Markdown of a section -> nodes ---------------------------------------------------------------
 
-def slug(text):
-    """The anchor of a heading, as render_pdf.py's page computes it (accents dropped)."""
-    import unicodedata
-    t = unicodedata.normalize("NFD", text.lower())
-    t = "".join(c for c in t if not unicodedata.combining(c))
-    return re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", t))
-
-
-def plain(md_text):
-    """Heading text as the browser shows it: no emphasis marks, no link targets."""
-    t = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", md_text)
-    return re.sub(r"[*_`]", "", t)
+# The anchor of a heading (as render_pdf.py's page computes it) and its text as the browser shows it:
+# one definition, in autolinks.py, which links to the same anchors.
+slug, plain = autolinks.slug, autolinks.plain
 
 
 class Builder:
@@ -203,6 +197,7 @@ class Builder:
         text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<tcratings>", text)
         text = re.sub(r"</?b>", "**", text)
         text = re.sub(r"</?i>", "*", text)
+        text = autolinks.sub_outside_code(autolinks.ANCHOR, self.hand_anchor, text)
         out = []
         for line in text.split("\n"):
             m = HEADING.match(line)
@@ -222,6 +217,13 @@ class Builder:
                 line = "#" * self.level + line[len(m.group(1)):]
             out.append(line)
         return "\n".join(out)
+
+    def hand_anchor(self, m):
+        """`<!-- anchor: name -->` (a bold label's anchor, autolinks.py) as the anchor tag; once per name."""
+        if m.group(1) in self.anchors:
+            return ""
+        self.anchors.add(m.group(1))
+        return f'<tcanchor name="{m.group(1)}">'
 
     def segment(self, lines, questions=True):
         """[(kind, ...)]: md, zone, callout, figure, pagebreak, qblock."""
@@ -490,6 +492,9 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if not sections:
         print("error: no section found (a section starts with a line `# Title`)")
         return 2, {}
+    code, sections = render_pdf.link_course(meta, sections)
+    if code:
+        return code, {}
     try:
         lay = layout.resolve(meta, dict(options or {}, skin=skin))
         skin = lay["skin"]
@@ -683,6 +688,18 @@ def autotest():
             measure = render_pdf.line_measure(d / "skins.pdf")
             if not 45 <= measure <= 70:
                 bad.append(f"skins course, {name}: {measure:.0f} characters per line, outside 45-70")
+        # The automatic links: their count and targets, `autolinks: no`; the arrows in every skin's font.
+        bad += render_pdf.autolinks_checks(render, d, "typst")
+        (d / "autolinks.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")
+        for name in sorted(skins.available()):
+            with contextlib.redirect_stdout(io.StringIO()):
+                code, info = render(d / "autolinks.md", d / "autolinks.pdf", name)
+            if code != 0:
+                bad.append(f"autolinks course, {name}: render failed with code {code}")
+                continue
+            al = render_pdf.load_labels("en")["autolinks"]
+            bad += contract(f"autolinks course, {name}", d / "autolinks.pdf", info, render_pdf.load_labels("en"),
+                            (al["to_answer"], al["to_statement"]), name)[0]
         # Usage errors: a missing template points to Chromium, an unknown skin, an unknown macro; a broken link.
         try:
             template("_common")

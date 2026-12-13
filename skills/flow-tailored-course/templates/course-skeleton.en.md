@@ -185,7 +185,11 @@ Redo the questions of [section 1](#s1) without looking at your answers, check th
 # Answer key
 *Correct yourself: every step, never the bare answer*
 
-**Quiz.** {{Q1: step-by-step solution. Q2: ...}}
+**P1.** {{Answer to the prerequisite question, step by step.}}
+
+**Q1.** {{Step-by-step solution, one operation per line.}}
+
+**Q2.** {{...}}
 
 **Exercise 1.** {{Solution, one operation per line.}}
 

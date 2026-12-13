@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.7.2'
+  version: '0.8.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -307,6 +307,13 @@ read the message, then rerun the same command with `--engine chromium`. Typst st
 it does not know (the message names it): rewrite the formula with a common command, or use Chromium.
 In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
 artifact): the bookmarks and the contents on the cover lead to each section.
+**Automatic links.** Both engines get the same links from `scripts/autolinks.py`: an exercise or quiz
+question and its answer in the answer key are linked both ways (write the answer under the same bold
+label, `**Exercise 3.**`, `**Q2.**`), a mention such as "exercise 3" or "Q2" links to the item, and the
+terms of a `<!-- links: term = target ; ... -->` marker link to their heading or item. A pair
+without `=` or an unknown target stops the render (exit 1, the pair named); a `note:` line (an item
+written twice, an answer without statement) does not. `autolinks: no` in the header
+turns it off. What stays by hand: `references/course-structure.md` §8.
 **Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
 offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
 live in the browser with Paged.js at each change of profile, skin or setting: every page as a thumbnail,
@@ -344,7 +351,7 @@ python3 "$SKILL_DIR/scripts/export_video_storyboard.py" Components/course.md vid
 - Video: per notion, `storyboard-NN.json` and `.md` plus a playable slideshow
   `notion-NN.html` (subtitles, browser read-aloud), cut from the course text, never invented.
 The renderer fails (exit 1) on a KaTeX error, a missing image, an internal link without a
-target, or a missing section: fix the source, never the PDF. Each script has `--autotest`;
+target, a malformed `links` pair or unknown target, or a missing section: fix the source, never the PDF. Each script has `--autotest`;
 run it once if the environment is new.
 - **Done when**: every chosen output is written without error, and a contact sheet of the
   pages (PyMuPDF: `page.get_pixmap(matrix=fitz.Matrix(0.35, 0.35))` for each page, tiled in one

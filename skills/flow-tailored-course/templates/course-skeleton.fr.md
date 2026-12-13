@@ -185,7 +185,11 @@ Refais les questions de la [section 1](#s1) sans regarder tes réponses, vérifi
 # Le correctif
 *Se corriger : chaque étape, jamais la seule réponse*
 
-**Quiz.** {{Q1 : solution pas à pas. Q2 : …}}
+**P1.** {{Réponse à la question de prérequis, pas à pas.}}
+
+**Q1.** {{Solution pas à pas, une opération par ligne.}}
+
+**Q2.** {{…}}
 
 **Exercice 1.** {{Solution, une opération par ligne.}}
 
