@@ -22,6 +22,7 @@
   },
   "boxes": {
    "field": "Autoévaluation",
+   "zone": "Zone de réponse",
    "rating_words": [
     "note"
    ],

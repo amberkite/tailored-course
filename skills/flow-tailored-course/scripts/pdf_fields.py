@@ -4,7 +4,8 @@
 render_typst.py calls `add_fields` right after Typst wrote the PDF/UA-1 file. Typst draws the boxes
 (skins/_common.typ, `tickbox`) and gives their place (`<tc-box>`: group, value, page, corner, size);
 this module lays one radio button on each box, one radio group per rating or yes/no, so a learner
-ticks one answer in a PDF reader and can untick it.
+ticks one answer in a PDF reader and can untick it; a multi-line text field on each answer zone
+(`<tc-zone>`), to type the answer; and the file opens on its bookmarks (`/PageMode /UseOutlines`).
 
 PDF/UA-1 stays whole: every widget sits in a `Form` structure element (an OBJR to the widget), with
 its `/StructParent` entry in the parent tree, an alternate description (`/Alt`, and `/TU` on the
@@ -24,6 +25,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
 RADIO = 1 << 15  # field flag: radio button (no NoToggleToOff: a second click unticks)
+MULTILINE = 1 << 12  # field flag: a text field over several lines
+FONT_SIZE = 11
 
 
 def labels(lang):
@@ -31,21 +34,21 @@ def labels(lang):
     if not path.is_file():
         path = TEMPLATES / "en.json"
     r = json.loads(path.read_text(encoding="utf-8"))["render"]
-    return {**r["ratings"], **r.get("yesno", {}), "field": r.get("boxes", {}).get("field", "Self-assessment")}
+    b = r.get("boxes", {})
+    return {**r["ratings"], **r.get("yesno", {}), "field": b.get("field", "Self-assessment"),
+            "zone": b.get("zone", "Answer zone")}
 
 
-def add_fields(pdf_in, boxes, pdf_out, lang="en", contexts=None):
-    """Write pdf_out: pdf_in with a radio button on each box. boxes: the `<tc-box>` list (g, v, page,
-    x, y, s in pt, from the top-left corner of the page). contexts: optional {group: text} said before
-    the value in the description ("Q3"); default "Self-assessment <n>". Returns the number of fields."""
+def add_fields(pdf_in, boxes, pdf_out, lang="en", contexts=None, zones=()):
+    """Write pdf_out: pdf_in with a radio button on each box and a text field on each answer zone,
+    opening on its bookmarks. boxes: the `<tc-box>` list (g, v, c, page, x, y, s in pt, from the
+    top-left corner of the page). zones: the `<tc-zone>` list (c, page, x, y, w, h). contexts:
+    optional {group: text} said before the value ("Q3"); default the box's `c`, else
+    "Self-assessment <n>". Returns the number of fields."""
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import (ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject,
                                StreamObject, TextStringObject)
 
-    if not boxes:
-        if pathlib.Path(pdf_in) != pathlib.Path(pdf_out):
-            pathlib.Path(pdf_out).write_bytes(pathlib.Path(pdf_in).read_bytes())
-        return 0
     words = labels(lang)
     writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pathlib.Path(pdf_in).read_bytes())))
     root = writer._root_object
@@ -70,12 +73,35 @@ def add_fields(pdf_in, boxes, pdf_out, lang="en", contexts=None):
     for b in boxes:
         groups.setdefault(b["g"], []).append(b)
 
-    def stream(content, size):
+    def stream(content, size, height=None):
         s = StreamObject()
         s.set_data(content.encode("ascii"))
         s.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
-                  NameObject("/BBox"): ArrayObject([FloatObject(0), FloatObject(0), FloatObject(size), FloatObject(size)])})
+                  NameObject("/BBox"): ArrayObject([FloatObject(0), FloatObject(0), FloatObject(size),
+                                                    FloatObject(size if height is None else height)])})
         return writer._add_object(s)
+
+    def tag(widget, page, label):
+        """The widget in a Form structure element, in the parent tree, on the page's annotations."""
+        nonlocal next_key
+        widget[NameObject("/StructParent")] = NumberObject(next_key)
+        wref = writer._add_object(widget)
+        elem = writer._add_object(DictionaryObject({
+            NameObject("/Type"): NameObject("/StructElem"), NameObject("/S"): NameObject("/Form"),
+            NameObject("/P"): doc_ref, NameObject("/Alt"): TextStringObject(label),
+            NameObject("/Pg"): page.indirect_reference,
+            NameObject("/K"): DictionaryObject({NameObject("/Type"): NameObject("/OBJR"), NameObject("/Obj"): wref,
+                                                NameObject("/Pg"): page.indirect_reference})}))
+        kids.append(elem)
+        nums.extend([NumberObject(next_key), elem])
+        next_key += 1
+        annots = page.get("/Annots")
+        if annots is None:
+            page[NameObject("/Annots")] = ArrayObject([wref])
+        else:
+            annots.get_object().append(wref)
+        page[NameObject("/Tabs")] = NameObject("/S")
+        return wref
 
     count = 0
     for g in sorted(groups):
@@ -104,30 +130,41 @@ def add_fields(pdf_in, boxes, pdf_out, lang="en", contexts=None):
                 NameObject("/TU"): TextStringObject(label),
                 NameObject("/MK"): DictionaryObject(),
                 NameObject("/AP"): DictionaryObject({NameObject("/N"): DictionaryObject({
-                    value: stream(on, s), NameObject("/Off"): stream("", s)})}),
-                NameObject("/StructParent"): NumberObject(next_key)})
-            wref = writer._add_object(widget)
-            elem = writer._add_object(DictionaryObject({
-                NameObject("/Type"): NameObject("/StructElem"), NameObject("/S"): NameObject("/Form"),
-                NameObject("/P"): doc_ref,
-                NameObject("/Alt"): TextStringObject(label), NameObject("/Pg"): page.indirect_reference,
-                NameObject("/K"): DictionaryObject({NameObject("/Type"): NameObject("/OBJR"),
-                                                    NameObject("/Obj"): wref,
-                                                    NameObject("/Pg"): page.indirect_reference})}))
-            kids.append(elem)
-            nums += [NumberObject(next_key), elem]
-            next_key += 1
-            annots = page.get("/Annots")
-            if annots is None:
-                page[NameObject("/Annots")] = ArrayObject([wref])
-            else:
-                annots.get_object().append(wref)
-            page[NameObject("/Tabs")] = NameObject("/S")
+                    value: stream(on, s), NameObject("/Off"): stream("", s)})})})
+            wref = tag(widget, page, label)
             widgets.append(wref)
             count += 1
         parent[NameObject("/Kids")] = widgets
         fields.append(parent_ref)
 
+    for n, z in enumerate(zones, 1):  # a multi-line text field on each answer zone
+        page = writer.pages[z["page"] - 1]
+        height = float(page.mediabox.top)
+        x0, y1, w, h = round(z["x"], 3), round(height - z["y"], 3), round(z["w"], 3), round(z["h"], 3)
+        label = f"{words['zone']}: {z['c']}" if z.get("c") else f"{words['zone']} {n}"
+        widget = DictionaryObject({
+            NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"),
+            NameObject("/FT"): NameObject("/Tx"), NameObject("/Ff"): NumberObject(MULTILINE),
+            NameObject("/T"): TextStringObject(f"zone{n}"), NameObject("/TU"): TextStringObject(label),
+            NameObject("/V"): TextStringObject(""), NameObject("/DA"): TextStringObject(f"/Helv {FONT_SIZE} Tf 0 g"),
+            NameObject("/Rect"): ArrayObject([FloatObject(x0), FloatObject(y1 - h), FloatObject(x0 + w), FloatObject(y1)]),
+            NameObject("/F"): NumberObject(4), NameObject("/P"): page.indirect_reference,
+            NameObject("/MK"): DictionaryObject(),
+            NameObject("/AP"): DictionaryObject({NameObject("/N"): stream("", w, h)})})
+        fields.append(tag(widget, page, label))
+        count += 1
+    if zones:  # the font a reader uses for what the learner types (not drawn before that)
+        form[NameObject("/DA")] = TextStringObject(f"/Helv {FONT_SIZE} Tf 0 g")
+        form[NameObject("/DR")] = DictionaryObject({NameObject("/Font"): DictionaryObject({
+            NameObject("/Helv"): writer._add_object(DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+                NameObject("/Encoding"): NameObject("/WinAnsiEncoding")}))})})
+    root[NameObject("/PageMode")] = NameObject("/UseOutlines")  # open on the bookmarks
+    if not nums:
+        with open(pdf_out, "wb") as f:
+            writer.write(f)
+        return 0
     ptree = tree["/ParentTree"].get_object()
     if "/Nums" in ptree:
         ptree["/Nums"].get_object().extend(nums)
@@ -140,6 +177,20 @@ def add_fields(pdf_in, boxes, pdf_out, lang="en", contexts=None):
     with open(pdf_out, "wb") as f:
         writer.write(f)
     return count
+
+
+def outline_levels(reader):
+    """[(level, title)] of the bookmarks."""
+    out = []
+
+    def walk(items, level):
+        for it in items:
+            if isinstance(it, list):
+                walk(it, level + 1)
+            else:
+                out.append((level, it.title))
+    walk(reader.outline, 1)
+    return out
 
 
 def autotest():
@@ -167,6 +218,11 @@ def autotest():
         r = PdfReader(str(d / "a.pdf"))
         fields = r.get_fields() or {}
         groups = [f for f in fields.values() if f.get("/FT") == "/Btn"]
+        texts = [f for f in fields.values() if f.get("/FT") == "/Tx"]
+        if len(texts) != info.get("zones") or not texts:
+            bad.append(f"{len(texts)} text fields for {info.get('zones')} answer zones")
+        if r.trailer["/Root"].get("/PageMode") != "/UseOutlines" or not any(t[0] == 2 for t in outline_levels(r)):
+            bad.append("the file does not open on bookmarks of levels 1 and 2")
         if len(groups) != info.get("boxes", 0) // 4 or not groups:
             bad.append(f"{len(groups)} radio groups for {info.get('boxes')} boxes")
         for p in r.pages:
@@ -182,7 +238,8 @@ def autotest():
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
-    print(f"autotest: ok ({len(groups)} radio groups, PDF/UA structure, same bytes twice)")
+    print(f"autotest: ok ({len(groups)} radio groups, {len(texts)} text fields, bookmarks of 2 levels, "
+          "PDF/UA structure, same bytes twice)")
     return 0
 
 

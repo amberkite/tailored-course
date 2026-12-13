@@ -22,6 +22,7 @@
   },
   "boxes": {
    "field": "Self-assessment",
+   "zone": "Answer zone",
    "rating_words": [
     "rating"
    ],

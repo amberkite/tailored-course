@@ -21,6 +21,9 @@ before the course is written, the agent's progress step by step, and the downloa
   Typst PDF (one radio group per rating or yes/no), tagged so the file stays PDF/UA-1 (checked with
   veraPDF 1.28.2). New dependency `pypdf` (pure Python, also in the Atelier). A 75-page course: 302
   boxes in 80 groups.
+- **Answer zones you type in, bookmarks of two levels:** a multi-line text field on every
+  `<!-- zone -->`, tagged like the boxes; the bookmarks hold the sections and their `##` headings,
+  and the PDF opens on them (`/PageMode /UseOutlines`). veraPDF still passes PDF/UA-1.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
   ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
 - Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes

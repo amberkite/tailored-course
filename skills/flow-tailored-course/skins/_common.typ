@@ -120,6 +120,8 @@
   set list(spacing: cfg.gap.li * 1em, indent: 0.4em, marker: theme.at("markers", default: ("\u{2022}", "\u{25E6}", "\u{2013}")))
   set enum(spacing: cfg.gap.li * 1em, indent: 0.4em)
   set heading(bookmarked: false, outlined: false)
+  // Bookmarks: the sections (level 1, set where they are made) and their level-2 headings.
+  show heading.where(level: 2): set heading(bookmarked: true)
   show heading: it => if it.level == 1 { it.body } else { context hstyle(look.get(), it) }
   show link: theme.link
   let t = theme.table
@@ -199,10 +201,15 @@
   block(breakable: h > body-height * 0.95, width: 100%, body)
 })
 
-#let zone(h, inside: false) = {
+// An answer zone; its place goes to render_typst.py (`<tc-zone>`), which lays a text field on it.
+#let zone(h, inside: false, ctx: "") = {
   let z = theme.zone
   block(width: 100%, height: h * 1mm, above: 0.3em, below: 0.8em,
     stroke: z.stroke, radius: z.radius, fill: white, clip: true, breakable: false, {
+      place(top + left, layout(size => context {
+        let p = here().position()
+        [#metadata((c: ctx, page: p.page, x: p.x.pt(), y: p.y.pt(), w: size.width.pt(), h: size.height.pt())) <tc-zone>]
+      }))
       let n = calc.floor(h / cfg.pitch)
       for i in range(1, n + 1) {
         place(top + left, dy: (i * cfg.pitch - 0.3) * 1mm, line(length: 100%, stroke: 0.3mm + z.rule))

@@ -232,7 +232,9 @@ boxes; a legend of the initials follows the table. So the skeleton's empty cells
 before/after table, review calendar) come out as boxes. With the Typst engine every box can be
 ticked on the screen too: `scripts/pdf_fields.py` lays a form field on it (one radio group per
 rating or yes/no, a second click unticks), tagged so the file stays PDF/UA-1 (a `Form` element per
-field, its description "Q3 · My rating before: Hard"). The Chromium engine draws the boxes only.
+field, its description "Q3 · My rating before: Hard"). Each answer zone (`<!-- zone: N -->`) gets a
+multi-line text field the same way, to type the answer on a tablet, and the file opens on its
+bookmarks: the sections, then their `##` headings. The Chromium engine draws boxes and zones only.
 
 Still by hand: links to a section (`[section 6](#s6)`), to a notion from the gap map, the thesaurus
 or a cheat-sheet hint, to a catch-up page of Annex A, and any link whose target is not an item.

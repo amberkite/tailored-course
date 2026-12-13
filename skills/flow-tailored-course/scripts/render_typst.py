@@ -245,6 +245,9 @@ class Builder:
             buf.clear()
         while i < len(lines):
             line = lines[i]
+            h, lab = HEADING.match(line), LABEL_AT.match(line)
+            if h or lab:  # what a screen reader says with the next answer zone
+                self.ctx = re.sub(r"\[([^\]]*)\]\([^)]*\)|[*_`]", r"\1", (h.group(2) if h else lab.group(1))).strip(" .:")
             m = CALLOUT.match(line)
             if m:
                 flush()
@@ -269,7 +272,7 @@ class Builder:
             m = ZONE.match(line)
             if m:
                 flush()
-                nodes.append(("zone", layout.zone_mm(m.group(1), self.lay)))
+                nodes.append(("zone", layout.zone_mm(m.group(1), self.lay), getattr(self, "ctx", "")))
             elif PAGEBREAK.match(line):
                 flush()
                 nodes.append(("pagebreak",))
@@ -299,7 +302,7 @@ class Builder:
                     code = f"subq({code})"
                 out.append(f"wide({code})" if top and self.wide else code)
             elif kind == "zone":
-                out.append(f"zone({node[1]})")
+                out.append(f"zone({node[1]}, ctx: {tstr(node[2] if len(node) > 2 else '')})")
             elif kind == "callout":
                 out.append(f"callout({tstr(node[1])}, {tstr(node[2])}, {{ {self.emit(node[3], False)} }})")
             elif kind == "figure":
@@ -512,6 +515,7 @@ def compile_pdf(doc, root, pdf_path):
         typst.compile(data, output=str(pdf_path), pdf_standards=["ua-1"], **kw)
         report = json.loads(typst.query(data, "<tc-report>", field="value", one=True, **kw))
         report["boxes"] = json.loads(typst.query(data, "<tc-box>", field="value", **kw))
+        report["zones"] = json.loads(typst.query(data, "<tc-zone>", field="value", **kw))
     except typst.TypstError as e:
         hints = "; ".join(getattr(e, "hints", []) or [])
         return f"FAILED: {e}" + (f" ({hints})" if hints else ""), {}
@@ -572,18 +576,17 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if problem:
         print(problem)
         return 1, {}
-    boxes = report.get("boxes", [])
-    if boxes:  # the boxes to tick become form fields, still PDF/UA-1 (pdf_fields.py)
-        try:
-            import pdf_fields
-            pdf_fields.add_fields(pdf_path, boxes, pdf_path, meta.get("lang", "en"))
-        except ImportError:
-            print("advice: the Python package `pypdf` is missing (pip install -r requirements.txt): "
-                  "the boxes are drawn, not tickable on the screen; the render goes on")
+    boxes, zones = report.get("boxes", []), report.get("zones", [])
+    try:  # boxes to tick and zones to type in, as form fields; open on the bookmarks (pdf_fields.py)
+        import pdf_fields
+        pdf_fields.add_fields(pdf_path, boxes, pdf_path, meta.get("lang", "en"), zones=zones)
+    except ImportError:
+        print("advice: the Python package `pypdf` is missing (pip install -r requirements.txt): "
+              "the boxes and zones are drawn, not to fill on the screen; the render goes on")
     pages = report["pages"]
     per = [(-1, labels["contents"], pages.count(-1))] + [
         (n, sections[n][0], pages.count(n)) for n in range(len(sections))]
-    info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"], "boxes": len(boxes),
+    info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"], "boxes": len(boxes), "zones": len(zones),
             "per_section": per, "skin": skin, "engine": "typst",
             "layout": dict(lay["settings"], profile=lay["profile"]), "advice": list(lay["notes"])}
     print(f"written: {pdf_path.name} - {len(pages)} pages, {len(sections)} sections, "
