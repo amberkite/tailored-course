@@ -62,8 +62,8 @@ strength of evidence (`references/principles.md`).
 ## Skins: choose the look
 
 The intake asks which skin to use; the course header carries it (`skin: lisible`), or pass
-`--skin <name>` to the renderer. Every skin keeps every feature, and a text column of 45 to 70
-characters per line.
+`--skin <name>` to the renderer. Every skin keeps every feature; at 12 to 14 pt the text column holds
+45 to 70 characters per line, at the default 10.5 pt it runs the full width (see Layout).
 
 | Skin | For whom |
 |---|---|
@@ -82,27 +82,37 @@ no network at run time besides the pinned KaTeX, and the same JSON always gives 
 
 ## Layout: how much fits on a page
 
-Four settings, orthogonal to the skin, three steps at most each, four for density (not too much, not too little):
+**The default is the profile `eco`** (since 0.10.0): skin `basic`, A4, 10.5 pt, the text the full width
+between margins of 14 mm (16 mm at the bottom), line height 1.3, sections following each other. It is the
+first prototype's sheet, chosen again to spare paper: the DDD example goes from 40 pages to 28, the
+fractions example from 28 to 22 (Typst, measured on 2026-12-13, `references/print.md` §0). The readability
+rules (12 pt at least, 45 to 70 characters per line, line height 1.3 to 1.5) stay required for a struggling
+child, a dyslexic or low-vision reader and the `lisible` skin: a size under 12 pt is refused there.
+
+Four settings, orthogonal to the skin, a few steps each (not too much, not too little); default in bold:
 
 | Setting | Values (default in bold) | What it changes |
 |---|---|---|
 | `support` | **`paper`** (A4), `tablet` | a 180 x 240 mm screen page (4:3 portrait), thin margins, links and contents unchanged |
-| `size` | **`12`**, `13`, `14` | point size of the running text; headings and notes follow |
-| `density` | `airy`, **`standard`**, `compact`, `dense` | line height 1.5 / 1.4 / 1.3 / 1.2 and space between blocks; in compact and dense the sections follow each other (cover, cheat sheet and answer key keep their page break); dense also widens the line to about 68 characters, for a long course printed for a confident adult |
+| `size` | `10`, **`10.5`**, `12`, `13`, `14` | point size of the running text; headings follow; at 10 and 10.5 the text runs the full width and tables and captions keep their size |
+| `density` | `airy`, `standard`, **`compact`**, `dense` | line height 1.5 / 1.4 / 1.3 / 1.2 and space between blocks; in compact and dense the sections follow each other (cover, cheat sheet and answer key keep their page break); dense also widens the line to about 68 characters at 12 to 14 pt, for a long course printed for a confident adult |
 | `writing` | `small`, **`normal`**, `large` | answer zones 0.75 / 1 / 1.5 times as high, with wider ruling |
 
-Margins are not a setting: the text column follows the size and the support so that a line holds 45
-to 70 characters. Five profiles set everything, skin included: `struggling-child` (lisible, 14, airy,
+Margins are not a setting: at 12 to 14 pt the text column follows the size and the support so that a
+line holds 45 to 70 characters; at 10 and 10.5 pt it is the full width. Six profiles set everything,
+skin included: `eco` (basic, 10.5, compact, normal: the default), `struggling-child` (lisible, 14, airy,
 large), `pupil` (basic, 13, standard, normal), `adult-paper` (encre, 12, compact, normal),
 `adult-tablet` (clean, tablet, 12, standard, small), `quick-review` (basic, 12, compact, small). Write
-`profile: pupil` (and any setting to override) in the course header, or pass `--profile`, `--support`,
-`--size`, `--density`, `--writing` to the renderer: option, then header, then profile, then default.
-The intake recommends a profile with one reason per setting (`scripts/layout.py`, sources in
-`references/print.md`). An unset setting keeps the skin's own value, so older courses render as before.
+`skin:` and `profile:` (and any setting to override) in the course header, or pass `--skin`, `--profile`,
+`--support`, `--size`, `--density`, `--writing` to the renderer: option, then header, then profile, then
+default. The intake asks both (F4, F5) and recommends a profile with one reason per setting
+(`scripts/layout.py`, sources in `references/print.md`): `eco` when nothing points elsewhere. **A header
+with neither `skin:` nor `profile:` is refused** (exit 2): the style and the layout are the user's
+choice; `--defaults` renders it anyway with `eco` and says so.
 
 To see the effect on a real course before printing it, build the layout explorer: one HTML page that
 paginates the course live in the browser (Paged.js, MIT) at each change of profile, skin or setting,
-shows every page and the page count compared with the standard layout, with the advice of each setting.
+shows every page and the page count compared with `eco`, with the advice of each setting.
 The count is an estimate; the PDF is the reference.
 ```bash
 python3 scripts/build_layout_explorer.py Components/course.md Layout_explorer.html --learner "age=13"
@@ -154,7 +164,8 @@ see [Install](../../docs/install.md).
 packages and the fonts ship in `assets/`), the same PDF on every system, and a PDF/UA-1 file for
 screen readers. The `typst` Python package installs with `requirements.txt`. Chromium stays as the
 fallback: `--engine chromium` (it needs `playwright install chromium`). `render_typst.py --parity`
-compares both engines skin by skin (pages within 10 %, 45 to 70 characters per line).
+compares both engines skin by skin (pages within 10 %, the line length of the layout: full width with `eco`,
+45 to 70 characters per line at 12 to 14 pt).
 
 **Automatic links (since 0.8.0).** Before either engine sees the course, `scripts/autolinks.py` links
 each exercise or quiz question to its answer in the answer key and back (`→ answer`, `← statement`),
@@ -199,7 +210,8 @@ python3 scripts/build_layout_explorer.py Components/course.md Layout_explorer.ht
 
 On Windows (PowerShell), replace `python3` with `py` and `/` with `\` in paths (the forward slash also works):
 `py scripts\render_pdf.py Components\course.md Course.pdf`. Skin and layout come from the course header
-or from `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing`. Each script has `--autotest`.
+or from `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing`; a header with neither
+`skin:` nor `profile:` needs `--defaults`. Each script has `--autotest`.
 
 ## Example request
 

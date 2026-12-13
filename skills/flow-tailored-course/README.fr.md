@@ -62,8 +62,8 @@ sciences de l'apprentissage cotées selon la force de leurs preuves (`references
 ## Habillages (skins) : choisir l'aspect
 
 L'accueil demande quel habillage utiliser ; l'en-tête du cours le porte (`skin: lisible`), ou
-l'option `--skin <nom>` du rendu. Chaque habillage garde toutes les fonctions, et une colonne de
-texte de 45 à 70 caractères par ligne.
+l'option `--skin <nom>` du rendu. Chaque habillage garde toutes les fonctions ; de 12 à 14 pt la colonne
+de texte tient 45 à 70 caractères par ligne, aux 10,5 pt par défaut elle prend toute la largeur (voir Mise en page).
 
 | Habillage | Pour qui |
 |---|---|
@@ -83,29 +83,39 @@ même page.
 
 ## Mise en page : combien tient sur une page
 
-Quatre réglages, indépendants de l'habillage, trois crans au plus chacun, quatre pour la densité (ni trop, ni trop peu) :
+**Le défaut est le profil `eco`** (depuis 0.10.0) : habillage `basic`, A4, 10,5 pt, le texte sur toute la
+largeur entre des marges de 14 mm (16 mm en bas), interligne 1,3, sections enchaînées. C'est la feuille du
+premier prototype, reprise pour épargner le papier : l'exemple DDD passe de 40 pages à 28, l'exemple des
+fractions de 28 à 22 (Typst, mesuré le 2026-12-13, `references/print.md` §0). Les règles de lisibilité
+(12 pt au moins, 45 à 70 caractères par ligne, interligne 1,3 à 1,5) restent obligatoires pour un enfant
+en difficulté, un lecteur dyslexique ou malvoyant et l'habillage `lisible` : une taille sous 12 pt y est
+refusée.
+
+Quatre réglages, indépendants de l'habillage, quelques crans chacun (ni trop, ni trop peu) ; défaut en gras :
 
 | Réglage | Valeurs (défaut en gras) | Ce qu'il change |
 |---|---|---|
 | `support` | **`paper`** (A4), `tablet` | une page écran de 180 x 240 mm (4:3 portrait), marges minces, liens et sommaire inchangés |
-| `size` | **`12`**, `13`, `14` | taille en points du texte courant ; titres et notes suivent |
-| `density` | `airy` (aérée), **`standard`**, `compact`, `dense` | interligne 1,5 / 1,4 / 1,3 / 1,2 et espace entre les blocs ; en compact et en dense les sections s'enchaînent (couverture, aide-mémoire et corrigé gardent leur saut de page) ; dense allonge aussi la ligne à environ 68 caractères, pour un long cours imprimé par un adulte à l'aise |
+| `size` | `10`, **`10.5`**, `12`, `13`, `14` | taille en points du texte courant ; les titres suivent ; à 10 et 10,5 le texte prend toute la largeur, tableaux et légendes gardent leur taille |
+| `density` | `airy` (aérée), `standard`, **`compact`**, `dense` | interligne 1,5 / 1,4 / 1,3 / 1,2 et espace entre les blocs ; en compact et en dense les sections s'enchaînent (couverture, aide-mémoire et corrigé gardent leur saut de page) ; dense allonge aussi la ligne à environ 68 caractères de 12 à 14 pt, pour un long cours imprimé par un adulte à l'aise |
 | `writing` | `small`, **`normal`**, `large` | zones de réponse 0,75 / 1 / 1,5 fois plus hautes, lignes plus espacées |
 
-Les marges ne sont pas un réglage : la colonne de texte suit la taille et le support pour qu'une ligne
-tienne 45 à 70 caractères. Cinq profils posent tout, habillage compris : `struggling-child` (lisible,
-14, aérée, grandes zones), `pupil` (basic, 13, standard, normales), `adult-paper` (encre, 12, compacte,
-normales), `adult-tablet` (clean, tablette, 12, standard, petites), `quick-review` (basic, 12, compacte,
-petites). Écrire `profile: pupil` (et tout réglage à forcer) dans l'en-tête du cours, ou passer
-`--profile`, `--support`, `--size`, `--density`, `--writing` au rendu : option, puis en-tête, puis profil,
-puis défaut. L'accueil recommande un profil avec une raison par réglage (`scripts/layout.py`, sources
-dans `references/print.md`). Un réglage non posé garde la valeur de l'habillage : un ancien cours se
-rend comme avant.
+Les marges ne sont pas un réglage : de 12 à 14 pt la colonne de texte suit la taille et le support pour
+qu'une ligne tienne 45 à 70 caractères ; à 10 et 10,5 pt elle prend toute la largeur. Six profils posent
+tout, habillage compris : `eco` (basic, 10,5, compacte, normales : le défaut), `struggling-child`
+(lisible, 14, aérée, grandes zones), `pupil` (basic, 13, standard, normales), `adult-paper` (encre, 12,
+compacte, normales), `adult-tablet` (clean, tablette, 12, standard, petites), `quick-review` (basic, 12,
+compacte, petites). Écrire `skin:` et `profile:` (et tout réglage à forcer) dans l'en-tête du cours, ou
+passer `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing` au rendu : option, puis
+en-tête, puis profil, puis défaut. L'accueil pose les deux questions (F4, F5) et recommande un profil
+avec une raison par réglage (`scripts/layout.py`, sources dans `references/print.md`) : `eco` quand rien
+n'oriente ailleurs. **Un en-tête sans `skin:` ni `profile:` est refusé** (code 2) : l'habillage et la mise
+en page sont le choix de l'utilisateur ; `--defaults` le rend quand même avec `eco` et le dit.
 
 Pour voir l'effet sur un vrai cours avant de l'imprimer, construire l'explorateur de mise en page : une
 page HTML qui remet le cours en pages dans le navigateur (Paged.js, licence MIT) à chaque changement de
-profil, d'habillage ou de réglage, montre toutes les pages et le nombre de pages par rapport à la mise en
-page standard, avec le conseil de chaque réglage. Ce nombre est une estimation : le PDF fait foi.
+profil, d'habillage ou de réglage, montre toutes les pages et le nombre de pages par rapport à `eco`,
+avec le conseil de chaque réglage. Ce nombre est une estimation : le PDF fait foi.
 ```bash
 python3 scripts/build_layout_explorer.py Components/course.md Explorateur_mise_en_page.html --learner "age=13"
 ```
@@ -157,7 +167,8 @@ paquets Markdown et LaTeX et les polices sont livrés dans `assets/`), le même 
 et un fichier PDF/UA-1 pour les lecteurs d'écran. Le paquet Python `typst` s'installe avec
 `requirements.txt`. Chromium reste le repli : `--engine chromium` (il demande `playwright install
 chromium`). `render_typst.py --parity` compare les deux moteurs habillage par habillage (pages à 10 %
-près, 45 à 70 caractères par ligne).
+près, la longueur de ligne de la mise en page : pleine largeur avec `eco`, 45 à 70 caractères par ligne de
+12 à 14 pt).
 
 **Liens automatiques (depuis 0.8.0).** Avant que l'un ou l'autre moteur ne lise le cours,
 `scripts/autolinks.py` relie chaque exercice ou question du quiz à sa réponse dans le correctif et
@@ -202,8 +213,8 @@ python3 scripts/build_layout_explorer.py Components/course.md Explorateur_mise_e
 
 Sous Windows (PowerShell), remplacez `python3` par `py` et `/` par `\` dans les chemins (la barre oblique
 fonctionne aussi) : `py scripts\render_pdf.py Components\course.md Cours.pdf`. L'habillage et la mise en page
-viennent de l'en-tête du cours ou de `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing`.
-Chaque script a `--autotest`.
+viennent de l'en-tête du cours ou de `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing` ;
+un en-tête sans `skin:` ni `profile:` demande `--defaults`. Chaque script a `--autotest`.
 
 ## Exemple de demande
 
