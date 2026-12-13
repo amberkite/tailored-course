@@ -6,20 +6,25 @@ shell and, under Pyodide, in the Atelier page (references/workshop.md), so both 
 style with the same words.
 
 A style sets the skin and the four layout settings (support, size, density, writing) in one choice.
-Four styles, labels in templates/<lang>.json, key `styles` (the maintainer's choice of 2026-12-13):
+Four styles, labels in templates/<lang>.json, key `styles` (the maintainer's choice of 2026-12-13,
+evening: one base style, three variations of it):
 
-    classique        basic, A4, 13 pt, standard, normal zones (the values of the profile pupil)
-    grand-aere       lisible, A4, 14 pt, airy, large zones (the profile struggling-child)
-    tablette         clean, tablet page, 13 pt, standard, small zones
-    economie-encre   encre (black and white), A4, 12 pt, compact, small zones
+    standard         basic, A4, 10.5 pt (full width, small margins), standard spacing, normal zones
+    aere             clean, A4, 12 pt, airy, normal zones: a little larger, more air
+    nb-condense      encre (black and white), A4, 10 pt, compact, small zones: saves ink and paper
+    encyclopedie     encyclo (a Times face, small-capital titles, dropped capitals), A4, 12 pt, standard
+
+The tablet is a setting (support), not a style. Every style can be adjusted setting by setting; the
+Atelier keeps the user's own styles (a name and the five values) in its database.
 
 A style is written in the course header as `skin:`, the nearest `profile:` of layout.py, then each
 setting that differs from that profile, so the renderers need nothing new.
 
-The recommendation is layout.recommend(), unchanged: the style whose values are closest is named,
-and when the recommendation differs from it (the default eco gives 10.5 pt, compact), the style is
-"custom, after <style>" with the settings that differ, each with its reason. Changing a setting by
-hand gives the same "custom, after <style>".
+The recommendation is layout.recommend(), named: the style whose values are closest is named, and when
+the recommendation differs from it, the style is "custom, after <style>" with the settings that
+differ, each with its reason. One exception: when nothing points elsewhere (layout's default, eco),
+the recommendation is Standard itself, standard spacing. Changing a setting by hand gives the same
+"custom, after <style>".
 
 Usage:
     python3 styles.py --list [--lang fr]
@@ -41,12 +46,14 @@ sys.path.insert(0, str(HERE))
 import layout  # noqa: E402
 
 STYLES = {
-    "classique": {"skin": "basic", "support": "paper", "size": "13", "density": "standard", "writing": "normal"},
-    "grand-aere": {"skin": "lisible", "support": "paper", "size": "14", "density": "airy", "writing": "large"},
-    "tablette": {"skin": "clean", "support": "tablet", "size": "13", "density": "standard", "writing": "small"},
-    "economie-encre": {"skin": "encre", "support": "paper", "size": "12", "density": "compact", "writing": "small"},
+    "standard": {"skin": "basic", "support": "paper", "size": "10.5", "density": "standard", "writing": "normal"},
+    "aere": {"skin": "clean", "support": "paper", "size": "12", "density": "airy", "writing": "normal"},
+    "nb-condense": {"skin": "encre", "support": "paper", "size": "10", "density": "compact", "writing": "small"},
+    "encyclopedie": {"skin": "encyclo", "support": "paper", "size": "12", "density": "standard", "writing": "normal"},
 }
-DEFAULT = "classique"
+DEFAULT = "standard"
+# The settings in groups, in the order the Atelier shows them (labels: templates, styles.groups).
+GROUPS = (("page", ("support",)), ("text", ("skin", "size")), ("space", ("density", "writing")))
 KEYS = ("skin",) + tuple(layout.AXES)
 
 
@@ -92,13 +99,10 @@ def check(choice):
 
 
 def nearest(choice):
-    """The style closest to a full choice (fewest differences; ties go to the order of STYLES)."""
-    best, diff = None, None
-    for name in STYLES:
-        d = sum(1 for k in KEYS if values(name)[k] != choice[k])
-        if diff is None or d < diff:
-            best, diff = name, d
-    return best
+    """The style closest to a full choice (fewest differences; ties go to the style with the same skin,
+    then to the order of STYLES)."""
+    return min(STYLES, key=lambda name: (sum(1 for k in KEYS if values(name)[k] != choice[k]),
+                                         values(name)["skin"] != choice["skin"], list(STYLES).index(name)))
 
 
 def describe(choice, lang="en", base=None):
@@ -120,6 +124,10 @@ def recommend(learner=None, lang="en"):
     """layout.recommend(), named as a style. Adds {"style", "base", "custom", "changes", "label",
     "values"} to its result; the reasons stay those of layout.recommend()."""
     rec = layout.recommend(learner, lang)
+    if rec["profile"] == layout.DEFAULT_PROFILE:  # nothing points elsewhere: Standard itself
+        rec = dict(rec, skin=STYLES["standard"]["skin"],
+                   settings={a: STYLES["standard"][a] for a in layout.AXES})
+        rec["reasons"] = dict(rec["reasons"], density=layout.labels(lang)["reasons"]["density_standard"])
     choice = dict(rec["settings"], skin=rec["skin"])
     named = describe(choice, lang)
     out = dict(rec)
@@ -193,8 +201,10 @@ def catalogue(lang="en"):
         "styles": [{"key": s, "values": values(s), "name": lab["names"][s],
                     "description": lab["descriptions"][s]} for s in STYLES],
         "settings": {k: (layout.skins.available() if k == "skin" else list(layout.AXES[k])) for k in KEYS},
+        "groups": [{"key": g, "settings": list(ks)} for g, ks in GROUPS],
         "labels": {"axes": dict(lay["axes"], skin=lab["skin"]), "values": lay["values"],
-                   "custom": lab["custom"], "adjust": lab["adjust"], "question": lab["question"]},
+                   "custom": lab["custom"], "adjust": lab["adjust"], "question": lab["question"],
+                   "groups": lab["groups"], "skins": lab["skins"]},
     }
 
 
@@ -214,27 +224,30 @@ def autotest():
         ok(check(values(s)) == values(s) and set(values(s)) == set(KEYS), f"{s}: valid values")
         ok(describe(values(s))["style"] == s, f"{s} names itself")
     ok(len({json.dumps(values(s), sort_keys=True) for s in STYLES}) == len(STYLES), "styles are distinct")
-    ok(values("classique") == {k: layout.PROFILES["pupil"][k] for k in KEYS}, "classique = pupil values")
-    ok(values("grand-aere") == {k: layout.PROFILES["struggling-child"][k] for k in KEYS}, "grand-aere values")
-    # The recommendation is layout.recommend(), only named.
-    cases = [({}, "classique", True), ({"age": "40"}, "classique", True), ({"age": "13"}, "classique", False),
-             ({"age": "9", "struggling": "yes"}, "grand-aere", False), ({"dyslexia": "yes"}, "grand-aere", False),
-             ({"age": "35", "reading": "tablet"}, "tablette", True), ({"age": "40", "bw": "yes"}, "economie-encre", True)]
+    ok(values("standard")["size"] == "10.5" and values("standard")["density"] == "standard", "standard values")
+    ok(sorted(k for _, ks in GROUPS for k in ks) == sorted(KEYS), "groups hold every setting once")
+    # The recommendation is layout.recommend(), only named; nothing particular gives Standard itself.
+    cases = [({}, "standard", False), ({"age": "40"}, "standard", False), ({"age": "13"}, "standard", True),
+             ({"age": "9", "struggling": "yes"}, "aere", True), ({"dyslexia": "yes"}, "aere", True),
+             ({"age": "40", "bw": "yes"}, "nb-condense", True)]
     for learner, base, custom in cases:
         r = recommend(learner, "fr")
         lr = layout.recommend(learner, "fr")
         ok(r["base"] == base and r["custom"] == custom, f"recommend {learner}: {r['base']} custom={r['custom']}")
-        ok(r["values"] == dict(lr["settings"], skin=lr["skin"]), f"recommend {learner}: values unchanged")
-        ok(r["reasons"] == lr["reasons"], f"recommend {learner}: reasons unchanged")
+        if lr["profile"] != layout.DEFAULT_PROFILE:
+            ok(r["values"] == dict(lr["settings"], skin=lr["skin"]), f"recommend {learner}: values unchanged")
+            ok(r["reasons"] == lr["reasons"], f"recommend {learner}: reasons unchanged")
     adult = recommend({"age": "40"}, "fr")
-    ok(adult["changes"] == {"size": "10.5", "density": "compact"}, f"adult changes {adult['changes']}")
-    ok(adult["label"] == "Personnalisé, d'après Classique", f"adult label {adult['label']}")
+    ok(adult["values"] == values("standard") and adult["label"] == "Standard", f"adult {adult['label']}")
+    pupil = recommend({"age": "13"}, "fr")
+    ok(pupil["changes"].get("size") == "13", f"pupil changes {pupil['changes']}")
+    ok(pupil["label"] == "Personnalisé, d'après Standard", f"pupil label {pupil['label']}")
     # A setting changed by hand keeps the base the user started from.
-    c = dict(values("tablette"), size="14")
-    ok(describe(c, "en", "tablette")["base"] == "tablette", "hand change keeps its base")
+    c = dict(values("encyclopedie"), size="14")
+    ok(describe(c, "en", "encyclopedie")["base"] == "encyclopedie", "hand change keeps its base")
     # header() and options() round-trip through layout.resolve().
     for s in STYLES:
-        for change in ({}, {"size": "13"}, {"skin": "encre", "writing": "large"}):
+        for change in ({}, {"size": "13"}, {"skin": "encre", "writing": "large"}, {"support": "tablet"}):
             choice = dict(values(s), **change)
             meta = dict(line.split(": ", 1) for line in header(choice, s))
             lay = layout.resolve(meta, {}, quiet=True)
@@ -250,14 +263,15 @@ def autotest():
         except StyleError:
             pass
     cat = catalogue("fr")
-    ok(len(cat["styles"]) == 4 and cat["default"] == "classique", "catalogue")
-    ok(header(values("classique")) == ["skin: basic", "profile: pupil"], f"header classique {header(values('classique'))}")
+    ok(len(cat["styles"]) == 4 and cat["default"] == "standard", "catalogue")
+    ok(set(cat["labels"]["groups"]) == {g for g, _ in GROUPS}, "catalogue: group labels")
+    ok(set(cat["labels"]["skins"]) == set(layout.skins.available()), "catalogue: skin labels")
     json.dumps(cat)
     ok(learner_of("8-11", "larger", "printed") == {"age": 10, "struggling": "yes", "reading": "paper"}, "learner_of")
     ok(learner_of("adult", "standard", "screen") == {"age": 30, "reading": "tablet"}, "learner_of screen")
     t = table("fr")
     ok(len(t) == len(A2) * len(D4) * len(F2), "table: every combination")
-    ok(t["8-11|larger|printed"]["base"] == "grand-aere", "table: struggling child -> grand-aere")
+    ok(t["8-11|larger|printed"]["base"] == "aere", "table: struggling child -> aere")
     ok(t["adult|standard|printed-bw"]["values"]["skin"] == "encre", "table: black and white -> encre")
     if fails:
         print("autotest: FAILED")

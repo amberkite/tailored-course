@@ -269,6 +269,18 @@
 
 // ---- cover and sections ------------------------------------------------------------------------
 
+// Small capitals where the skin asks for them (encyclo: the cover title and the section titles).
+#let caps(t, body) = if t.at("smallcaps", default: false) { smallcaps(body) } else { body }
+
+// The first paragraph of a section (render_typst.py splits it off): a dropped capital where the skin
+// sets `dropcap:` (droplet), the paragraph unchanged otherwise.
+#let lead(body) = {
+  let d = theme.at("dropcap", default: none)
+  if d == none { body } else {
+    dropcap(height: d.height, gap: d.gap, fill: d.fill, weight: "regular", body)
+  }
+}
+
 #let cover() = {
   let m = cfg.meta
   let c = theme.cover
@@ -277,7 +289,7 @@
   text(size: pt(c.kicker.size), fill: c.kicker.fill, weight: "bold", m.kicker)
   block(above: 4pt, below: 6pt, width: 100%, stroke: (bottom: c.title.at("rule", default: none)),
     inset: (bottom: if c.title.at("rule", default: none) != none { 6pt } else { 0pt }),
-    text(size: pt(c.title.size), fill: c.title.fill, weight: "bold", keep-dash(m.title)))
+    text(size: pt(c.title.size), fill: c.title.fill, weight: "bold", caps(c.title, keep-dash(m.title))))
   block(below: 12pt, text(size: pt(c.sub.size), fill: c.sub.fill, keep-dash(m.subtitle)))
   if m.reader != "" {
     block(width: calc.min(cfg.col, 182) * 1mm, below: 12pt, inset: (x: 12pt, y: 6pt), ..c.reader, md(m.reader))
@@ -310,7 +322,7 @@
     [#heading(level: 1, bookmarked: true, outlined: true, numbering: _ => str(n) + ".",
       block(width: 100%, above: 5pt, below: 6pt, stroke: (bottom: s.title.at("rule", default: none)),
         inset: (bottom: if s.title.at("rule", default: none) != none { 4pt } else { 0pt }),
-        text(size: pt(s.title.size), fill: s.title.fill, weight: "bold", title))) #label("s" + str(n))]
+        text(size: pt(s.title.size), fill: s.title.fill, weight: "bold", caps(s.title, title)))) #label("s" + str(n))]
     if function != "" {
       block(below: 12pt, width: 100%, stroke: (bottom: s.function.at("rule", default: none)),
         inset: (bottom: if s.function.at("rule", default: none) != none { 8pt } else { 0pt }),

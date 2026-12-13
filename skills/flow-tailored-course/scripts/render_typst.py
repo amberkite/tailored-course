@@ -62,14 +62,15 @@ PACKAGES_DIR = SKILL / "assets" / "typst-packages"
 # Pinned: the same compiler (0.14.2) as typst.ts 0.7.0, the engine of the future artifact.
 TYPST_PY = "0.14.9"
 TYPST_VERSION = "0.14.2"
-PACKAGES = {"cmarker": "0.1.8", "mitex": "0.2.8"}
+PACKAGES = {"cmarker": "0.1.8", "mitex": "0.2.8", "droplet": "0.3.1"}
 MITEX_SPEC = PACKAGES_DIR / "preview" / "mitex" / PACKAGES["mitex"] / "specs" / "latex" / "standard.typ"
 MITEX_BUILTIN = {"left", "right", "begin", "end"}  # parsed by mitex itself, not in its spec
-FONTS = {"TeX Gyre Heros": "texgyreheros-regular.otf", "Atkinson Hyperlegible": "AtkinsonHyperlegible-Regular.ttf",
+FONTS = {"TeX Gyre Heros": "texgyreheros-regular.otf", "TeX Gyre Termes": "texgyretermes-regular.otf",
+         "Atkinson Hyperlegible": "AtkinsonHyperlegible-Regular.ttf",
          "Noto Emoji": "NotoEmoji.ttf"}
 TYPST_FONTS = ("NewCMMath", "DejaVuSansMono")  # embedded in Typst: formulas, code
 PREAMBLE = ('#import "@preview/cmarker:{cmarker}"\n#import "@preview/mitex:{mitex}": mitex\n'
-            .format(**PACKAGES))
+            '#import "@preview/droplet:{droplet}": dropcap\n'.format(**PACKAGES))
 
 QUESTION = re.compile(r"^###\s+(Question|Exercice|Exercise|Quiz|Q\d)", re.I)
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -184,8 +185,9 @@ slug, plain = autolinks.slug, autolinks.plain
 class Builder:
     """Turns the Markdown of the sections into Typst code; collects the files it refers to."""
 
-    def __init__(self, base, labels, lay):
+    def __init__(self, base, labels, lay, dropcap=False):
         self.base, self.labels, self.lay = base, labels, lay
+        self.dropcap = dropcap  # the skin sets a dropped capital on the first paragraph of each section
         self.files, self.anchors = [], set()
         self.wide = True  # tables of the running text overflow into the margins (not on the cheat sheet)
         self.level = 1  # structural level of the last heading of the section (PDF/UA: no level skipped)
@@ -291,11 +293,38 @@ class Builder:
         flush()
         return keep_zones(nodes)
 
-    def emit(self, nodes, top=True):
+    PLAIN = re.compile(r"^[A-Za-zÀ-ÖØ-öø-ÿ]{2}")
+
+    def lead(self, nodes):
+        """The nodes of a section with its first paragraph of plain running text (no heading, list,
+        quote, table, label, formula or marker) cut out as ("lead", lines), for a dropped capital."""
+        if not self.dropcap:
+            return nodes
+        for i, node in enumerate(nodes):
+            if node[0] != "md":
+                continue
+            lines = node[1]
+            for k, line in enumerate(lines):
+                if (k == 0 or not lines[k - 1].strip()) and self.PLAIN.match(line):
+                    e = k
+                    while e < len(lines) and lines[e].strip():
+                        e += 1
+                    before, par, after = lines[:k], lines[k:e], lines[e:]
+                    parts = ([("md", before)] if any(x.strip() for x in before) else []) + [("lead", par)]
+                    parts += [("md", after)] if any(x.strip() for x in after) else []
+                    return list(nodes[:i]) + parts + list(nodes[i + 1:])
+        return nodes
+
+    def emit(self, nodes, top=True, first=False):
         out = []
+        if first:
+            nodes = self.lead(nodes)
         for node in nodes:
             kind = node[0]
-            if kind == "md":
+            if kind == "lead":
+                code = f"lead(md({tstr(self.inline(chr(10).join(node[1])))}))"
+                out.append(f"wide({code})" if top and self.wide else code)
+            elif kind == "md":
                 text = "\n".join(render_pdf.list_spacing(node[1]))
                 code = f"md({tstr(self.inline(text))})"
                 if any(SUBQ.match(x) for x in node[1]):
@@ -412,9 +441,15 @@ def settings(lay, skin):
     }
 
 
+def skin_has_dropcap(skin):
+    """True when the skin's theme sets `dropcap:` (a dropped capital opens each section)."""
+    p = SKINS_DIR / f"{skin}.typ"
+    return p.is_file() and re.search(r"^\s*dropcap:", p.read_text(encoding="utf-8"), re.M) is not None
+
+
 def source(meta, sections, base, labels, lay, skin):
     """(Typst source of the whole course, files it refers to)."""
-    b = Builder(base, labels, lay)
+    b = Builder(base, labels, lay, dropcap=skin_has_dropcap(skin))
     cfg = settings(lay, skin)
     hero = b.path(meta["hero"]) if meta.get("hero") else None
     cheat = meta.get("cheat")
@@ -443,7 +478,7 @@ def source(meta, sections, base, labels, lay, skin):
                     cur.append(node)
             code = "(" + "".join(x + ", " for x in parts) + ")"
         else:
-            code = f"{{\n{b.emit(nodes)}\n}}"
+            code = f"{{\n{b.emit(nodes, first=True)}\n}}"
         body.append(f"#section({n}, {tstr(title)}, {tstr(function)}, newpage: {tval(newpage)}, "
                     f"cheat: {tval(is_cheat)}, {code})")
     files = list(b.files)
@@ -621,7 +656,7 @@ def page_of(texts, word):
 
 SKIN_FONT = {"basic": "TeXGyreHeros", "clean": "TeXGyreHeros", "encre": "TeXGyreHeros",
              "lisible": "AtkinsonHyperlegible"}
-ALLOWED_FONTS = ("TeXGyreHeros", "AtkinsonHyperlegible", "NotoEmoji") + TYPST_FONTS
+ALLOWED_FONTS = ("TeXGyreHeros", "TeXGyreTermes", "AtkinsonHyperlegible", "NotoEmoji") + TYPST_FONTS
 
 
 def is_pdf_ua(facts):

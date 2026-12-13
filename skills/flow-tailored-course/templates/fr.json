@@ -44,7 +44,14 @@
    "to_answer": "→ correctif",
    "to_statement": "← énoncé",
    "came_from": "Vient de :",
-   "secondary": ["correctif", "corrigé", "anki", "thésaurus", "glossaire", "annexe"],
+   "secondary": [
+    "correctif",
+    "corrigé",
+    "anki",
+    "thésaurus",
+    "glossaire",
+    "annexe"
+   ],
    "items": {
     "exercise": {
      "words": [
@@ -97,7 +104,8 @@
   "basic": "basic (par défaut) : titres bleus, encadrés teintés avec une barre de couleur, l'aspect du premier prototype",
   "lisible": "lisible : enfant, lecteur en difficulté ou dyslexique ; police Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5",
   "encre": "encre : impression noir et blanc sur laser, adulte en formation ; filets et pictogrammes, aucun aplat de couleur",
-  "recommend": "Recommandé pour ce public : {skin}"
+  "recommend": "Recommandé pour ce public : {skin}",
+  "encyclo": "encyclo : l'aspect d'une encyclopédie ; police Times, titres en petites capitales, lettrine au début de chaque section"
  },
  "layout": {
   "title": "Mise en page",
@@ -184,7 +192,8 @@
    "density_dense": "Dense : interligne 1,2 et environ 68 caractères par ligne, le bas et le long des fourchettes typographiques, pour un adulte à l'aise qui imprime un long cours ; jamais pour un lecteur en difficulté ou dyslexique (references/print.md §4, §5).",
    "writing_small": "Petites zones : un adulte écrit petit, ou répond ailleurs ; choix de conception, sans étude citée.",
    "writing_normal": "Zones normales : la hauteur que le cours a prévue pour chaque réponse.",
-   "writing_large": "Grandes zones : un enfant écrit plus grand ; choix de conception, sans étude citée."
+   "writing_large": "Grandes zones : un enfant écrit plus grand ; choix de conception, sans étude citée.",
+   "skin_encyclo": "encyclo : l'aspect d'une encyclopédie, choisi pour le plaisir de lire."
   },
   "explorer": {
    "heading": "Explorateur de mise en page",
@@ -213,22 +222,34 @@
   }
  },
  "styles": {
-  "question": "Quel style pour le cours ? Chaque style règle d'un coup l'habillage, la taille du texte, l'espacement et la place pour écrire.",
+  "question": "Quel style pour le cours ? Choisissez un style, puis ajustez ses réglages si besoin.",
   "names": {
-   "classique": "Classique",
-   "grand-aere": "Grand et aéré",
-   "tablette": "Sur tablette",
-   "economie-encre": "Économie d'encre"
+   "standard": "Standard",
+   "aere": "Aéré",
+   "nb-condense": "N&B condensé",
+   "encyclopedie": "Encyclopédie"
   },
   "descriptions": {
-   "classique": "En couleur, A4, texte de 13 pt, espacement standard, lignes pour écrire normales. Convient à la plupart des lecteurs.",
-   "grand-aere": "Police très lisible en 14 pt, fond crème, interligne large, grandes lignes pour écrire. Pour un enfant ou un lecteur qui se fatigue vite à lire.",
-   "tablette": "Sobre, page au format d'un écran de tablette, 13 pt, petites lignes pour écrire. Pour lire et annoter à l'écran.",
-   "economie-encre": "Noir et blanc, sans aplat de couleur, 12 pt, compact, petites lignes pour écrire. Pour une imprimante laser noir et blanc."
+   "standard": "La base : A4 imprimable, 10,5 pt, petites marges, espacement moyen. Le plus de contenu par page en couleur.",
+   "aere": "Le standard en plus grand et plus aéré : 12 pt, interligne large. Plus confortable à lire.",
+   "nb-condense": "Noir et blanc condensé : 10 pt, compact, petites lignes pour écrire. Économise l'encre et le papier.",
+   "encyclopedie": "Un air d'encyclopédie : police Times, grands titres en petites capitales, lettrine au début de chaque section, 12 pt."
   },
   "custom": "Personnalisé, d'après {style}",
-  "adjust": "Ajuster un réglage",
+  "adjust": "Ajuster les réglages",
   "skin": "Habillage",
-  "recommended": "proposé pour ce cours"
+  "recommended": "proposé pour ce cours",
+  "groups": {
+   "page": "Page",
+   "text": "Texte",
+   "space": "Espacement"
+  },
+  "skins": {
+   "basic": "Couleur (Helvetica)",
+   "clean": "Sobre (Helvetica)",
+   "encre": "Noir et blanc (Helvetica)",
+   "encyclo": "Encyclopédie (Times, lettrines)",
+   "lisible": "Très lisible (Atkinson)"
+  }
  }
 }

@@ -101,7 +101,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 | F1 | Does someone accompany the learner? It adds one box for that person in section 0; the rest of the course speaks to the learner. | Quelqu'un accompagne-t-il l'apprenant ? Cela ajoute un encadré pour cette personne en section 0 ; le reste du cours parle à l'apprenant. | **nobody**; a parent or tutor; a trainer; a manager or mentor; "I don't know" |
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; printed in black and white; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 + F5 | Which style for the course? (one question: the four styles of `templates/<lang>.json`, key `styles`, each with its one-line description, then "adjust a setting") | Quel style pour le cours ? | Classic; Large and airy; On a tablet; Ink saver; **the style `styles.py --recommend` names** marked as recommended (see below), or "custom, after <style>" with the settings that differ |
+| F4 + F5 | Which style for the course? (one question: the four styles of `templates/<lang>.json`, key `styles`, each with its one-line description, then "adjust a setting") | Quel style pour le cours ? | Standard; Airy; B&W condensed; Encyclopedia; **the style `styles.py --recommend` names** marked as recommended (see below), or "custom, after <style>" with the settings that differ |
 | F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
 **F4 and F5, the style, are always asked**, in a turn of their own, even when the user said "you
@@ -112,10 +112,14 @@ enforce it: a source whose header has neither `skin:` nor `profile:` is refused 
 
 | Style | Skin | Support | Size | Density | Writing zones |
 |---|---|---|---|---|---|
-| Classic (`classique`) | basic | paper A4 | 13 | standard | normal |
-| Large and airy (`grand-aere`) | lisible | paper A4 | 14 | airy | large |
-| On a tablet (`tablette`) | clean | tablet | 13 | standard | small |
-| Ink saver (`economie-encre`) | encre | paper A4 | 12 | compact | small |
+| Standard (`standard`) | basic | paper A4 | 10.5 | standard | normal |
+| Airy (`aere`) | clean | paper A4 | 12 | airy | normal |
+| B&W condensed (`nb-condense`) | encre | paper A4 | 10 | compact | small |
+| Encyclopedia (`encyclopedie`) | encyclo (Times, dropped capitals) | paper A4 | 12 | standard | normal |
+
+The tablet is a setting (support `tablet`), not a style. With nothing particular, the recommendation
+is Standard; for a child, a struggling or a dyslexic reader it raises the size (13 or 14 pt) and is
+shown as "custom, after <style>".
 
 **The recommendation (Goldilocks: a recommendation and a few steps, never a cockpit).** Compute it
 from the answers already given:

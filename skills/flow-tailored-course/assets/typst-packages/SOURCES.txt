@@ -9,6 +9,15 @@ cmarker 0.1.8   MIT          https://packages.typst.org/preview/cmarker-0.1.8.ta
 mitex 0.2.8     Apache-2.0   https://packages.typst.org/preview/mitex-0.2.8.tar.gz
                 sha256 0d61f11a20d340470bd7de8bc7cf2dd3e3815381f073fd69fd975689f9f7d31c
                 https://github.com/mitex-rs/mitex
+droplet 0.3.1   MIT          https://github.com/typst/packages/tree/main/packages/preview/droplet/0.3.1
+                copied 2026-12-13 from raw.githubusercontent.com (typst/packages, main), src/ and
+                LICENSE and typst.toml only; dropped capitals of the skin encyclo
+                sha256 c00b99e07584f8f924f8c565c29b3ff00cb7078349705e398c6a7118fb912a8a  src/droplet.typ
+                sha256 55a22bca8a7eb62806ead69eeebfb41b4f14f789cad8eb3938dab446aaad565e  src/extract.typ
+                sha256 c612e9c44ae72c07d3acac4e1336c02c80c67ef05bdab88501b3ef8b2fc5e205  src/lib.typ
+                sha256 fbf63fa092f1008cb728a4dd705813b659198edced584486d8d1d7afaa59ae93  src/split.typ
+                sha256 d55311cdcbcd398af8e375574c28f8ac01adb6714840dfae1a665c4c070c4c94  src/util.typ
+                https://github.com/EpicEricEE/typst-droplet
 
 To change a version: copy the new folder to preview/<name>/<version>/, then update PACKAGES in
 scripts/render_typst.py, the imports it writes, TYPST_NEEDS in the repository's scripts/package.py,

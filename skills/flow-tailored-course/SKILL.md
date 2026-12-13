@@ -196,24 +196,24 @@ compact, when nothing points elsewhere). Ask with the labels of `templates/<lang
 (question, names, descriptions; translate them faithfully for another language), the recommended
 style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
 `examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder
-is absent). Never propose `eco`, Ink saver or a size under 12 pt for a child or teenager who struggles,
+is absent). Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or teenager who struggles,
 a dyslexic or low-vision reader, or with the skin `lisible` (`references/print.md` §0); if the user
 still chooses one, render it and let the `advice:` line of the renderer stand.
 
 English:
-> Which style for the course? Each style sets the skin, the text size, the spacing and the room to write at once.
-> a) Classic: colour, A4, 13 pt text, standard spacing, normal writing lines
-> b) Large and airy: a very legible font at 14 pt, cream sheet, wide line spacing, large writing lines
-> c) On a tablet: calm, a page the shape of a tablet screen, 13 pt, small writing lines
-> d) Ink saver: black and white, no colour fill, 12 pt, compact, small writing lines
+> Which style for the course? Choose a style, then adjust its settings if needed.
+> a) Standard: printable A4, 10.5 pt, small margins, medium spacing, in colour
+> b) Airy: Standard larger and airier, 12 pt, wide line spacing
+> c) B&W condensed: black and white, 10 pt, compact, small writing lines; saves ink and paper
+> d) Encyclopedia: a Times face, large titles in small capitals, a dropped capital per section, 12 pt
 > Recommended for this learner: {label} ({reasons in one line}). Or adjust a setting.
 
 French:
-> Quel style pour le cours ? Chaque style règle d'un coup l'habillage, la taille du texte, l'espacement et la place pour écrire.
-> a) Classique : en couleur, A4, texte de 13 pt, espacement standard, lignes pour écrire normales
-> b) Grand et aéré : police très lisible en 14 pt, fond crème, interligne large, grandes lignes pour écrire
-> c) Sur tablette : sobre, page au format d'un écran de tablette, 13 pt, petites lignes pour écrire
-> d) Économie d'encre : noir et blanc, sans aplat de couleur, 12 pt, compact, petites lignes pour écrire
+> Quel style pour le cours ? Choisissez un style, puis ajustez ses réglages si besoin.
+> a) Standard : A4 imprimable, 10,5 pt, petites marges, espacement moyen, en couleur
+> b) Aéré : le standard en plus grand et plus aéré, 12 pt, interligne large
+> c) N&B condensé : noir et blanc, 10 pt, compact, petites lignes pour écrire ; économise l'encre et le papier
+> d) Encyclopédie : police Times, grands titres en petites capitales, lettrine au début de chaque section, 12 pt
 > Recommandé pour cet apprenant : {label} ({raisons en une ligne}). Ou ajustez un réglage.
 
 **With the Atelier** (optional, `references/workshop.md`): the same questions are asked in the page's
@@ -223,7 +223,9 @@ above do too.
 
 Write the style in the header of `course.md` and of the mock-exam sources with the lines of
 `scripts/styles.py --header <style> [--set size=12,...]` (`skin:`, `profile:`, then each setting that
-differs from the profile), and the `"skin"` key of `practice.json` and `simulation.json`.
+differs from the profile), and the `"skin"` key of `practice.json` and `simulation.json`. The course and
+the mock exam may each have their own style (the Atelier lets the user choose per output); the tablet
+is a setting (`support: tablet`), not a style.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
   deadline, known gaps, profile, conditions, **the line "Style" with the style the user chose (F4, F5)** and the chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
