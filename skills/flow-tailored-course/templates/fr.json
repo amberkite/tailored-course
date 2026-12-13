@@ -191,5 +191,24 @@
    "copied": "Copié",
    "command": "Mettre dans l'en-tête du cours :"
   }
+ },
+ "styles": {
+  "question": "Quel style pour le cours ? Chaque style règle d'un coup l'habillage, la taille du texte, l'espacement et la place pour écrire.",
+  "names": {
+   "classique": "Classique",
+   "grand-aere": "Grand et aéré",
+   "tablette": "Sur tablette",
+   "economie-encre": "Économie d'encre"
+  },
+  "descriptions": {
+   "classique": "En couleur, A4, texte de 13 pt, espacement standard, lignes pour écrire normales. Convient à la plupart des lecteurs.",
+   "grand-aere": "Police très lisible en 14 pt, fond crème, interligne large, grandes lignes pour écrire. Pour un enfant ou un lecteur qui se fatigue vite à lire.",
+   "tablette": "Sobre, page au format d'un écran de tablette, 13 pt, petites lignes pour écrire. Pour lire et annoter à l'écran.",
+   "economie-encre": "Noir et blanc, sans aplat de couleur, 12 pt, compact, petites lignes pour écrire. Pour une imprimante laser noir et blanc."
+  },
+  "custom": "Personnalisé, d'après {style}",
+  "adjust": "Ajuster un réglage",
+  "skin": "Habillage",
+  "recommended": "proposé pour ce cours"
  }
 }

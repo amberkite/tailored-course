@@ -121,6 +121,14 @@ Example: [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explore
 
 <img src="../../docs/assets/layout-explorer.png" alt="The layout explorer: profiles and settings on the left, the paginated course and its page count on the right">
 
+## The Atelier (optional)
+
+A claude.ai page over the same steps: read the method and its precautions, answer the intake step by
+step, choose the style on a sample page rendered by the same engine, follow the agent step by step
+(AI steps and calculation steps), then download the course PDF, the Anki deck and the mock exam. The
+page sends its commands to the agent; the conversation stays complete without it. Protocol:
+[`references/workshop.md`](references/workshop.md); decision: [ADR 0003](../../docs/adr/0003-atelier-claude-ai-page.md).
+
 ## Install
 
 The simplest way is the zip of the latest release, ready to unzip into your agent's skills folder:

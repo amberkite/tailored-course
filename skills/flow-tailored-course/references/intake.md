@@ -10,17 +10,37 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 - **At most 4 questions per turn.** Each question offers options and marks a default.
   Use a structured question tool when the client has one; otherwise a numbered list the
   user can answer with "1b, 2a...".
+- **Every question is a multiple choice (QCM).** Lettered options, one marked recommended, "I don't
+  know" always, and "Other: ..." when the list cannot be complete. A question whose answer is a name
+  or a date (A3, C2) is the only free one; for the others (B2, D1, D3, E1 to E3) propose the likely
+  answers as options, drawn from the document, the programme or the answers already given.
 - Skip a question the user already answered (a document dropped answers most of block B),
   except F4 and F5: they are always shown and answered, even when the brief already names a skin.
 - "I don't know" or no answer becomes **"to complete"** in the recap. Never guess, never
   fill from stereotypes about an age or a job.
 - Layout needs (dyslexia, attention) are asked as an **offer**, never as a diagnosis.
-- Say once, at the start, that the learner's details stay on this machine and are never
-  sent to an outside service.
-- Suggested turn plan: turn 1 = block A; turn 2 = block B (plus the validation of the
+- Say once, at the start, where the learner's details stay, as it is true where you run: on this
+  machine (a local agent), in this conversation and its working files (a cloud session or a chat), and
+  in the Atelier's database when the Atelier is used. Never say "this machine" in a cloud session.
+  They are never sent to an outside service.
+- Suggested turn plan: **turn 1 = the subject first** (B1, B2: the information that orients everything
+  else) and the age (A2); turn 2 = the rest of blocks A and B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F, F1 to F3; **turn 6 = F4 (the skin) and F5 (the layout), a turn of their own, never skipped,
+  turn 5 = block F, F1 to F3; **turn 6 = F4 and F5, the style (one question, four styles), a turn of their own, never skipped,
   never folded into "you decide" without showing the options**; turn 7 = F6 (the outputs); turn 8 = recap.
+
+### How to talk
+
+Every message to the user, in the conversation and in the Atelier, follows three rules:
+
+- **Minto pyramid.** The answer, the result or the ask comes first, in one sentence. Then the reasons,
+  grouped: two to four groups, each with its own heading or first words.
+- **MECE.** The groups do not overlap (mutually exclusive) and together cover the subject (collectively
+  exhaustive). A recap, a list of options or a list of findings is checked against both.
+- **ASD-STE100** (Simplified Technical English; in French, the same rules applied to French). One
+  idea per sentence. At most 20 words in an instruction, 25 in a description. The active voice. The
+  imperative for an instruction ("Choose a style."). One word for one meaning, the same word every time
+  (style, skin, Dossier, step). No idiom, no metaphor, no unexplained abbreviation.
 
 ## 2. The six blocks (one piece of information, one block)
 
@@ -38,7 +58,6 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 ### A. For whom
 | # | English | French | Options (default in bold) |
 |---|---|---|---|
-| A1 | Who is using this skill? | Qui utilise ce cours ? | the learner; **a parent or tutor**; a trainer; a manager or mentor |
 | A2 | How old is the learner? | Quel âge a l'apprenant ? | 8-11; **12-15**; 16-18; adult |
 | A3 | First name or nickname to use in the course (optional)? | Un prénom ou un pseudonyme pour le cours (facultatif) ? | free text; **none** |
 | A4 | Course language and form of address? | Langue du cours et adresse ? | French "tu"; French "vous"; English; default: **user's language, "tu" for a minor, "vous" for an adult** |
@@ -65,6 +84,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 | D1 | Which notions or types of errors are known to cause trouble? | Quelles notions ou quels types d'erreurs posent déjà problème ? | free text; **"to complete"** (the entry quiz will show) |
 | D2 | Do you have a failed test, homework or draft to share? | Avez-vous une interro ratée, un devoir ou un brouillon à partager ? | file; **no** |
 | D3 | What is already mastered? | Qu'est-ce qui est déjà maîtrisé ? | free text; "to complete" |
+| D5 | Were there periods without lessons (strike, illness, change of school)? | Y a-t-il eu des périodes sans cours (grève, maladie, changement d'école) ? | **none**; a few weeks; a term or more; "I don't know". If yes, ask which notions were missed (options from the programme): they become prerequisites to test |
 | D4 | Would a particular layout help (larger text, more spacing, fewer items per page)? Only if you wish to say. | Une mise en page particulière aiderait-elle (texte plus grand, plus d'espace, moins d'éléments par page) ? Seulement si vous souhaitez le dire. | **standard**; larger and more spaced |
 
 ### E. Who the learner is
@@ -78,47 +98,51 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 ### F. How
 | # | English | French | Options |
 |---|---|---|---|
-| F1 | Alone or with a companion? | Seul ou accompagné ? | alone; **with a companion** |
-| F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; screen; both |
+| F1 | Does someone accompany the learner? It adds one box for that person in section 0; the rest of the course speaks to the learner. | Quelqu'un accompagne-t-il l'apprenant ? Cela ajoute un encadré pour cette personne en section 0 ; le reste du cours parle à l'apprenant. | **nobody**; a parent or tutor; a trainer; a manager or mentor; "I don't know" |
+| F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; printed in black and white; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 | Which style (skin) for the course? (the four lines of `templates/<lang>.json`, key `skins`, each with its one-line description) | Quel habillage (skin) pour le cours ? | basic; clean; lisible; encre; **the skin of the recommended profile** marked as recommended (see below) |
-| F5 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, key `layout`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile**, `eco` when nothing points elsewhere (see below), then any of `support`, `size`, `density`, `writing` changed one by one |
+| F4 + F5 | Which style for the course? (one question: the four styles of `templates/<lang>.json`, key `styles`, each with its one-line description, then "adjust a setting") | Quel style pour le cours ? | Classic; Large and airy; On a tablet; Ink saver; **the style `styles.py --recommend` names** marked as recommended (see below), or "custom, after <style>" with the settings that differ |
 | F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
-**F4 and F5 are always asked**, in their own turn, even when the user said "you decide" for the
-rest: the look and the page are what the learner holds in hand, and other agents tend to skip them.
-Their exact wording, in English and in French, is in SKILL.md step 0. The renderers enforce it: a
-source whose header has neither `skin:` nor `profile:` is refused (exit 2) unless `--defaults` is
-given. Show F4 first: the four skins with their one-line description, the recommended one marked, and the
-showcase `examples/layout/Skins_showcase.pdf` (the same two pages in each skin; on GitHub when the
-folder is absent). Then F5.
+**F4 and F5, the style, are always asked**, in a turn of their own, even when the user said "you
+decide" for the rest: the look and the page are what the learner holds in hand, and other agents tend
+to skip them. Their exact wording, in English and in French, is in SKILL.md step 0. The renderers
+enforce it: a source whose header has neither `skin:` nor `profile:` is refused (exit 2) unless
+`--defaults` is given. A style sets the skin and the four layout settings at once (`styles.py --list`):
 
-**F4 and F5, the style and the layout (Goldilocks: a recommendation and a few steps, never a cockpit).** Compute the proposal
-from the answers already given, with `scripts/layout.py`:
+| Style | Skin | Support | Size | Density | Writing zones |
+|---|---|---|---|---|---|
+| Classic (`classique`) | basic | paper A4 | 13 | standard | normal |
+| Large and airy (`grand-aere`) | lisible | paper A4 | 14 | airy | large |
+| On a tablet (`tablette`) | clean | tablet | 13 | standard | small |
+| Ink saver (`economie-encre`) | encre | paper A4 | 12 | compact | small |
+
+**The recommendation (Goldilocks: a recommendation and a few steps, never a cockpit).** Compute it
+from the answers already given:
 ```bash
-python3 "$SKILL_DIR/scripts/layout.py" --recommend "age=<A2>,struggling=<yes|no>,dyslexia=<yes|no>,reading=<paper|tablet>,bw=<yes|no>" --lang <fr|en>
+python3 "$SKILL_DIR/scripts/styles.py" --recommend "age=<A2>,struggling=<yes|no>,dyslexia=<yes|no>,reading=<paper|tablet>,bw=<yes|no>" --lang <fr|en>
 ```
 `struggling=yes` when D4 asks for "larger and more spaced" or the user describes a reader in
 difficulty; `dyslexia=yes` (dyslexia or low vision) only when the user says so, never inferred;
-`reading` from F2 (screen: `tablet`); `bw` from F2 (printed on a monochrome laser); `review=yes` for a
-quick revision of a course already followed. Leave out what is unknown: never guess. Show the profile (label `layout.profiles`), then each setting with its
-value and its reason (`reasons`, one sentence each, sourced in `print.md` §0 and §3 to §5), and ask to keep or
-change. The profiles: `eco` (the default since 0.10.0: basic, A4, 10.5 pt, full width, margins of 14 mm,
-compact, normal zones; to spare paper, `print.md` §0), `struggling-child` (lisible, 14 pt, airy, large
-zones), `pupil` (basic, 13 pt), `adult-paper` (encre, 12 pt, compact; basic for a struggling adult who
-prints in colour), `adult-tablet` (clean, tablet page, 12 pt, small zones), `quick-review` (basic, 12 pt,
-compact, small zones); without any particular need the proposal is `eco`. Never propose `eco`, or a
-size under 12 pt, for a child or teenager who struggles, a dyslexic or low-vision reader, or with the
-skin `lisible`: the readability rules are required there (`print.md` §0), and the renderers advise
-against it, with a warning (`advice:`), but render it if the user keeps it. The profile's skin is the one marked as recommended in F4; the user's F4 answer wins
-over the profile.
-The choice becomes `profile: <name>` (and each setting changed: `skin:`, `support:`, `size:`,
-`density:`, `writing:`) in the header of `course.md` and of the mock-exam sources, with `skin: <F4>`
-always written (or the options
-`--profile`, `--skin`, `--size`... at render time), and the `"skin"` key of `practice.json` and
-`simulation.json`. For a long course, offer the layout explorer before printing (SKILL.md step 8). For a
-long course printed for a confident adult who wants to keep 12 pt, offer `density: dense` (never for a
-child, a struggling or a dyslexic reader; `print.md` §5); `eco` is shorter still.
+`reading` from F2 (screen: `tablet`); `bw` from F2 (printed in black and white); `review=yes` for a
+quick revision of a course already followed. Leave out what is unknown: never guess. The
+recommendation is `layout.py --recommend`, unchanged (`eco`, 10.5 pt, compact, when nothing points
+elsewhere; `print.md` §0), named after the closest style: when it differs from every style, it is
+"custom, after <style>" with the settings that differ. Show the label, then each setting that differs
+with its reason (`reasons`, one sentence each, sourced in `print.md` §0 and §3 to §5); the user keeps
+it, picks another style, or adjusts a setting (skin, support, size, density, writing zones), which
+gives "custom, after <style>". Never propose `eco`, Ink saver or a size under 12 pt for a child or
+teenager who struggles, a dyslexic or low-vision reader, or with the skin `lisible`: the readability
+rules are required there (`print.md` §0), and the renderers advise against it, with a warning
+(`advice:`), but render it if the user keeps it. Ink saver has small writing zones, not none: the
+engine has no "no lines" setting.
+
+The choice becomes the header lines of `styles.py --header <style> [--set size=12,...]` (`skin:`,
+`profile:` the nearest profile, then each setting that differs from it) in the header of `course.md`
+and of the mock-exam sources (or the options `--skin`, `--profile`, `--size`... at render time), and
+the `"skin"` key of `practice.json` and `simulation.json`. For a long course, offer the layout explorer
+before printing (SKILL.md step 8). For a long course printed for a confident adult who wants to keep
+12 pt, offer `density: dense` (never for a child, a struggling or a dyslexic reader; `print.md` §5).
 
 Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if unclear.
 
@@ -127,45 +151,49 @@ Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if u
 English template:
 ```
 TAILORED COURSE - RECAP
-For: <learner, age, language, address> - used by <user role>
+For: <learner, age, language, address>
 Subject: <subject> - source: <document | official programme, URL, consulted on date>
 Notions (in order): 1 ... 2 ... 3 ...
 Prerequisites (tested first, catch-up page each): ... - source: <programme or framework section>
 Goal and deadline: <goal> - <date or none> - <time per week>
 Starting point: gaps <...> ; mastered <...> ; draft <yes/no>
 Learner: interests <...> ; goal <...> ; inspiration <...> ; humour <yes/no>
-Conditions: <alone/companion> ; <print/screen> ; cards on <device>
-Style and layout: skin <basic/clean/lisible/encre> ; layout <profile, then the settings changed>
+Conditions: accompanied by <nobody/parent/trainer/mentor> ; <print/screen> ; cards on <device>
+Style: <style, or custom after a style> ; skin <basic/clean/lisible/encre> ; layout <profile, then the settings changed>
 Outputs: <course PDF, deck, mock exam, options>
 To complete: <fields>
-Privacy: these details stay on this machine; exports carry the course only.
+Privacy: these details stay <on this machine | in this conversation and its files>; exports carry the course only.
+  (with the Atelier: the intake is kept in your Atelier's database (claude.ai); the reading needs are
+  not written there, only the style is; exports carry the course only.)
 Shall I produce this course? (yes / change ...)
 ```
 
 French template:
 ```
 COURS SUR MESURE - RÉCAPITULATIF
-Pour : <apprenant, âge, langue, adresse> - utilisé par <rôle>
+Pour : <apprenant, âge, langue, adresse>
 Matière : <matière> - source : <document | programme officiel, URL, consulté le>
 Notions (dans l'ordre) : 1 ... 2 ... 3 ...
 Prérequis (testés d'abord, une page de rattrapage chacun) : ... - source : <section du programme ou du référentiel>
 But et échéance : <but> - <date ou aucune> - <temps par semaine>
 Point de départ : lacunes <...> ; acquis <...> ; brouillon <oui/non>
 Apprenant : centres d'intérêt <...> ; objectif <...> ; inspiration <...> ; humour <oui/non>
-Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil>
-Habillage / mise en page : habillage <basic/clean/lisible/encre> ; mise en page <profil, puis les réglages changés>
+Conditions : accompagné par <personne/parent/formateur/mentor> ; <papier/écran> ; cartes sur <appareil>
+Style : <style, ou personnalisé d'après un style> ; habillage <basic/clean/lisible/encre> ; mise en page <profil, puis les réglages changés>
 Sorties : <cours PDF, deck, interro blanche, options>
 À compléter : <champs>
-Confidentialité : ces informations restent sur cette machine ; les exports ne portent que le cours.
+Confidentialité : ces informations restent <sur cette machine | dans cette conversation et ses fichiers> ; les exports ne portent que le cours.
+  (avec l'Atelier : le cadrage est gardé dans la base de votre Atelier (claude.ai) ; les besoins de
+  lecture n'y sont pas écrits, seul le style l'est ; les exports ne portent que le cours.)
 Je produis ce cours ? (oui / modifier ...)
 ```
 
 ## 5. Defaults when the user says "you decide"
 
-These defaults never replace F4 and F5: the style and the layout are still shown, with the
+These defaults never replace F4 and F5: the four styles are still shown, with the
 recommended choice marked, and the user answers them.
 
 Course PDF + deck + mock exam; user's language; "tu" for a minor, "vous" for an adult;
-printed; cards on computer; the layout `layout.py --recommend` proposes (`eco` when nothing points
+printed; cards on computer; the style `styles.py --recommend` proposes (`eco` when nothing points
 elsewhere; `struggling-child` for a struggling child, `encre` for a black-and-white print); humour a little; 3 to 5 notions; no quote if
 no inspiring person is named (a sure classic author may be used instead).

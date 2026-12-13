@@ -191,5 +191,24 @@
    "copied": "Copied",
    "command": "Write in the course header:"
   }
+ },
+ "styles": {
+  "question": "Which style for the course? Each style sets the skin, the text size, the spacing and the room to write at once.",
+  "names": {
+   "classique": "Classic",
+   "grand-aere": "Large and airy",
+   "tablette": "On a tablet",
+   "economie-encre": "Ink saver"
+  },
+  "descriptions": {
+   "classique": "Colour, A4, 13 pt text, standard spacing, normal writing lines. Suits most readers.",
+   "grand-aere": "A very legible font at 14 pt, cream sheet, wide line spacing, large writing lines. For a child or a reader who tires quickly.",
+   "tablette": "Calm, a page the shape of a tablet screen, 13 pt, small writing lines. To read and annotate on screen.",
+   "economie-encre": "Black and white, no colour fill, 12 pt, compact, small writing lines. For a black-and-white laser printer."
+  },
+  "custom": "Custom, after {style}",
+  "adjust": "Adjust a setting",
+  "skin": "Skin",
+  "recommended": "suggested for this course"
  }
 }

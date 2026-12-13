@@ -1,0 +1,27 @@
+name: typst-ts
+# Builds the typst.ts web compiler 0.7.0 with PDF/UA-1 export (tools/typst-ts/build.sh) when the patch
+# or the script changes, or by hand. The Atelier ships this build (scripts/build_workshop.py); the
+# release job of release-assets.yml runs the same script. Keeps the output as a workflow artifact.
+on:
+  pull_request:
+    paths: ["tools/typst-ts/**", ".github/workflows/typst-ts.yml"]
+  push:
+    branches: [main]
+    paths: ["tools/typst-ts/**", ".github/workflows/typst-ts.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build typst.ts 0.7.0 patched
+        run: sh tools/typst-ts/build.sh dist/typst-ts
+      - name: Show the build
+        run: cat dist/typst-ts/BUILD.txt dist/typst-ts/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: typst-ts-0.7.0-pdfua
+          path: dist/typst-ts

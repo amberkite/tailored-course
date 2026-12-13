@@ -42,6 +42,8 @@ jobs:
           python scripts/check_frontmatter.py
       - name: Release zips self-test
         run: python scripts/package.py --autotest
+      - name: Atelier assembly self-test
+        run: python scripts/build_workshop.py --autotest
       - name: Release zips build and check (as the release does)
         if: runner.os == 'Linux' && matrix.python == '3.11'
         run: python scripts/package.py --check

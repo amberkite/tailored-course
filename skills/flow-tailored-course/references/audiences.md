@@ -74,7 +74,7 @@ and mark false friends between jargon and everyday use ("instance", "region", "a
 | Child, teenager | parent or tutor | holds the frame: fixed time, quiz done alone, one question a day ("Explain to me what you understood"); does not re-explain, does not correct in the learner's place; uses the step-by-step answer key if the learner is stuck (Hill and Tyson 2009) |
 | Adult | manager or mentor | sets the goal and the deadline, asks the learner to explain a notion in a weekly 15-minute slot, gives a real case to apply it to |
 
-The companion box (`> [!companion]`) appears in section 0, and may reappear before the mock exam.
+The companion box (`> [!companion]`) appears in section 0 only, when intake F1 names someone; the rest of the course speaks to the learner.
 
 ## 8. Professional frameworks: source and copyright
 

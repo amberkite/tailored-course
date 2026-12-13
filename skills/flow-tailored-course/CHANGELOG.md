@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.11.0 - 2026-12-13
+**The Atelier: an optional claude.ai page over the same steps** (`references/workshop.md`, ADR 0003).
+The conversation stays complete; the page adds a step-by-step intake, the style seen on a sample page
+before the course is written, the agent's progress step by step, and the downloads.
+- One question for the style (F4 and F5 together): Classic, Large and airy, On a tablet, Ink saver,
+  the recommended one marked, then "adjust a setting" (`scripts/styles.py`, labels in
+  `templates/<lang>.json`, key `styles`). The recommendation is still `layout.py --recommend`
+  (`eco` when nothing points elsewhere, shown as "Custom, after Classic").
+- Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
+  ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
+- Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes
+  (one box for the companion in section 0); new D5 (periods without lessons); F2 gains "printed in
+  black and white". The privacy sentence says where the details really stay (this machine, this
+  conversation, the Atelier's database). The mock exam's answer key opens with a box to the learner.
+- Steps announced with their nature, the same in the conversation and in the page: [AI], [Calculation]
+  or [You] (`templates/steps.json`, `scripts/dossier.py steps`).
+- New `scripts/dossier.py` (Dossier documents, `schemas/*.schema.json`, recap, journal events, packing
+  the Components into the page's database in parts of 180,000 bytes: a document holds 256 KiB at most,
+  measured), `templates/intake.json`, `workshop/` (the page; assembled by the repository's
+  `scripts/build_workshop.py`, with typst.ts 0.7.0 patched for PDF/UA-1 from `tools/typst-ts/`).
+- Measured on 2026-12-13 (headless Chromium): the page's PDFs of the DDD example (course, mock exam,
+  answers) are byte for byte those of `render_typst.py`; preview in about 5 s with the engine cold.
+
 ## 0.10.1 - 2026-12-13
 **The skill never refuses a layout choice of the user; it advises.** A size under 12 pt used to stop the render (exit 2) for the profile `struggling-child`, the skin `lisible` and a struggling, dyslexic or low-vision learner. It is now rendered with the size chosen (exit 0) and one line on stderr and in the output: `advice: 10.5 pt is under the 12 pt recommended for <who>; print.md §3; keep it or choose 12, 13 or 14`.
 - `scripts/layout.py`: `resolve()` no longer raises for a size; the new `readability_advice()` feeds `lay["notes"]`. The advice lines (size, `dense`, a small size for a young reader) now start with `advice:` instead of `note:`; the renderers return them in `info["advice"]`. `layout.py --recommend` still proposes 12 pt and more for these readers.

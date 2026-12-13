@@ -123,6 +123,14 @@ Exemple : [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explor
 
 <img src="../../docs/assets/layout-explorer.png" alt="L'explorateur de mise en page : profils et réglages à gauche, le cours paginé et son nombre de pages à droite">
 
+## L'Atelier (facultatif)
+
+Une page claude.ai sur les mêmes étapes : lire la méthode et ses précautions, répondre au cadrage pas à
+pas, choisir le style sur une page témoin rendue par le même moteur, suivre l'agent étape par étape
+(étapes IA et étapes de calcul), puis télécharger le cours PDF, les cartes Anki et l'interro blanche.
+La page envoie ses commandes à l'agent ; la conversation reste complète sans elle. Protocole :
+[`references/workshop.md`](references/workshop.md) ; décision : [ADR 0003](../../docs/adr/0003-atelier-claude-ai-page.fr.md).
+
 ## Installation
 
 Le plus simple est le zip de la dernière release, prêt à dézipper dans le dossier des skills de votre

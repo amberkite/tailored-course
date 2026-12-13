@@ -1,0 +1,306 @@
+{
+ "natures": {
+  "ia": {
+   "fr": "IA",
+   "en": "AI",
+   "what": {
+    "fr": "Claude cherche ou rédige. Cela prend des minutes et peut se tromper.",
+    "en": "Claude searches or writes. It takes minutes and can be wrong."
+   }
+  },
+  "calc": {
+   "fr": "Calcul",
+   "en": "Calculation",
+   "what": {
+    "fr": "Un programme, pas une IA. Même entrée, même résultat.",
+    "en": "A program, not an AI. Same input, same result."
+   }
+  },
+  "you": {
+   "fr": "Vous",
+   "en": "You",
+   "what": {
+    "fr": "Rien n'avance sans vous.",
+    "en": "Nothing moves without you."
+   }
+  }
+ },
+ "commands": {
+  "cadrage-valide": {
+   "fr": "cadrage validé",
+   "en": "intake validated"
+  },
+  "perimetre-valide": {
+   "fr": "périmètre validé",
+   "en": "scope validated"
+  }
+ },
+ "groups": [
+  {
+   "key": "page",
+   "title": {
+    "fr": "Vous, dans cette page",
+    "en": "You, in this page"
+   },
+   "sub": {
+    "fr": "avant que l’agent écrive quoi que ce soit",
+    "en": "before the agent writes anything"
+   },
+   "startedBy": null,
+   "steps": [
+    {
+     "key": "cad",
+     "name": {
+      "fr": "Cadrage",
+      "en": "Intake"
+     },
+     "nature": "you",
+     "where": "page",
+     "what": {
+      "fr": "Six étapes de questions.",
+      "en": "Six steps of questions."
+     },
+     "skill": "§0"
+    },
+    {
+     "key": "sty",
+     "name": {
+      "fr": "Style recommandé",
+      "en": "Recommended style"
+     },
+     "nature": "calc",
+     "where": "page",
+     "what": {
+      "fr": "Calculé d’après l’âge et le support (styles.py).",
+      "en": "Computed from the age and the medium (styles.py)."
+     },
+     "skill": "§0"
+    }
+   ]
+  },
+  {
+   "key": "tour1",
+   "title": {
+    "fr": "Tour 1 de l’agent",
+    "en": "Agent, round 1"
+   },
+   "sub": {
+    "fr": "lancé quand vous validez le cadrage",
+    "en": "started when you validate the intake"
+   },
+   "startedBy": "cadrage-valide",
+   "steps": [
+    {
+     "key": "not",
+     "name": {
+      "fr": "Notions du programme",
+      "en": "Notions of the programme"
+     },
+     "nature": "ia",
+     "where": "conv",
+     "what": {
+      "fr": "Cherche le programme officiel et ses sources.",
+      "en": "Finds the official programme and its sources."
+     },
+     "skill": "§1"
+    },
+    {
+     "key": "pre",
+     "name": {
+      "fr": "Prérequis",
+      "en": "Prerequisites"
+     },
+     "nature": "ia",
+     "where": "conv",
+     "what": {
+      "fr": "Ce qu’il faut savoir des années d’avant.",
+      "en": "What must be known from earlier years."
+     },
+     "skill": "§1b"
+    }
+   ]
+  },
+  {
+   "key": "check",
+   "title": {
+    "fr": "Vous",
+    "en": "You"
+   },
+   "sub": {
+    "fr": "point de contrôle",
+    "en": "checkpoint"
+   },
+   "startedBy": null,
+   "steps": [
+    {
+     "key": "per",
+     "name": {
+      "fr": "Périmètre",
+      "en": "Scope"
+     },
+     "nature": "you",
+     "where": "page",
+     "what": {
+      "fr": "Vous gardez, retirez ou ajoutez des notions.",
+      "en": "You keep, remove or add notions."
+     },
+     "skill": "§1b"
+    }
+   ]
+  },
+  {
+   "key": "tour2",
+   "title": {
+    "fr": "Tour 2 de l’agent",
+    "en": "Agent, round 2"
+   },
+   "sub": {
+    "fr": "lancé quand vous validez le périmètre",
+    "en": "started when you validate the scope"
+   },
+   "startedBy": "perimetre-valide",
+   "steps": [
+    {
+     "key": "con",
+     "name": {
+      "fr": "Conception",
+      "en": "Design"
+     },
+     "nature": "ia",
+     "where": "conv",
+     "what": {
+      "fr": "Ordre des notions, exemples, pièges.",
+      "en": "Order of the notions, examples, pitfalls."
+     },
+     "skill": "§3"
+    },
+    {
+     "key": "red",
+     "name": {
+      "fr": "Rédaction",
+      "en": "Writing"
+     },
+     "nature": "ia",
+     "where": "conv",
+     "what": {
+      "fr": "Deux rédacteurs, une notion à la fois.",
+      "en": "Two writers, one notion at a time."
+     },
+     "skill": "§4"
+    },
+    {
+     "key": "sym",
+     "name": {
+      "fr": "Vérification des calculs",
+      "en": "Checking the calculations"
+     },
+     "nature": "calc",
+     "where": "conv",
+     "what": {
+      "fr": "Chaque calcul refait par un programme (sympy).",
+      "en": "Every calculation redone by a program (sympy)."
+     },
+     "skill": "§4"
+    },
+    {
+     "key": "car",
+     "name": {
+      "fr": "Cartes et interro blanche",
+      "en": "Cards and mock exam"
+     },
+     "nature": "ia",
+     "where": "conv",
+     "what": {
+      "fr": "Questions, réponses et corrigé.",
+      "en": "Questions, answers and answer key."
+     },
+     "skill": "§6 §7"
+    },
+    {
+     "key": "apk",
+     "name": {
+      "fr": "Paquet de cartes",
+      "en": "Card deck"
+     },
+     "nature": "calc",
+     "where": "conv",
+     "what": {
+      "fr": "Fichier .apkg construit (build_deck.py).",
+      "en": "The .apkg file built (build_deck.py)."
+     },
+     "skill": "§6"
+    },
+    {
+     "key": "rel",
+     "name": {
+      "fr": "Relecture indépendante",
+      "en": "Independent review"
+     },
+     "nature": "ia",
+     "where": "conv",
+     "what": {
+      "fr": "Un second agent, qui n’a rien écrit, cherche les erreurs.",
+      "en": "A second agent, who wrote nothing, looks for errors."
+     },
+     "skill": "§9"
+    },
+    {
+     "key": "ctl",
+     "name": {
+      "fr": "Contrôles du rendu",
+      "en": "Render checks"
+     },
+     "nature": "calc",
+     "where": "conv",
+     "what": {
+      "fr": "Liens, formules, renvois vers le corrigé (render_typst.py).",
+      "en": "Links, formulas, references to the answer key (render_typst.py)."
+     },
+     "skill": "§8"
+    }
+   ]
+  },
+  {
+   "key": "end",
+   "title": {
+    "fr": "Dans cette page, puis vous",
+    "en": "In this page, then you"
+   },
+   "sub": {
+    "fr": "sans relancer l’agent",
+    "en": "without starting the agent again"
+   },
+   "startedBy": null,
+   "steps": [
+    {
+     "key": "pdf",
+     "name": {
+      "fr": "Mise en page des fichiers",
+      "en": "Laying out the files"
+     },
+     "nature": "calc",
+     "where": "page",
+     "what": {
+      "fr": "PDF dans le style confirmé, compilé ici (Typst).",
+      "en": "PDF in the confirmed style, compiled here (Typst)."
+     },
+     "skill": "§8"
+    },
+    {
+     "key": "hum",
+     "name": {
+      "fr": "Votre relecture",
+      "en": "Your review"
+     },
+     "nature": "you",
+     "where": "page",
+     "what": {
+      "fr": "Lisez, comparez au cours de l’enseignant, signalez les erreurs à l’agent.",
+      "en": "Read, compare with the teacher's course, report errors to the agent."
+     },
+     "skill": "§10"
+    }
+   ]
+  }
+ ]
+}

@@ -9,3 +9,4 @@ Un fichier par décision qui structure le projet, numéroté dans l'ordre. Copie
 |---|---|---|
 | [0001](0001-repository-is-source-of-truth.fr.md) | Le dépôt fait foi | accepté |
 | [0002](0002-no-standalone-app-for-now.fr.md) | Pas d'application de bureau autonome pour l'instant | accepté |
+| [0003](0003-atelier-claude-ai-page.fr.md) | Une page claude.ai facultative, l'Atelier, sur les mêmes étapes | acceptée |

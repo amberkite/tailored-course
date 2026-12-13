@@ -1,0 +1,687 @@
+// atelier.js - the Atelier: Cadrage, Style, Suivi and Sorties over one Dossier in the page's database.
+// The agent (the skill, in the conversation that published this page) reads and writes the same
+// documents with db_get and db_write; references/workshop.md is the protocol, schemas/*.schema.json the
+// documents, scripts/dossier.py the rules, templates/steps.json the steps and their nature (IA, Calcul,
+// Vous). At each checkpoint the page sends the command to the agent itself (comments.sendToClaude, one
+// thread per Dossier); where it cannot, it shows the words to write in the conversation.
+import { createEngine, pdfPages } from './engine.js';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LANG = 'fr';
+const L = o => (o && (o[LANG] || o.en)) || '';
+const nowIso = () => new Date().toISOString();
+const today6 = () => { const d = new Date(); return String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+
+// ---- state ------------------------------------------------------------------------------------
+let db = null, downloads = null;
+let INTAKE = null, STY = null, STEPS = null;  // templates/intake.json, styles.json, templates/steps.json
+let comments = null;                     // claude.use('comments'): sends the commands to the agent
+let J = [];                              // the journal of the current Dossier, oldest first
+let pdfDone = null;                      // the last render in this page: {pages, ms, at}
+let dossiers = [];                       // [{id, data}]
+let cur = null;                          // current Dossier id
+let D = null, C = null, P = null, PL = null;  // dossier, cadrage, perimetre, plan (data, or null)
+let loaded = { C: false, P: false, PL: false };
+let M = null, compDir = null;            // the latest manifest of Components, and where it is unpacked
+let subs = [];
+let step = 0;                            // wizard step (0..steps, steps = check page, steps+1 = périmètre)
+let D4 = 'standard';                     // never stored: only the style it leads to is kept
+const unknownIds = new Set();
+let answers = {};
+
+// ---- saving: one write at a time per document, coalesced ----------------------------------------
+const savers = new Map();
+function save(path, data, merge = false) {
+  let s = savers.get(path);
+  if (!s) { s = { busy: false, next: null, timer: 0 }; savers.set(path, s); }
+  s.next = { data, merge };
+  clearTimeout(s.timer);
+  s.timer = setTimeout(() => flush(path), 600);
+  $('#dsave').textContent = 'Enregistrement…';
+}
+async function flush(path) {
+  const s = savers.get(path);
+  if (!s || s.busy || !s.next) return;
+  const { data, merge } = s.next; s.next = null; s.busy = true;
+  try {
+    merge ? await db.doc(path).update(data) : await db.doc(path).set(data);
+    $('#dsave').textContent = 'Enregistré';
+  } catch (e) {
+    $('#dsave').textContent = 'Non enregistré : ' + (e?.code || e);
+  } finally {
+    s.busy = false;
+    if (s.next) flush(path);
+  }
+}
+async function saveNow(path, data, merge = false) {
+  const s = savers.get(path); if (s) { clearTimeout(s.timer); s.next = null; }
+  merge ? await db.doc(path).update(data) : await db.doc(path).set(data);
+}
+const base = () => `dossiers/${cur}`;
+
+// ---- turn and status ----------------------------------------------------------------------------
+const TURN = {
+  'cadrage': ['user', 'À vous', 'Répondez aux six étapes, choisissez le style, puis validez le cadrage. Vos réponses s’enregistrent toutes seules.'],
+  'cadrage-valide': ['agent', 'Tour 1 de l’agent', 'L’agent cherche les notions et les prérequis, avec leurs sources. Suivez-le dans Suivi.'],
+  'perimetre': ['user', 'À vous', 'L’agent propose les notions et les prérequis. Gardez, retirez ou ajoutez, puis validez le périmètre.'],
+  'perimetre-valide': ['agent', 'Tour 2 de l’agent', 'L’agent rédige le cours, les cartes et l’interro, puis les fait relire. Suivez-le dans Suivi.'],
+  'redaction': ['agent', 'L’agent rédige', 'L’agent rédige et fait relire le cours dans la conversation. Il le déposera ici.'],
+  'a-relire': ['user', 'À vous', 'Le cours est déposé. Lisez-le dans le style choisi, téléchargez-le ; une erreur se signale à l’agent dans la conversation.'],
+  'relu': ['done', 'Relu', 'Vous avez relu le cours. Une erreur trouvée plus tard ? Dites-la à l’agent dans la conversation : il corrige et redépose.'],
+  'livre': ['done', 'Livré', 'Le cours est livré. Pour une nouvelle version, demandez-la à l’agent.'],
+};
+function drawTurn() {
+  const st = D?.statut || 'cadrage';
+  const [who, label, msg] = TURN[st] || TURN.cadrage;
+  for (const [t, s] of [['#cturn', '#cstatus'], ['#sturn', '#sstatus'], ['#oturn', '#ostatus'], ['#svturn', '#svstatus']]) {
+    $(t).textContent = label; $(t).className = 'turn ' + (who === 'user' ? '' : who);
+    $(s).textContent = D ? (D.message ? `${msg} Message de l’agent : ${D.message}` : msg) : 'Aucun cours ouvert.';
+  }
+  $('#brandsub').textContent = D?.titre || 'Tailored Course';
+}
+
+// ---- commands to the agent ------------------------------------------------------------------------
+// The words of a command come from templates/steps.json (« cadrage validé », « périmètre validé »); the
+// Dossier id follows, so the agent knows which one to reread. The agent treats the comment as data:
+// it rereads the Dossier in the database, never acts on anything else the text could say.
+const commandWords = statut => L(STEPS?.commands?.[statut]) || statut;
+const commandText = statut => `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
+async function canSend() {
+  if (!comments) return 'off';
+  try { return await comments.canSendToClaude(); } catch { return 'off'; }
+}
+// Called from the click handler itself: sendToClaude needs the viewer's recent gesture.
+async function sendCommand(statut, button) {
+  const text = commandText(statut);
+  let envoi = 'a-copier', err = '';
+  if ((await canSend()) === 'available') {
+    try {
+      let r;
+      if (D?.fil) {
+        try { r = await comments.sendToClaude({ threadId: D.fil, text }); }
+        catch (e) { if (!['reply_limit', 'not_found'].includes(e?.code)) throw e; r = null; }
+      }
+      if (!r) r = await comments.sendToClaude({ anchor: await comments.anchorFor(button), text });
+      D = { ...D, fil: r.threadId }; envoi = 'envoyee';
+    } catch (e) { err = e?.code || String(e); }
+  }
+  const commande = { texte: text, le: nowIso(), envoi };
+  D = { ...D, commande };
+  await saveNow(base(), { commande, ...(D.fil ? { fil: D.fil } : {}), maj: nowIso(), par: 'page' }, true).catch(() => {});
+  return { envoi, err };
+}
+// What the user sees after a validation: the command went to the agent, or the words to write.
+function commandBox(statut, title, after) {
+  const c = D?.commande;
+  const words = commandWords(statut);
+  if (c && c.envoi === 'envoyee' && c.texte.startsWith(words))
+    return `<div class="done-box"><h3>${esc(title)} La commande est partie.</h3><p>Envoyée à ${esc(hhmm(c.le))} à la conversation qui a créé cet Atelier ; l’agent y relit le Dossier, puis commence. Vous pouvez suivre son travail, étape par étape.</p><div class="phrase"><a class="btn" href="#suivi">Suivre l’agent</a></div>${after ? `<p class="note">${esc(after)}</p>` : ''}</div>`;
+  return `<div class="done-box"><h3>${esc(title)} Il reste à prévenir l’agent.</h3><p>Cette page n’a pas pu lui envoyer la commande (seul un éditeur de l’Atelier le peut, depuis claude.ai). Revenez dans la conversation et écrivez :</p><div class="phrase"><code>${esc(words)}</code><button class="btn sec" type="button" data-copy="${esc(words)}">Copier</button>${comments ? `<button class="btn sec" type="button" data-resend="${esc(statut)}">Réessayer l’envoi</button>` : ''}</div>${after ? `<p class="note">${esc(after)}</p>` : ''}</div>`;
+}
+const hhmm = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copié'; }, () => { b.textContent = 'Copiez à la main'; });
+});
+
+// ---- Dossiers -------------------------------------------------------------------------------------
+function drawDossiers() {
+  const sel = $('#dsel');
+  if (!db) { sel.innerHTML = '<option value="">Base indisponible</option>'; return; }
+  sel.innerHTML = dossiers.length ? dossiers.map(d => `<option value="${esc(d.id)}" ${d.id === cur ? 'selected' : ''}>${esc(d.data.titre)}</option>`).join('') : '<option value="">Aucun cours</option>';
+}
+async function newDossier() {
+  if (!db) return;
+  const id = today6() + '-' + Math.random().toString(36).slice(2, 7);
+  await db.doc('dossiers/' + id).set({ schema: 'dossier/1', titre: 'Nouveau cours du ' + new Date().toLocaleDateString('fr-FR'), lang: LANG, statut: 'cadrage', version: 0, cree: nowIso(), maj: nowIso(), par: 'page' });
+  open(id);
+}
+function open(id) {
+  if (id === cur) return;
+  subs.forEach(u => u()); subs = [];
+  cur = id; D = dossiers.find(d => d.id === id)?.data || null;
+  C = P = PL = null; loaded = { C: false, P: false, PL: false }; M = null; compDir = null; answers = {}; unknownIds.clear(); step = 0;
+  try { localStorage.setItem('atelier.dossier', id); } catch {}
+  if (!id) { drawAll(); return; }
+  const watch = (key, path, setter) => subs.push(db.doc(path).onSnapshot(s => {
+    if (s.metadata.hasPendingWrites) return;  // our own write: the page already shows it
+    setter(s.exists ? s.data() : null); if (!s.metadata.fromCache) loaded[key] = true; onData(key);
+  }, () => { loaded[key] = true; onData(key); }));
+  J = [];
+  subs.push(db.collection(base() + '/journal').onSnapshot(s => {
+    J = s.docs.filter(d => d.exists).map(d => d.data()).filter(e => e && e.etape && e.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
+    drawSuivi(); drawTurn();
+  }, () => {}));
+  watch('C', base() + '/cadrage/courant', v => { C = v; });
+  watch('P', base() + '/perimetre/courant', v => { P = v; });
+  watch('PL', base() + '/plan/courant', v => { PL = v; });
+  drawAll();
+}
+function onData(key) {
+  if (key === 'C') {
+    answers = { ...defaults(), ...(C?.reponses || {}) };
+    unknownIds.clear(); (C?.aCompleter || []).forEach(i => unknownIds.add(i));
+    if (D?.statut === 'perimetre') step = INTAKE.steps.length + 1;
+  }
+  drawAll();
+}
+function defaults() {
+  const a = {};
+  for (const s of INTAKE.steps) for (const q of s.questions) if (q.default && q.default !== 'auto' && q.stored !== false) a[q.id] = q.default;
+  return a;
+}
+
+// ---- Cadrage: the wizard ------------------------------------------------------------------------
+const editable = () => D && D.statut === 'cadrage';
+const qVal = q => (q.id === 'D4' ? D4 : answers[q.id]);
+function a4Default() { return answers.A2 === 'adult' ? 'fr-vous' : 'fr-tu'; }
+function qHTML(q) {
+  const dis = editable() ? '' : 'disabled';
+  const unk = unknownIds.has(q.id);
+  let v = qVal(q); if (q.id === 'A4' && !v) v = a4Default();
+  let body;
+  if (q.type === 'radio') body = `<div class="opts">${q.options.map(([k, lab]) => `<label class="opt"><input type="radio" name="${q.id}" value="${esc(k)}" ${v === k && !unk ? 'checked' : ''} ${dis}>${esc(L(lab))}${k === q.default ? ' <span class="def">(suggéré)</span>' : ''}</label>`).join('')}</div>`;
+  else {
+    body = `<input id="f-${q.id}" type="${q.type === 'date' ? 'date' : 'text'}" name="${q.id}" value="${esc(unk ? '' : v || '')}" ${dis}>`;
+    const sug = q.suggestions ? (q.suggestions[LANG] || q.suggestions.en || []) : [];
+    if (sug.length) {  // a multiple choice first; the field stays for "Autre"
+      const chosen = String(unk ? '' : v || '').split(/\s*,\s*/).filter(Boolean);
+      body = `<div class="chips" role="group" aria-label="Choix proposés">${sug.map(x => `<button type="button" class="chip" data-chip="${q.id}" aria-pressed="${chosen.includes(x)}" ${dis}>${esc(x)}</button>`).join('')}</div><label class="note" for="f-${q.id}">Autre, ou plusieurs, séparés par des virgules :</label>` + body;
+    }
+  }
+  const tail = !editable() ? '' : unk ? `<div class="unkbadge">Marqué « à compléter » <button type="button" data-undo="${q.id}">Annuler</button></div>`
+    : (q.optional || q.stored === false) ? '' : `<button type="button" class="idk2" data-idk="${q.id}">Je ne sais pas</button>`;
+  const tag = q.type === 'radio' ? 'fieldset' : 'div';
+  const lab = tag === 'fieldset' ? `<legend>${esc(L(q.label))}</legend>` : `<label class="lab" for="f-${q.id}">${esc(L(q.label))}</label>`;
+  return `<${tag} class="qq ${unk ? 'unk' : ''}">${lab}${q.hint ? `<span class="hint">${esc(L(q.hint))}</span>` : ''}${body}${tail}</${tag}>`;
+}
+const answerText = q => {
+  if (unknownIds.has(q.id)) return null;
+  const v = q.id === 'A4' ? (answers.A4 || a4Default()) : qVal(q);
+  if (!v) return null;
+  if (q.options) { const o = q.options.find(x => x[0] === v); return o ? L(o[1]) : v; }
+  if (q.type === 'date') return new Date(v + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return v;
+};
+function drawSteps() {
+  const steps = INTAKE.steps;
+  const items = steps.map((s, i) => [L(s.title), i]).concat([['Vérifier et valider', steps.length]]);
+  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', steps.length + 1]);
+  $('#wsteps').innerHTML = items.map(([t, i]) => {
+    const curr = i === step;
+    const done = i < steps.length && (C?.valide || (!curr && i < step));
+    const sum = done && i < steps.length ? (answerText(steps[i].questions[0]) || 'à compléter') : '';
+    return `<li><button type="button" data-s="${i}" class="${done ? 'done' : ''}" ${curr ? 'aria-current="step"' : ''}><span class="dot">${done ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ''}</span><span>${esc(t)}${sum ? `<span class="sum">${esc(sum)}</span>` : ''}</span></button></li>`;
+  }).join('');
+}
+function styleLabel() {
+  if (!PL?.valeurs || !STY) return null;
+  const cat = STY[LANG];
+  const m = cat.styles.find(s => Object.keys(s.values).every(k => s.values[k] === PL.valeurs[k]));
+  if (m) return m.name;
+  const b = cat.styles.find(s => s.key === PL.base) || cat.styles[0];
+  return cat.labels.custom.replace('{style}', b.name);
+}
+function drawCheck() {
+  const steps = INTAKE.steps;
+  const rows = steps.map((s, i) => `<h3>${esc(L(s.title))}</h3>` + s.questions.filter(q => q.stored !== false).map(q => {
+    const v = answerText(q);
+    return `<div class="r"><dt>${esc(L(q.label))}</dt><dd>${v === null ? (q.optional ? '<span class="note">non renseigné</span>' : '<span class="todo">à compléter</span>') : esc(v)}</dd>${editable() ? `<button type="button" data-s="${i}">Modifier</button>` : ''}</div>`;
+  }).join('')).join('');
+  const sl = styleLabel();
+  const outs = (PL?.sorties || []).map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
+  const look = `<h3>Style et sorties</h3><div class="r"><dt>Style</dt><dd>${sl ? esc(sl) + ` <span class="note">(${PL.confirme ? 'confirmé' : 'proposé, à confirmer'})</span>` : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#style">${PL?.confirme ? 'Modifier' : 'Voir et confirmer'}</a></div><div class="r"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#sorties">Modifier</a></div>`;
+  const todo = steps.flatMap(s => s.questions).filter(q => q.stored !== false && !q.optional && answerText(q) === null).length;
+  const ready = PL?.confirme && (PL?.sorties || []).length;
+  if (C?.valide) {
+    const after = D?.statut === 'cadrage-valide' ? commandBox('cadrage-valide', 'Cadrage validé.', 'L’agent cherche les notions et les prérequis (5 à 10 minutes). Vous les validerez ici, à l’étape « Périmètre ».') : '';
+    return `<p class="count">Étape ${steps.length + 1} sur ${steps.length + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
+  }
+  return `<p class="count">Étape ${steps.length + 1} sur ${steps.length + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est rédigé avant votre validation. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate"><svg class="i"><use href="#i-warn"/></svg><span>Confirmez le style dans <b>Style</b> et choisissez au moins une sortie dans <b>Sorties</b> : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${steps.length - 1}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
+}
+function drawScope() {
+  if (!P) return `<h2>Périmètre</h2><p class="why2">L’agent n’a pas encore proposé les notions. Il le fait après la validation du cadrage : suivez-le dans <a href="#suivi">Suivi</a>.</p>`;
+  const can = D?.statut === 'perimetre';
+  const dis = can ? '' : 'disabled';
+  const rows = P.notions.map(n => `<label><input type="checkbox" data-keep="notions:${esc(n.id)}" ${n.garder ? 'checked' : ''} ${dis}><span><b>${esc(n.titre)}</b><small>${esc(n.source)}</small></span></label>` +
+    P.prerequis.filter(p => p.notion === n.id).map(p => `<label class="pre"><input type="checkbox" data-keep="prerequis:${esc(p.id)}" ${p.garder ? 'checked' : ''} ${dis}><span>Prérequis : ${esc(p.titre)}<small>${esc(p.source)}</small></span></label>`).join('')).join('');
+  const adds = (P.ajouts || []).map((a, i) => `<label><input type="checkbox" checked data-drop="${i}" ${dis}><span>Ajout (${a.type === 'notion' ? 'notion' : 'prérequis'}) : ${esc(a.titre)}<small>à sourcer par l’agent</small></span></label>`).join('');
+  const head = `<p class="count">Point de contrôle 2</p><h2>Les notions et les prérequis</h2><p class="why2">${P.sourceProgramme ? 'Source : ' + esc(P.sourceProgramme) + '. ' : ''}Décochez ce qui ne doit pas entrer dans le cours ; ajoutez ce qui manque. Chaque prérequis gardé aura un test, une page de rattrapage et des cartes.</p>`;
+  const add = can ? `<div class="addrow"><select id="addtype" aria-label="Type"><option value="notion">Notion</option><option value="prerequis">Prérequis</option></select><input id="addtitle" type="text" aria-label="Notion ou prérequis à ajouter" placeholder="Ajouter une notion ou un prérequis"><button class="btn sec" type="button" id="addbtn">Ajouter</button></div>` : '';
+  const end = P.valide ? (D?.statut === 'perimetre-valide' ? commandBox('perimetre-valide', 'Périmètre validé.', 'L’agent rédige le cours, les cartes et l’interro blanche, et les fait relire avant de les déposer ici (20 à 40 minutes).') : '<p class="note">Périmètre validé.</p>')
+    : `<div class="wnav"><button class="btn" type="button" id="scopeok" ${can ? '' : 'disabled'}>Valider le périmètre</button></div>`;
+  return head + `<div class="scope">${rows}${adds}</div>` + add + end;
+}
+function drawMain(focus) {
+  if (!INTAKE) return;
+  const wm = $('#wmain');
+  if (!cur) {
+    $('#wsteps').innerHTML = '';
+    wm.innerHTML = `<div class="empty"><h2>Aucun cours ouvert</h2><p class="why2">Demandez un cours à l’agent dans la conversation : il crée le dossier ici et vous en donne le lien. Vous pouvez aussi commencer seul.</p><button class="btn" type="button" id="startnew">Commencer un cours</button></div>`;
+    return;
+  }
+  if (!loaded.C) { wm.innerHTML = '<p class="note">Chargement du cadrage…</p>'; drawSteps(); return; }
+  const steps = INTAKE.steps;
+  if (step > steps.length + 1) step = 0;
+  if (step === steps.length) wm.innerHTML = drawCheck();
+  else if (step === steps.length + 1) wm.innerHTML = drawScope();
+  else {
+    const s = steps[step];
+    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${steps.length + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">${step === steps.length - 1 ? 'Vérifier mes réponses' : 'Continuer'}</button></div>`;
+  }
+  drawSteps();
+  if (focus) { wm.focus(); scrollTo({ top: 0 }); }
+}
+function saveCadrage() {
+  const rep = {};
+  for (const [k, v] of Object.entries(answers)) if (k !== 'D4' && v !== '' && v != null && !unknownIds.has(k)) rep[k] = String(v);
+  if (!rep.A4) rep.A4 = a4Default();
+  C = { schema: 'cadrage/1', reponses: rep, aCompleter: [...unknownIds].sort(), valide: false, maj: nowIso() };
+  save(base() + '/cadrage/courant', C);
+}
+$('#wmain').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.keep && P) {
+    const [list, id] = t.dataset.keep.split(':');
+    P = { ...P, [list]: P[list].map(x => x.id === id ? { ...x, garder: t.checked } : x) };
+    save(base() + '/perimetre/courant', P); return;
+  }
+  if (t.dataset.drop !== undefined && P) {
+    P = { ...P, ajouts: P.ajouts.filter((_, i) => i !== +t.dataset.drop) };
+    save(base() + '/perimetre/courant', P); drawMain(); return;
+  }
+  const q = INTAKE.steps.flatMap(s => s.questions).find(x => x.id === t.name); if (!q || !editable()) return;
+  if (q.id === 'D4') { D4 = t.value; drawStyle(); return; }  // kept in this page only
+  answers[q.id] = t.value; unknownIds.delete(q.id);
+  saveCadrage(); drawSteps();
+  if (['A2', 'F2'].includes(q.id)) drawStyle();
+});
+$('#wmain').addEventListener('input', e => {
+  const t = e.target; if (t.type !== 'text' || !editable()) return;
+  answers[t.name] = t.value; unknownIds.delete(t.name); saveCadrage();
+});
+$('#wmain').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'startnew') return newDossier();
+  if (b.dataset.chip && editable()) {
+    const id = b.dataset.chip, x = b.textContent;
+    const list = String(answers[id] || '').split(/\s*,\s*/).filter(Boolean);
+    answers[id] = (list.includes(x) ? list.filter(y => y !== x) : [...list, x]).join(', ');
+    unknownIds.delete(id); saveCadrage(); drawMain(); return;
+  }
+  if (b.dataset.idk) { unknownIds.add(b.dataset.idk); saveCadrage(); drawMain(); }
+  else if (b.dataset.undo) { unknownIds.delete(b.dataset.undo); saveCadrage(); drawMain(); }
+  else if (b.dataset.s !== undefined) { step = +b.dataset.s; drawMain(true); }
+  else if (b.dataset.resend) { b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll(); }
+  else if (b.id === 'validate') {
+    saveCadrage();
+    C = { ...C, valide: true, valideLe: nowIso() };
+    b.disabled = true;
+    try {
+      await saveNow(base() + '/cadrage/courant', C);
+      D = { ...D, statut: 'cadrage-valide', maj: nowIso(), par: 'page' };
+      await saveNow(base(), { statut: 'cadrage-valide', maj: D.maj, par: 'page' }, true);
+      await sendCommand('cadrage-valide', b);
+    } catch (err) { b.disabled = false; $('#dsave').textContent = 'Validation non enregistrée : ' + (err?.code || err); }
+    drawAll(true);
+  } else if (b.id === 'reopen') {
+    C = { ...C, valide: false }; delete C.valideLe;
+    await saveNow(base() + '/cadrage/courant', C);
+    D = { ...D, statut: 'cadrage' };
+    await saveNow(base(), { statut: 'cadrage', maj: nowIso(), par: 'page' }, true);
+    step = 0; drawAll(true);
+  } else if (b.id === 'addbtn') {
+    const t = $('#addtitle').value.trim(); if (!t) return;
+    P = { ...P, ajouts: [...(P.ajouts || []), { type: $('#addtype').value, titre: t.slice(0, 200) }] };
+    save(base() + '/perimetre/courant', P); drawMain();
+  } else if (b.id === 'scopeok') {
+    P = { ...P, valide: true, valideLe: nowIso() };
+    b.disabled = true;
+    await saveNow(base() + '/perimetre/courant', P);
+    D = { ...D, statut: 'perimetre-valide' };
+    await saveNow(base(), { statut: 'perimetre-valide', maj: nowIso(), par: 'page' }, true);
+    await sendCommand('perimetre-valide', b);
+    drawAll(true);
+  }
+});
+$('#wsteps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { step = +b.dataset.s; drawMain(true); } });
+
+// ---- Style ---------------------------------------------------------------------------------------
+function recKey() { return `${answers.A2 || ''}|${D4}|${answers.F2 || ''}`; }
+function recommendation() { return STY?.[LANG]?.recommendations?.[recKey()] || STY?.[LANG]?.recommendations?.['|standard|'] || null; }
+let pvView = 'course', pvPage = 1, pv = null, pvToken = 0;
+const choice = () => PL?.valeurs || recommendation()?.values || STY?.[LANG].styles[0].values;
+const baseKey = () => PL?.base || recommendation()?.base || 'classique';
+function writePlan(patch) {
+  const rec = recommendation();
+  PL = { schema: 'plan/1', valeurs: choice(), base: baseKey(), sorties: PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key), confirme: false, ...(PL || {}), ...patch, maj: nowIso() };
+  if (rec) PL.recommande = { base: rec.base, valeurs: rec.values, style: rec.style };
+  const named = STY[LANG].styles.find(s => Object.keys(s.values).every(k => s.values[k] === PL.valeurs[k]));
+  PL.style = named ? named.key : 'custom';
+  if (cur) save(base() + '/plan/courant', PL);
+}
+// A small drawing of the style (from the mock-up): the skin's accent, a box, the writing lines.
+const SKINS = { basic: ['#1d5bd8', '#eef3fe'], lisible: ['#6a3fd0', '#f3effc'], clean: ['#0f766e', '#e7f6f2'], encre: ['#16181d', '#f1f1f1'] };
+const thumb = v => { const [acc, tint] = SKINS[v.skin] || SKINS.basic; return `<span class="thumb ${v.support === 'tablet' ? 'wide' : ''}" aria-hidden="true"><i class="h" style="background:${acc}"></i><i></i><i class="bx" style="border-color:${acc};background:${tint}"></i><i></i><i style="background:none;border-bottom:1px solid #b9bdc6;height:4px"></i></span>`; };
+function drawStyle() {
+  if (!STY || !INTAKE) return;
+  const cat = STY[LANG], rec = recommendation(), S = choice();
+  const exact = cat.styles.find(s => Object.keys(s.values).every(k => s.values[k] === S[k]));
+  $('#squestion').textContent = cat.labels.question;
+  $('#presets').innerHTML = cat.styles.map(s => {
+    const on = exact?.key === s.key;
+    const tag = rec && rec.base === s.key ? `<span class="tag">${rec.custom ? 'proche de la proposition' : 'proposé pour ce cours'}</span>` : '';
+    return `<button type="button" role="radio" class="preset" aria-checked="${on}" data-p="${esc(s.key)}">${thumb(s.values)}<span><b>${esc(s.name)}${tag}</b><small>${esc(s.description)}</small></span></button>`;
+  }).join('');
+  const lab = cat.labels;
+  $('#adjrows').innerHTML = Object.entries(cat.settings).map(([k, vals]) => `<div class="set"><b>${esc(lab.axes[k] || k)}</b><select data-a="${k}" aria-label="${esc(lab.axes[k] || k)}">${vals.map(v => `<option value="${esc(v)}" ${S[k] === v ? 'selected' : ''}>${esc(k === 'skin' ? v : (lab.values[k]?.[v] || v))}</option>`).join('')}</select></div>`).join('');
+  $('#adjnote').textContent = exact ? '' : '· ' + styleLabelFor(S);
+  const recNote = rec && rec.custom ? `Proposition d’après le cadrage : ${rec.label} (${Object.entries(rec.changes).map(([k, v]) => `${lab.axes[k] || k} ${lab.values[k]?.[v] || v}`).join(', ')}).` : '';
+  $('#adjust').querySelector('summary').title = recNote;
+  const conf = $('#confirm');
+  conf.disabled = !cur || !!PL?.confirme;
+  conf.textContent = PL?.confirme ? 'Style confirmé' : 'Confirmer ce style';
+  $('#tocadrage').hidden = !PL?.confirme;
+  $('#pvwhat').textContent = M ? 'Ces pages sont votre cours, rendu dans ce style par le même moteur que le fichier téléchargé.' : 'Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n’est pas encore rédigé.' + (recNote ? ' ' + recNote : '');
+  $$('#pvtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === pvView)));
+  schedulePreview();
+}
+function styleLabelFor(S) {
+  const cat = STY[LANG];
+  const m = cat.styles.find(s => Object.keys(s.values).every(k => s.values[k] === S[k]));
+  if (m) return m.name;
+  const b = cat.styles.find(s => s.key === baseKey()) || cat.styles[0];
+  return cat.labels.custom.replace('{style}', b.name);
+}
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('.preset'); if (!b) return;
+  const s = STY[LANG].styles.find(x => x.key === b.dataset.p);
+  writePlan({ valeurs: { ...s.values }, base: s.key, confirme: false }); delete PL.confirmeLe;
+  drawStyle(); drawMain();
+});
+$('#adjrows').addEventListener('change', e => {
+  const k = e.target.dataset.a; if (!k) return;
+  writePlan({ valeurs: { ...choice(), [k]: e.target.value }, confirme: false }); delete PL.confirmeLe;
+  drawStyle(); drawMain();
+});
+$('#confirm').addEventListener('click', () => { writePlan({ confirme: true, confirmeLe: nowIso() }); drawStyle(); drawMain(); });
+$('#pvtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pvView = b.dataset.v; pvPage = 1; drawStyle(); } });
+
+// ---- the engine and the preview ------------------------------------------------------------------
+let engine = null;
+function startEngine() {
+  if (engine) return engine;
+  engine = createEngine(p => {
+    const box = $('#pv');
+    if (p.done || !box.querySelector('.progress')) { if (p.done) return; box.innerHTML = '<div><p class="note" id="engmsg"></p><div class="progress"><i id="engbar"></i></div></div>'; }
+    $('#engbar').style.width = Math.round(100 * p.received / p.total) + '%';
+    $('#engmsg').textContent = `Chargement du moteur de rendu : ${(p.received / 1e6).toFixed(0)} sur ${(p.total / 1e6).toFixed(0)} Mo (${p.what})`;
+  });
+  engine.ready.catch(err => { $('#pv').innerHTML = `<div class="diag err">Le moteur de rendu n’a pas pu démarrer : ${esc(err?.message || err)}</div>`; });
+  return engine;
+}
+function sourceDir() {
+  if (M && compDir) return compDir;
+  return LANG === 'fr' ? '/w/skill/examples/fractions-fr/Components' : '/w/skill/examples/ddd-en/Components';
+}
+let pvTimer = 0;
+function schedulePreview() {
+  if ($('#v-style').hidden) return;
+  clearTimeout(pvTimer); pvTimer = setTimeout(preview, 250);
+}
+function renderOptions(S) { return [S.skin, { support: S.support, size: S.size, density: S.density, writing: S.writing }]; }
+async function preview() {
+  const token = ++pvToken, eng = startEngine(), S = choice();
+  try { await eng.ready; } catch { return; }
+  if (token !== pvToken) return;
+  await ensureComponents();
+  const dir = sourceDir();
+  if (pvView === 'card') return drawCard(dir, token);
+  const md = dir + (pvView === 'mock' ? '/mock-exam.md' : '/course.md');
+  if (!(await eng.exists(md))) { $('#pv').innerHTML = '<p class="note">Pas d’interro blanche dans ce dossier.</p>'; $('#thumbs').innerHTML = ''; $('#pvfacts').textContent = ''; return; }
+  $('#pvfacts').textContent = 'Rendu en cours…';
+  const [skin, opts] = renderOptions(S);
+  const t0 = performance.now();
+  const r = await eng.render(md, skin, opts);
+  if (r.code === 0 && M && pvView === 'course') pdfDone = { pages: r.info.pages, ms: performance.now() - t0, at: nowIso() };
+  if (token !== pvToken) return;
+  const adv = (r.out || '').split('\n').filter(l => l.startsWith('advice:')).map(l => l.slice(7).trim());
+  $('#advice').classList.toggle('on', adv.length > 0); $('#advicetext').textContent = adv.join(' ');
+  if (r.code !== 0) { $('#pv').innerHTML = `<div class="diag err">${esc(r.out)}</div>`; $('#thumbs').innerHTML = ''; $('#pvfacts').textContent = ''; return; }
+  pv?.destroy(); pv = await pdfPages(r.pdf);
+  if (pvPage > pv.count) pvPage = 1;
+  if (pvView === 'course' && pvPage === 1 && pv.count >= 3) pvPage = 3;  // the first notion page shows the style best
+  await drawPage(token);
+  const n = r.info.pages;
+  $('#pvfacts').textContent = `${styleLabelFor(S)} · ` + (S.support === 'tablet' ? `${n} écrans, à lire sur tablette` : `${n} pages A4, soit ${Math.ceil(n / 2)} feuilles en recto verso`) + (M ? '' : ' (exemple)');
+  const th = $('#thumbs'); th.innerHTML = '';
+  for (let i = 1; i <= Math.min(pv.count, 60); i++) {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.page = i; bt.setAttribute('aria-label', 'Page ' + i);
+    bt.setAttribute('aria-current', String(i === pvPage));
+    const cv = document.createElement('canvas'); bt.append(cv); th.append(bt);
+    if (token !== pvToken) return;
+    await pv.draw(i, cv, 64);
+  }
+}
+async function drawPage(token) {
+  const box = $('#pv'); box.innerHTML = '';
+  const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Page ${pvPage} de l’aperçu`);
+  box.append(cv);
+  const w = Math.min(box.clientWidth || 560, 620);
+  if (token === pvToken) await pv.draw(pvPage, cv, w);
+  $$('#thumbs button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.page === pvPage)));
+}
+$('#thumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && pv) { pvPage = +b.dataset.page; drawPage(pvToken); } });
+async function drawCard(dir, token) {
+  let cards = null;
+  try { cards = JSON.parse(await engine.readText(dir + '/cards.json')); } catch {}
+  if (token !== pvToken) return;
+  const c = cards?.cards?.[0];
+  $('#thumbs').innerHTML = '';
+  $('#pv').innerHTML = c ? `<div class="card"><div>${esc(c.front)}</div><hr><div>${esc(c.back)}</div>${c.extra ? `<small>${esc(c.extra)}</small>` : ''}</div>` : '<p class="note">Pas de cartes dans ce dossier.</p>';
+  $('#pvfacts').textContent = cards ? `${cards.cards.length} cartes. Dans Anki, la taille du texte suit les réglages de l’appareil ; les formules s’affichent avec MathJax.` : '';
+}
+
+// ---- Components deposited by the agent -------------------------------------------------------------
+let compLoading = null;
+async function ensureComponents() {
+  if (!D?.version || !cur) return;
+  const want = `/w/d/${cur}/v${D.version}`;
+  if (compDir === want) return;
+  if (compLoading) return compLoading;
+  compLoading = (async () => {
+    const eng = startEngine(); await eng.ready;
+    const ms = await db.doc(`${base()}/composants/v${D.version}`).get();
+    if (!ms.exists) return;
+    const man = ms.data();
+    if (man.transport === 'fichier') {
+      const r = await fetch('./' + man.fichier);
+      if (!r.ok) throw new Error(`${man.fichier}: HTTP ${r.status}`);
+      await eng.unpack(await r.text(), want);
+    } else {
+      const parts = [];
+      for (let i = 0; i < man.parties; i++) {
+        const s = await db.doc(`${base()}/composants/v${D.version}-${String(i).padStart(3, '0')}`).get();
+        if (!s.exists) throw new Error(`partie ${i} absente : la version ${D.version} est peut-être encore en cours de dépôt`);
+        parts.push(s.data().texte);
+      }
+      await eng.join(man, parts, want);
+    }
+    M = man; compDir = want;
+  })().catch(err => { $('#diag').hidden = false; $('#diag').className = 'diag err'; $('#diag').textContent = 'Le cours déposé n’a pas pu être lu : ' + (err?.message || err); }).finally(() => { compLoading = null; });
+  return compLoading;
+}
+
+// ---- Sorties -------------------------------------------------------------------------------------
+function drawSorties() {
+  if (!INTAKE) return;
+  const chosen = new Set(PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key));
+  const dis = editable() ? '' : 'disabled';
+  $('#uses').innerHTML = INTAKE.outputs.map(o => `<label class="use"><input type="checkbox" data-out="${esc(o.key)}" ${chosen.has(o.key) ? 'checked' : ''} ${dis}><span><b>${esc(L(o.use))}</b><small>${esc(L(o.what))}</small></span><em>${o.minimum ? 'recommandé' : esc(L(o.cost))}</em></label>`).join('');
+  const has = !!D?.version && ['a-relire', 'relu', 'livre'].includes(D.statut);
+  const files = [['course', 'Cours, PDF'], ['mock', 'Interro blanche, PDF'], ['answers', 'Corrigé de l’interro, PDF'], ['deck', 'Cartes Anki (.apkg dans un .zip)'], ['components', 'Composants, .zip']];
+  $('#dl').innerHTML = files.map(([k, t]) => `<button class="btn sec" type="button" data-file="${k}" ${has && downloads ? '' : 'disabled'}><svg class="i"><use href="#i-down"/></svg>${esc(t)}</button>`).join('');
+  $('#filesnote').textContent = !downloads ? 'Le téléchargement n’est pas disponible dans cette vue (ouvrez l’Atelier dans claude.ai, connecté).'
+    : has ? `Version ${D.version} déposée par l’agent. Chaque fichier est rendu ici, dans le style confirmé.` : 'Disponibles quand l’agent aura rédigé et fait relire le cours, dans le style que vous avez confirmé.';
+  $('#relu').innerHTML = D?.statut === 'a-relire' ? `<div class="wnav"><button class="btn" type="button" id="reluok">J’ai relu le cours</button></div>` : D?.statut === 'relu' ? '<p class="note">Relu. Une erreur trouvée plus tard : dites-la à l’agent dans la conversation, il corrige et redépose.</p>' : '';
+}
+$('#uses').addEventListener('change', e => {
+  const k = e.target.dataset.out; if (!k || !editable()) return;
+  const set = new Set(PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key));
+  e.target.checked ? set.add(k) : set.delete(k);
+  writePlan({ sorties: INTAKE.outputs.map(o => o.key).filter(x => set.has(x)) }); drawMain();
+});
+const NAMES = { course: ['course.md', 'Course.pdf'], mock: ['mock-exam.md', 'MockExam.pdf'], answers: ['mock-exam-answers.md', 'MockExam_Answers.pdf'] };
+document.querySelector('#v-sorties').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'reluok') {
+    b.disabled = true; D = { ...D, statut: 'relu' };
+    await saveNow(base(), { statut: 'relu', maj: nowIso(), par: 'page' }, true); drawAll(); return;
+  }
+  const k = b.dataset.file; if (!k) return;
+  const diag = $('#diag'); diag.hidden = false; diag.className = 'diag'; diag.textContent = 'Préparation du fichier…';
+  b.disabled = true;
+  try {
+    const eng = startEngine(); await eng.ready; await ensureComponents();
+    if (!compDir) throw new Error('le cours déposé n’est pas lisible');
+    const stem = `${M.date}_${M.sujet}_`;
+    let data, name;
+    if (NAMES[k]) {
+      const [skin, opts] = renderOptions(choice());
+      const md = `${compDir}/${NAMES[k][0]}`;
+      if (!(await eng.exists(md))) throw new Error(`${NAMES[k][0]} absent de la version déposée`);
+      const t0 = performance.now();
+      const r = await eng.render(md, skin, opts);
+      if (r.code === 0 && k === 'course') pdfDone = { pages: r.info.pages, ms: performance.now() - t0, at: nowIso() };
+      if (r.code !== 0) { diag.className = 'diag err'; diag.textContent = `Le rendu s’est arrêté. Copiez ce message à l’agent dans la conversation :\n${r.out}`; return; }
+      data = r.pdf; name = stem + NAMES[k][1];
+    } else if (k === 'deck') {
+      const apkgName = stem + 'Deck.apkg';
+      const r = await eng.deck(`${compDir}/cards.json`, '/w/' + apkgName);
+      if (r.code !== 0) { diag.className = 'diag err'; diag.textContent = `Le paquet Anki n’a pas pu être construit. Copiez ce message à l’agent :\n${r.out}`; return; }
+      data = await eng.zipOne('/w/' + apkgName, apkgName); name = stem + 'Deck.zip';
+    } else {
+      const head = await eng.header(choice(), baseKey());
+      data = await eng.zipComponents(compDir, 'Components', head); name = stem + 'Components.zip';
+    }
+    const res = await downloads.save({ filename: name, data: new Blob([data]) });
+    diag.textContent = res?.status === 'saved' ? `Enregistré : ${name}` + (k === 'deck' ? '. Ouvrez le .zip : le fichier .apkg à l’intérieur s’ouvre avec Anki.' : '') : `Envoyé : ${name}`;
+  } catch (err) {
+    diag.className = 'diag' + (err?.code === 'declined' ? '' : ' err');
+    diag.textContent = err?.code === 'declined' ? 'Téléchargement annulé.' : 'Échec : ' + (err?.message || err?.code || err);
+  } finally { b.disabled = false; }
+});
+
+
+// ---- Suivi: who works, and how -------------------------------------------------------------------
+// The steps and their nature (ia: Claude searches or writes; calc: a program; you) come from
+// templates/steps.json; the agent adds one event per step to dossiers/{id}/journal (dossier.py event).
+// The page never guesses progress: no percentage, only the last real event and its age.
+const STALE_MIN = 10;
+const KB = { ia: ['k-ia', 'i-spark'], calc: ['k-calc', 'i-chip'], you: ['k-you', 'i-person'] };
+const icon = id => `<svg class="i"><use href="#${id}"/></svg>`;
+const kb = nature => `<span class="kb ${KB[nature][0]}">${icon(KB[nature][1])}${esc(L(STEPS.natures[nature]))}</span>`;
+const allSteps = () => STEPS.groups.flatMap(g => g.steps);
+const minutesSince = iso => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+const ORDER = ['cadrage', 'cadrage-valide', 'perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'];
+const atLeast = st => ORDER.indexOf(D?.statut || 'cadrage') >= ORDER.indexOf(st);
+function stepState(key) {
+  const evs = J.filter(e => e.etape === key), last = evs[evs.length - 1];
+  const fromJournal = last ? (last.etat === 'fait' ? 'done' : last.etat === 'erreur' ? 'err' : last.etat === 'attente' ? 'wait' : 'cur') : null;
+  switch (key) {
+    case 'cad': return C?.valide ? 'done' : D?.statut === 'cadrage' ? 'wait' : 'todo';
+    case 'sty': return PL?.confirme ? 'done' : 'todo';
+    case 'per': return P?.valide ? 'done' : D?.statut === 'perimetre' ? 'wait' : 'todo';
+    case 'pdf': return pdfDone ? 'done' : atLeast('a-relire') ? 'todo' : 'todo';
+    case 'hum': return atLeast('relu') ? 'done' : D?.statut === 'a-relire' ? 'wait' : 'todo';
+  }
+  const g = STEPS.groups.find(x => x.steps.some(st => st.key === key));
+  // A round is over once the Dossier moved past it: its steps are done even if an event was missed.
+  if (g?.key === 'tour1' && atLeast('perimetre')) return fromJournal === 'err' ? 'err' : 'done';
+  if (g?.key === 'tour2' && atLeast('a-relire')) return fromJournal === 'err' ? 'err' : 'done';
+  return fromJournal || 'todo';
+}
+function drawSuivi() {
+  if (!STEPS) return;
+  const lastOf = {};
+  J.forEach(e => { lastOf[e.etape] = e; });
+  if (pdfDone) lastOf.pdf = { detail: `${pdfDone.pages} pages compilées ici en ${(pdfDone.ms / 1000).toFixed(1).replace('.', ',')} s.`, a: pdfDone.at };
+  $('#svlist').innerHTML = STEPS.groups.map(g => `<li class="grp"><b>${esc(L(g.title))}</b><span>${esc(L(g.sub))}</span></li>` + g.steps.map(st => {
+    const state = stepState(st.key), e = lastOf[st.key];
+    const dot = state === 'done' ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : state === 'cur' ? '<span class="pulse"></span>' : '';
+    return `<li class="st ${state === 'err' ? 'wait' : state}"><span class="dot">${dot}</span><span><b>${esc(L(st.name))}</b><small>${esc(L(st.what))}</small>${e ? `<span class="det">${state === 'err' ? 'Erreur : ' : ''}${esc(e.detail)}</span>` : ''}</span><span class="meta">${kb(st.nature)}<span class="where">${st.where === 'page' ? 'dans cette page' : 'dans la conversation'}${e?.a ? ' · ' + esc(hhmm(e.a)) : ''}</span></span></li>`;
+  }).join('')).join('');
+  $('#svjournal').innerHTML = J.slice(-20).reverse().map(e => {
+    const st = allSteps().find(x => x.key === e.etape);
+    return `<li>${esc(hhmm(e.a))} · ${esc(L(st?.name) || e.etape)} : ${esc(e.detail)}</li>`;
+  }).join('') || '<li>Aucun événement pour l’instant.</li>';
+  const now = $('#svnow');
+  if (!D) { now.className = 'svnow'; now.innerHTML = '<h2>Aucun cours ouvert</h2>'; return; }
+  const st = D.statut, agentTurn = ['cadrage-valide', 'perimetre-valide', 'redaction'].includes(st);
+  const last = J[J.length - 1];
+  const since = [last?.a, D.commande?.le].filter(Boolean).sort().pop();
+  const quiet = since ? minutesSince(since) : 0;
+  let cls = 'you', html;
+  if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Répondez aux questions et confirmez le style. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
+  else if (st === 'perimetre') html = `<h2>À vous : vérifiez le périmètre</h2><p>${esc(last?.detail || 'L’agent a proposé les notions et les prérequis.')} Validez-les pour lancer la rédaction, qui prend 20 à 40 minutes.</p><div class="phrase"><a class="btn" href="#cadrage">Voir le périmètre</a></div>`;
+  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Les fichiers vous attendent dans Sorties ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#sorties">Aller aux fichiers</a></div>`;
+  else if (agentTurn && D.commande?.envoi !== 'envoyee' && !J.some(e => e.a >= (D.commande?.le || ''))) {
+    const statut = st === 'redaction' ? 'perimetre-valide' : st;
+    html = `<h2>À vous : lancez l’agent</h2><p>La page n’a pas pu lui envoyer la commande. Écrivez cette phrase dans la conversation qui a créé l’Atelier.</p><div class="phrase"><code>${esc(commandWords(statut))}</code><button class="btn sec" type="button" data-copy="${esc(commandWords(statut))}">Copier</button>${comments ? `<button class="btn sec" type="button" data-resend="${esc(statut)}">Réessayer l’envoi</button>` : ''}</div>`;
+  } else if (agentTurn && quiet >= STALE_MIN) {
+    cls = 'stale';
+    const lst = last && allSteps().find(x => x.key === last.etape);
+    html = `<h2>Pas de nouvelle depuis ${quiet} minutes</h2><p>L’agent attend peut-être une réponse de votre part dans la conversation, ou la conversation a été interrompue. Allez y jeter un œil ; rien n’est perdu, le Dossier garde tout.</p>${lst ? `<p class="age">Dernière étape : ${esc(L(lst.name))}, à ${esc(hhmm(last.a))}</p>` : ''}`;
+  } else if (agentTurn) {
+    cls = 'work';
+    const cur = last && allSteps().find(x => x.key === last.etape);
+    const age = quiet ? `Dernière nouvelle il y a ${quiet} min` : 'Dernière nouvelle à l’instant';
+    html = cur && last.a >= (D.commande?.le || '')
+      ? `<h2><span class="pulse"></span>${esc(L(cur.name))} ${kb(cur.nature)}</h2><p>${esc(last.detail)}</p><p class="age">${age}</p>`
+      : `<h2><span class="pulse"></span>Commande envoyée à l’agent</h2><p>Il relit le Dossier avant de commencer. La première étape apparaîtra ici.</p><p class="age">Commande envoyée à ${esc(hhmm(D.commande?.le))}</p>`;
+  } else html = '<h2>En attente</h2>';
+  now.className = 'svnow ' + cls; now.innerHTML = html;
+  const tab = $('#tabs a[href="#suivi"]');
+  if (tab) tab.dataset.state = cls;
+}
+$('#svnow').addEventListener('click', async e => {
+  const b = e.target.closest('[data-resend]'); if (!b) return;
+  b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll();
+});
+setInterval(() => { if (!$('#v-suivi').hidden) drawSuivi(); }, 5000);
+
+// ---- wiring ---------------------------------------------------------------------------------------
+function drawAll(focus) { drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
+$('#dsel').addEventListener('change', e => open(e.target.value));
+$('#dnew').addEventListener('click', newDossier);
+addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#sorties') drawSorties(); });
+
+(async () => {
+  [INTAKE, STY, STEPS] = await Promise.all(['./intake.json', './styles.json', './steps.json'].map(u => fetch(u).then(r => r.json())));
+  drawAll();
+  if (location.hash === '#style') { startEngine(); drawStyle(); }
+  db = await claude.use('db').catch(() => null);
+  downloads = await claude.use('downloads').catch(() => null);
+  comments = await claude.use('comments').catch(() => null);
+  if (!db) { $('#wmain').innerHTML = '<div class="empty"><h2>Base indisponible</h2><p class="why2">Ouvrez l’Atelier dans claude.ai, connecté avec le compte qui l’a créé. Le cadrage, le style et les téléchargements ont besoin de la base de la page.</p></div>'; drawDossiers(); return; }
+  let first = true;
+  const t = setTimeout(() => { if (first) $('#dsave').textContent = 'La base ne répond pas encore…'; }, 10000);
+  db.collection('dossiers').onSnapshot(s => {
+    dossiers = s.docs.filter(d => d.exists).map(d => ({ id: d.id, data: d.data() })).sort((a, b) => String(b.data.maj || '').localeCompare(String(a.data.maj || '')));
+    if (!s.metadata.fromCache) { clearTimeout(t); if (first) $('#dsave').textContent = ''; }
+    if (first) {
+      first = false;
+      let want = null; try { want = localStorage.getItem('atelier.dossier'); } catch {}
+      open(dossiers.some(d => d.id === want) ? want : dossiers[0]?.id || null);
+      return;
+    }
+    const fresh = dossiers.find(d => d.id === cur)?.data || null;
+    const versionChanged = fresh && D && fresh.version !== D.version;
+    D = fresh;
+    if (versionChanged) { compDir = null; M = null; }
+    if (D?.statut === 'perimetre' && step < INTAKE.steps.length) step = INTAKE.steps.length + 1;
+    drawAll();
+  }, err => { $('#dsave').textContent = 'Base injoignable : ' + (err?.code || err); });
+})();
