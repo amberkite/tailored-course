@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.0](https://github.com/amberkite/tailored-course/compare/v0.3.0...v0.4.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **flow-tailored-course:** render_pdf.py and render_typst.py refuse (exit 2) a source whose header has neither skin: nor profile: when no --skin or --profile is given; --defaults renders it with eco and says so. SKILL.md step 0 holds the intake questions F4 and F5 word for word in English and French.
+
+### Features
+
+* **flow-tailored-course:** automatic links between statement, answer, mentions and key terms ([#9](https://github.com/amberkite/tailored-course/issues/9)) ([3307584](https://github.com/amberkite/tailored-course/commit/330758492c5c7993045beda851514f2bb202c0d6))
+* **flow-tailored-course:** eco default layout, and the style and layout are always asked ([#12](https://github.com/amberkite/tailored-course/issues/12)) ([8bd4f67](https://github.com/amberkite/tailored-course/commit/8bd4f6777ea116cf12682005fe8a36bf4d667575))
+* **flow-tailored-course:** print options for long courses (dense density, footer on every page, wide figure) ([#11](https://github.com/amberkite/tailored-course/issues/11)) ([d31455f](https://github.com/amberkite/tailored-course/commit/d31455f5d245f1567ee0fe552bb91bc704cc918d))
+
+
+### Bug Fixes
+
+* **flow-tailored-course:** advise, never refuse, a size under 12 pt (0.10.1) ([#13](https://github.com/amberkite/tailored-course/issues/13)) ([1a592ac](https://github.com/amberkite/tailored-course/commit/1a592ac70085e9661131b505ee6d0374a309eaaf))
+
 ## [0.3.0](https://github.com/amberkite/tailored-course/compare/v0.2.0...v0.3.0) (2026-12-12)
 
 
