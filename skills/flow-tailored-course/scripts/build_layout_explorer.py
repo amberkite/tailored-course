@@ -139,7 +139,7 @@ def style_data():
     """The skins and, per combination, the indices of the lines layout.rules() appends."""
     lines, index, rules = [], {}, {}
     for c in itertools.product(skins.available(), *(layout.AXES[a] for a in AXES)):
-        lay = layout.resolve({}, dict(zip(("skin",) + AXES, c)))
+        lay = layout.resolve({}, dict(zip(("skin",) + AXES, c)), quiet=True)
         _, out = layout.rules(lay)
         ids = []
         for line in out:
@@ -637,7 +637,7 @@ def autotest():
                     pg.wait_for_function("window.EXPLORER && window.EXPLORER.ready", timeout=120000)
                     diff = 0
                     for c in itertools.product(skins.available(), *(layout.AXES[a] for a in AXES)):
-                        want = layout.stylesheet(layout.resolve({}, dict(zip(("skin",) + AXES, c))))
+                        want = layout.stylesheet(layout.resolve({}, dict(zip(("skin",) + AXES, c)), quiet=True))
                         if pg.evaluate("c => EXPLORER.cssFor(c)", dict(zip(("skin",) + AXES, c))) != want:
                             diff += 1
                     if diff:

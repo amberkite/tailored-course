@@ -36,7 +36,9 @@ embedded: they never need the network.
 Source format:
     A header of `key: value` lines up to the first `---` line, then one section per `# ` title.
     Header keys: title, subtitle, kicker, for, footer (a text shown at the left of the footer of
-    every page, cover included; without it, the section number and title stand there), hero, lang (fr|en, default en),
+    every page, cover included, in the shipped fonts, set smaller down to 7 pt then cut with an
+    ellipsis, as in Typst: footer_fit; without it, the section number and title stand there), hero,
+    lang (fr|en, default en),
     cheat (index of the section laid out in two columns), skin (see --skin), profile, support,
     size, density, writing (see --profile), autolinks (`no` turns the automatic links off).
     The first italic line of a section is its function (shown under the title).
@@ -53,8 +55,8 @@ Markers:
                          key terms linked to a heading or an item (autolinks.py; alias `liens`)
     ____                 blank to fill in
     ![caption](figures/x.svg)   figure with caption
-    <!-- figure: wide -->  on the line just before a figure: that figure takes the full width
-                         of the text column (the others keep the skin's width)
+    <!-- figure: wide -->  on the line just before a figure (any case): that figure takes the
+                         full width of the text column (the others keep the skin's width)
     French aliases from the prototype are accepted: `note` (rating), `saut` (pagebreak),
     `parent` (companion).
 
@@ -201,12 +203,12 @@ def prepare(md, base, labels, lay=None, anchors=None):
     # [ \t]*, not \s*: \s* ate the blank line after a figure, so the next paragraph fell
     # into the figure's HTML block and printed raw ** (independent review, 2026-12-12).
     md = re.sub(r"(?m)^(" + WIDE_FIGURE.pattern + r"[ \t]*\n)?!\[([^\]]*)\]\(([^)]+)\)[ \t]*$",
-                lambda m: figure_html(m.group(2), (base / m.group(3)).resolve().as_uri(), bool(m.group(1)), lay), md)
+                lambda m: figure_html(m.group(2), (base / m.group(3)).resolve().as_uri(), bool(m.group(1)), lay), md, flags=re.I)
     return md, maths
 
 
 # `<!-- figure: wide -->` on the line just before a figure: that figure takes the full text width.
-WIDE_FIGURE = re.compile(r"^[ \t]*<!--\s*figure:\s*wide\s*-->")
+WIDE_FIGURE = re.compile(r"^[ \t]*<!--\s*figure:\s*wide\s*-->", re.I)
 
 
 def figure_html(caption, uri, wide=False, lay=None):
@@ -216,7 +218,7 @@ def figure_html(caption, uri, wide=False, lay=None):
         return f'\n<figure><img alt="{caption}" src="{uri}"><figcaption>{caption}</figcaption></figure>\n'
     high = layout.body_mm(lay or layout.resolve({}, {})) * layout.WIDE_FIGURE_HEIGHT
     style = (f"width: 100%; max-width: 100%; max-height: {high:.1f}mm; object-fit: contain;"
-             " box-sizing: border-box")
+             " box-sizing: border-box; padding: 0")  # no skin padding: the image is the column wide, as in Typst
     return (f'\n<figure class="wide"><img alt="{caption}" src="{uri}" style="{style}">'
             f'<figcaption>{caption}</figcaption></figure>\n')
 
@@ -361,6 +363,155 @@ def print_page(browser, html_path, raw):
         pg.close()
 
 
+# ---- the course's footer text: one font chain, one fit, for both engines -------------------------
+
+FONTS_DIR = HERE.parent / "assets" / "fonts"
+# The fonts the footer text may use, all shipped in ../assets/fonts: the skin's text font first, then
+# the others, for the characters it lacks (TeX Gyre Heros has the arrows Atkinson Hyperlegible lacks).
+FOOTER_FONTS = {"TeX Gyre Heros": "texgyreheros-regular.otf",
+                "Atkinson Hyperlegible": "AtkinsonHyperlegible-Regular.ttf", "Noto Emoji": "NotoEmoji.ttf"}
+SKIN_TEXT_FONT = {"lisible": "Atkinson Hyperlegible"}  # every other skin: TeX Gyre Heros
+FOOTER_FLOOR = 7.0  # pt: under it, the footer text is cut with an ellipsis instead of set smaller
+ELLIPSIS = "\u2026"
+
+
+def footer_chain(skin):
+    """[(family, font file)] of the footer text, the skin's own font first."""
+    first = SKIN_TEXT_FONT.get(skin, "TeX Gyre Heros")
+    names = [first] + [n for n in FOOTER_FONTS if n != first]
+    return [(n, FONTS_DIR / FOOTER_FONTS[n]) for n in names]
+
+
+_CMAPS = {}
+
+
+def font_codepoints(path):
+    """The characters a TrueType or OpenType font file maps (its `cmap`, formats 4 and 12)."""
+    import struct
+    path = pathlib.Path(path)
+    if path in _CMAPS:
+        return _CMAPS[path]
+    data = path.read_bytes()
+    tables = {data[12 + 16 * i:16 + 16 * i]: struct.unpack(">II", data[20 + 16 * i:28 + 16 * i])
+              for i in range(struct.unpack(">H", data[4:6])[0])}
+    base = tables[b"cmap"][0]
+    out = set()
+    for i in range(struct.unpack(">H", data[base + 2:base + 4])[0]):
+        plat, enc, off = struct.unpack(">HHI", data[base + 4 + 8 * i:base + 12 + 8 * i])
+        if plat not in (0, 3):
+            continue
+        t = base + off
+        fmt = struct.unpack(">H", data[t:t + 2])[0]
+        if fmt == 4:
+            n = struct.unpack(">H", data[t + 6:t + 8])[0] // 2
+            ends = struct.unpack(f">{n}H", data[t + 14:t + 14 + 2 * n])
+            starts = struct.unpack(f">{n}H", data[t + 16 + 2 * n:t + 16 + 4 * n])
+            deltas = struct.unpack(f">{n}h", data[t + 16 + 4 * n:t + 16 + 6 * n])
+            ro = t + 16 + 6 * n
+            offs = struct.unpack(f">{n}H", data[ro:ro + 2 * n])
+            for k in range(n):
+                for c in range(starts[k], ends[k] + 1):
+                    if c == 0xFFFF:
+                        continue
+                    if offs[k] == 0:
+                        g = (c + deltas[k]) & 0xFFFF
+                    else:
+                        at = ro + 2 * k + offs[k] + 2 * (c - starts[k])
+                        g = struct.unpack(">H", data[at:at + 2])[0]
+                        g = (g + deltas[k]) & 0xFFFF if g else 0
+                    if g:
+                        out.add(c)
+        elif fmt == 12:
+            for k in range(struct.unpack(">I", data[t + 12:t + 16])[0]):
+                a, b, g = struct.unpack(">III", data[t + 16 + 12 * k:t + 28 + 12 * k])
+                out.update(c for j, c in enumerate(range(a, b + 1)) if g + j)
+    _CMAPS[path] = out
+    return out
+
+
+def footer_text(meta, skin):
+    """(the footer text, [characters no shipped font has]): those print as `?` in both engines, so
+    both draw the same glyphs (a `note:` line names them)."""
+    text = re.sub(r"\s+", " ", meta.get("footer", "")).strip()
+    chain = [font_codepoints(f) for _, f in footer_chain(skin)]
+    missing = sorted({c for c in text if c != " " and not any(ord(c) in cps for cps in chain)})
+    if missing:
+        text = "".join("?" if c in missing else c for c in text)
+    return text, missing
+
+
+def footer_runs(text, skin):
+    """[(font file, run)]: each character in the first font of the chain that has it."""
+    chain = footer_chain(skin)
+    runs = []
+    for ch in text:
+        f = next((f for _, f in chain if ord(ch) in font_codepoints(f) or ch == " "), chain[0][1])
+        if runs and runs[-1][0] == f:
+            runs[-1][1] += ch
+        else:
+            runs.append([f, ch])
+    return [tuple(r) for r in runs]
+
+
+def footer_room(lay, labels, size, width_fn):
+    """Room (pt) left to the footer text: the footer's span, less the page label (at its widest,
+    `Section 99 - page 99/99`) and the link back to the contents, with 15 % to spare, and the gaps."""
+    w = layout.PAGE[lay["settings"]["support"]][0] / 25.4 * 72
+    span = w - 2 * layout.footer_inset(lay)
+    right = f"{labels['section']} 99 - {labels['page']} 99/99"
+    return span - 1.15 * (width_fn(right, size) + width_fn(labels["back_to_contents"], size)) - 28
+
+
+def fit_footer(text, room, size, width_fn):
+    """(text, size): the whole text at the footer size when it fits; else set smaller, down to
+    FOOTER_FLOOR; under it, cut at a character with an ellipsis. Pure function of width_fn."""
+    w = width_fn(text, size)
+    if not text or w <= room:
+        return text, round(size, 2)
+    smaller = size * room / w
+    if smaller >= FOOTER_FLOOR:
+        return text, round(smaller, 2)
+    lo, hi = 0, len(text)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if width_fn(text[:mid].rstrip() + ELLIPSIS, FOOTER_FLOOR) <= room:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo].rstrip() + ELLIPSIS, FOOTER_FLOOR
+
+
+def fitz_width(skin):
+    """A width function (text, size) -> pt over the footer chain, with PyMuPDF."""
+    import fitz
+    fonts = {}
+
+    def width(text, size):
+        total = 0.0
+        for f, run in footer_runs(text, skin):
+            fonts.setdefault(f, fitz.Font(fontfile=str(f)))
+            total += fonts[f].text_length(run, fontsize=size)
+        return total
+    return width
+
+
+def footer_fit(meta, skin, lay, labels, size):
+    """(text, size) of the course's footer text, the same in both engines: measured by Typst when the
+    package is there (the engine of the PDF by default), else by PyMuPDF with the same fonts."""
+    text, missing = footer_text(meta, skin)
+    if missing:
+        print(f"note: the footer text holds characters no shipped font has, printed as '?': {' '.join(missing)}",
+              file=sys.stderr)
+    if not text:
+        return "", size
+    try:
+        import render_typst
+        return render_typst.footer_fit(text, skin, lay, labels, size)
+    except Exception:  # no typst package: PyMuPDF measures the same fonts
+        width = fitz_width(skin)
+        return fit_footer(text, footer_room(lay, labels, size, width), size, width)
+
+
 def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
     import fitz
     doc = fitz.open(raw)
@@ -379,6 +530,11 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
     foot = skins.footer(skin)
     blue, grey, rule, fs = foot["accent"], foot["text"], foot["rule"], foot["size"]
     word, page_word = labels["section"], labels["page"]
+    if lay is None:
+        lay = layout.resolve({}, {"skin": skin} if skin else {}, quiet=True)
+    own, own_size = footer_fit(meta, skin, lay, labels, fs)  # the footer text and its size, fitted once
+    runs = footer_runs(own, skin)
+    run_fonts = {f: (f"tcf{i}", fitz.Font(fontfile=str(f))) for i, f in enumerate(dict.fromkeys(f for f, _ in runs))}
     for n, title, a, b in bounds:
         for j, i in enumerate(range(a, b)):
             page = doc[i]
@@ -398,7 +554,7 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
                 page.draw_rect(page.rect, color=None, fill=foot["page"], overlay=False)
             # The course's own footer text, when given, stands at the left of every page; else the
             # section number and title (the contents page keeps the empty text).
-            text = meta.get("footer", "")
+            text = own
             left = text if (text or n < 0) else f"{word} {n} · {title}"
             right = f"{word} {n} - {page_word} {j + 1}/{b - a}" if n >= 0 else f"{page_word} {j + 1}/{b - a}"
             page.draw_line((x0, h - 40), (w - x0, h - 38), color=rule, width=0.5)
@@ -413,13 +569,14 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
                 end = x
                 page.insert_text((x, h - 26), back, fontsize=fs, fontname="helv", color=blue)
                 page.insert_link({"kind": fitz.LINK_GOTO, "page": 0, "from": fitz.Rect(x - 2, h - 35, x + bw + 2, h - 22)})
-            lfs = fs
-            if text:  # a footer text too long for its room is set smaller, never over the rest
-                lw = fitz.get_text_length(left, fontname="helv", fontsize=fs)
-                room = end - 14 - x0
-                if lw > room > 0:
-                    lfs = fs * room / lw
-            page.insert_text((x0, h - 27), left, fontsize=lfs, fontname="helv", color=grey)
+            if text:  # in the shipped fonts, as Typst draws it, fitted by footer_fit
+                x = x0
+                for f, run in runs:
+                    name, font = run_fonts[f]
+                    page.insert_text((x, h - 27), run, fontsize=own_size, fontname=name, fontfile=str(f), color=grey)
+                    x += font.text_length(run, fontsize=own_size)
+            else:
+                page.insert_text((x0, h - 27), left, fontsize=fs, fontname="helv", color=grey)
     doc.set_toc(toc)
     # Neutral, reproducible metadata: no browser build, no operating system, no creation time.
     doc.set_metadata({"title": meta.get("title", ""), "author": "", "subject": "", "keywords": "",
@@ -717,9 +874,9 @@ A figure at the skin's width:
 
 <!-- pagebreak -->
 
-The same figure across the text column:
+The same figure across the text column (the marker in any case):
 
-<!-- figure: wide -->
+<!-- figure: Wide -->
 ![A wide square](figures/square.svg)
 
 <!-- figure: wide -->
@@ -746,46 +903,89 @@ def square_widths(pdf_path):
     return out
 
 
+def footer_line(pdf_path, page=0):
+    """(text, size) of the left part of the footer of a page: the spans of its bottom band that
+    start in the left half."""
+    import fitz
+    with fitz.open(pdf_path) as doc:
+        pg = doc[page]
+        h, w = pg.rect.height, pg.rect.width
+        spans = [sp for b in pg.get_text("dict")["blocks"] for ln in b.get("lines", []) for sp in ln["spans"]
+                 if sp["bbox"][1] > h - 45 and sp["bbox"][0] < w / 2 and sp["text"].strip()]
+    spans.sort(key=lambda sp: sp["bbox"][0])
+    return "".join(sp["text"] for sp in spans).strip(), round(max((sp["size"] for sp in spans), default=0), 1)
+
+
+# A footer text with letters, dashes and arrows beyond Latin-1, and a check mark no shipped font has.
+FOOTER_GLYPHS = "\u0141\u00f3d\u017a \u2013 \u0153 \u2192 \u2713"
+FOOTER_400 = ("A long footer text of four hundred characters, much longer than any footer should be, "
+              "to check that it is set smaller down to seven points, then cut with an ellipsis. ") * 3
+FOOTER_400 = (FOOTER_400 + "x" * 400)[:400]
+
+
+def print_cases():
+    """(tag, footer text or None, layout options, expected left footer text or None)."""
+    medium = PRINT_FOOTER + ", with a tail of words that makes it smaller than nine points"
+    return (("footer", PRINT_FOOTER, {}, PRINT_FOOTER),
+            ("glyphs", FOOTER_GLYPHS, {}, FOOTER_GLYPHS[:-1] + "?"),
+            ("medium footer", medium, {}, medium),
+            ("400 characters, paper", FOOTER_400, {}, None),
+            ("400 characters, tablet", FOOTER_400, {"support": "tablet"}, None),
+            ("no footer", None, {}, None))
+
+
 def print_checks(render_fn, d, engine):
-    """Both engines: the `footer:` text on every page (on one line, even when too long, smaller
-    then), none without the key, the section title back in its place; a figure after
-    `<!-- figure: wide -->` fills the text column, the other keeps the skin's width."""
+    """Both engines: the `footer:` text on every page, on one line, in the shipped fonts (a character
+    none has prints as `?`), set smaller when too long, cut with an ellipsis under 7 pt; none without
+    the key, the section title back in its place. A figure after `<!-- figure: wide -->` (any case)
+    fills the text column, the other keeps the skin's width, also in lisible on a tablet page. dense
+    with lisible prints one `note:` and renders. Returns (problems, {tag: (footer text, size)})."""
     import contextlib
     import io
     import fitz
-    bad = []
+    bad, seen = [], {}
     (d / "figures").mkdir(exist_ok=True)
     (d / "figures" / "square.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#4e79a7"/></svg>',
         encoding="utf-8")
-    long_footer = PRINT_FOOTER + ", " + "with a very long tail of words that cannot fit beside the page number " * 2
-    cases = (("footer", PRINT_FOOTER, {}), ("long footer, tablet", long_footer.strip(), {"support": "tablet"}),
-             ("no footer", None, {}))
-    for tag, footer, opts in cases:
+    labels = load_labels("en")
+    for tag, footer, opts, want in print_cases():
         text = PRINT_COURSE.replace("FOOTER_TEXT", footer) if footer else PRINT_COURSE.replace("footer: FOOTER_TEXT\n", "")
         src, pdf = d / "print.md", d / "print.pdf"
         src.write_text(text, encoding="utf-8")
-        with contextlib.redirect_stdout(io.StringIO()) as out:
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
             code, info = render_fn(src, pdf, None, opts)
         tag = f"{engine}, {tag}"
         if code != 0:
             bad.append(f"{tag}: render failed with code {code} ({out.getvalue().strip()[-160:]})")
             continue
         with fitz.open(pdf) as doc:
-            pages = [[l.strip() for l in pg.get_text().splitlines()] for pg in doc]
-        labels = load_labels("en")
-        for i, lines in enumerate(pages):
-            if footer and footer not in lines:
-                bad.append(f"{tag}: page {i + 1} has not the footer text on one line")
-            if not footer and any(PRINT_FOOTER in l for l in lines):
-                bad.append(f"{tag}: page {i + 1} shows a footer text the course has not")
-        full = "\n".join("\n".join(x) for x in pages)
+            n_pages = len(doc)
+            full = "\n".join(pg.get_text() for pg in doc)
+        lines = [footer_line(pdf, i) for i in range(n_pages)]
+        seen[tag.split(", ", 1)[1]] = lines[0]
+        if footer:
+            got = {t for t, _ in lines}
+            if len(got) != 1 or len({sz for _, sz in lines}) != 1:
+                bad.append(f"{tag}: the footer text differs from page to page: {sorted(got)}")
+            left, size = lines[0]
+            if want is not None and left != want:
+                bad.append(f"{tag}: footer text {left!r}, want {want!r}")
+            if footer == FOOTER_400 and not (left.endswith(ELLIPSIS) and size == FOOTER_FLOOR and len(left) < 400):
+                bad.append(f"{tag}: a 400-character footer must be cut with an ellipsis at {FOOTER_FLOOR} pt, got {size} pt {left[-20:]!r}")
+            if tag.endswith("medium footer") and not FOOTER_FLOOR <= size < 9:
+                bad.append(f"{tag}: a footer a bit too long must be set smaller (7 to 9 pt), got {size} pt")
+            if footer == FOOTER_GLYPHS and "\u2713" not in err.getvalue():
+                bad.append(f"{tag}: no note naming the character no shipped font has")
+        else:
+            if any(PRINT_FOOTER in t for t, _ in lines):
+                bad.append(f"{tag}: a footer text the course has not")
         for n, title, count in info["per_section"]:
             if n >= 0 and f"{labels['section']} {n} - {labels['page']} 1/{count}" not in full:
                 bad.append(f"{tag}: the page label of section {n} is missing")
             if n >= 0 and not footer and f"{labels['section']} {n} · {title}" not in full:
                 bad.append(f"{tag}: without footer text, the section title left the footer")
-        if "figure: wide" in full:
+        if "figure: wide" in full.lower():
             bad.append(f"{tag}: the wide marker printed as text")
         if tag.endswith(", footer"):
             squares = square_widths(pdf)
@@ -793,7 +993,21 @@ def print_checks(render_fn, d, engine):
             normal, wide = squares.get(1, [0])[0], max(squares.get(2, [0]))
             if not (0.97 * col <= wide <= 1.01 * col) or not normal < 0.5 * wide:
                 bad.append(f"{tag}: wide figure {wide} mm (text column {col} mm), normal one {normal} mm ({squares})")
-    return bad
+    # lisible on a tablet page, 14 pt, dense: the wide figure within 2 mm of the column; one note for dense
+    src, pdf = d / "print.md", d / "print.pdf"
+    src.write_text(PRINT_COURSE.replace("FOOTER_TEXT", PRINT_FOOTER), encoding="utf-8")
+    opts = {"support": "tablet", "size": "14", "density": "dense"}
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+        code, _ = render_fn(src, pdf, "lisible", opts)
+    notes = [x for x in err.getvalue().splitlines() if x.startswith("note: density dense")]
+    if code != 0 or len(notes) != 1 or "lisible" not in notes[0]:
+        bad.append(f"{engine}, lisible dense: exit {code}, want 0 with one note naming lisible ({err.getvalue().strip()!r})")
+    else:
+        col = layout.column_mm(layout.resolve({}, dict(opts, skin="lisible"), quiet=True))[0]
+        wide = max(square_widths(pdf).get(2, [0]))
+        if abs(wide - col) > 2:
+            bad.append(f"{engine}, lisible tablet 14 dense: wide figure {wide} mm, text column {col} mm (more than 2 mm apart)")
+    return bad, seen
 
 
 # One course that uses every feature, rendered in every skin by the autotest.
@@ -895,7 +1109,7 @@ def layout_checks(d, src):
             for skin, sup, size, den in itertools.product(skins.available(), layout.AXES["support"],
                                                           layout.AXES["size"], layout.AXES["density"]):
                 pdf = d / "grid.pdf"
-                with contextlib.redirect_stdout(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     code, info = render(src, pdf, skin, {"support": sup, "size": size, "density": den}, browser)
                 tag = f"{skin}/{sup}/{size}/{den}"
                 if code != 0:
@@ -1025,7 +1239,15 @@ def autotest():
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
         bad += autolinks_checks(render, d, "chromium")
-        bad += print_checks(render, d, "chromium")
+        printed, seen = print_checks(render, d, "chromium")
+        bad += printed
+        # The footer text of both engines: the same characters at the same size, page for page.
+        import render_typst
+        typst_bad, typst_seen = print_checks(render_typst.render, d, "typst")
+        bad += typst_bad
+        for tag in seen:
+            if seen[tag] != typst_seen.get(tag):
+                bad.append(f"footer {tag}: Chromium {seen[tag]}, Typst {typst_seen.get(tag)}")
         bad += layout_checks(d, src)
     for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
         if pop_engine_arg(argv)[0] != want:

@@ -24,7 +24,7 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `subtitle` | one line under the title |
 | `kicker` | small line above the title (e.g. "Tailored course") |
 | `for` | who the course is for (first name or nickname, age, year, interests); may contain `<b>` |
-| `footer` | text shown at the left of the footer of every page, cover included, on one line (set smaller when too long); the page label stays at the right |
+| `footer` | text shown at the left of the footer of every page, cover included, on one line: set smaller when too long, down to 7 pt, then cut with an ellipsis; in the shipped fonts (a character none has prints as `?`); the page label stays at the right (`print.md` §5) |
 | `hero` | cover figure, e.g. `figures/hero.svg` |
 | `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
@@ -55,9 +55,13 @@ instructions in one sentence, never one zone shared by several sub-questions.
 | `____` | a blank to fill in the text |
 | `\boxed{\phantom{0}}` | a blank inside a formula |
 | `![What to observe](figures/x.svg)` | figure; the caption says what to see, it becomes the alt text |
-| `<!-- figure: wide -->` | on the line just before a figure: that figure fills the width of the text column (at most 85 % of the page body high); the others keep the skin's width. Invisible in any Markdown viewer; a marker no figure follows changes nothing |
+| `<!-- figure: wide -->` | on the line just before a figure (any case: `Wide`, `WIDE`): that figure fills the width of the text column (at most 85 % of the page body high); the others keep the skin's width. Invisible in any Markdown viewer; a marker no figure follows changes nothing |
 | `<!-- anchor: name -->` | an anchor where it stands, the target of `[text](#name)` (§8) |
 | `<!-- links: term = target ; term = target -->` | key terms linked to where they are explained (§8); removed from the PDF |
+
+A figure stands on a line of its own, outside any list: a figure inside a list item (`- ![...](...)`, or
+indented under an item) is not supported by either engine, with or without the wide marker; put it after
+the list.
 
 Aliases accepted from the first prototype: `<!-- note -->` = `<!-- rating -->`,
 `<!-- saut -->` = `<!-- pagebreak -->`, box type `parent` = `companion`; and `<!-- liens: ... -->` =

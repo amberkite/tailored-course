@@ -447,13 +447,15 @@ def source(meta, sections, base, labels, lay, skin):
     code = "\n".join(body)
     for p in files:  # absolute paths were written while segmenting; make them root-relative
         code = code.replace(tstr(p.as_posix()), tstr(rel(p)))
+    own, own_size = render_pdf.footer_fit(meta, skin, lay, labels, cfg["foot"]["size"])
+    cfg["foot"].update(own=own_size, chain=[n for n, _ in render_pdf.footer_chain(skin)])
     cfg.update(
         text_x=text_x,
         labels={"contents": labels["contents"], "section": labels["section"], "page": labels["page"],
                 "ratings": labels["ratings"]},
         meta={"title": meta.get("title", ""), "subtitle": meta.get("subtitle", ""),
               "kicker": meta.get("kicker", ""), "reader": re.sub(r"</?b>", "**", meta.get("for", "")),
-              "footer": meta.get("footer", ""), "lang": meta.get("lang", "en"),
+              "footer": own, "lang": meta.get("lang", "en"),
               "hero": rel(hero) if hero else None},
         toc=[{"n": n, "title": t, "function": f} for n, (t, f, _) in enumerate(sections)],
         cheat=int(cheat) if cheat and cheat.isdigit() else -1,
@@ -461,6 +463,28 @@ def source(meta, sections, base, labels, lay, skin):
     doc = (PREAMBLE + f"#let cfg = {tval(cfg)}\n" + template(skin) + "\n#show: course\n"
            f"#set page(margin: (x: {side}mm))\n#cover()\n" + code + "\n#report()\n")
     return doc, root
+
+
+def footer_fit(text, skin, lay, labels, size):
+    """(text, size) of the course's footer text: render_pdf.fit_footer, with the widths Typst measures
+    in the footer's font chain (one query). Both engines call it, so both print the same text at the
+    same size."""
+    typst = compiler()
+    E = render_pdf.ELLIPSIS
+    right = f"{labels['section']} 99 - {labels['page']} 99/99"
+    probes = list(dict.fromkeys([text, right, labels["back_to_contents"]]
+                                + [text[:k].rstrip() + E for k in range(len(text) + 1)]))
+    chain = [n for n, _ in render_pdf.footer_chain(skin)]
+    doc = (f"#set text(font: {tval(chain)}, fallback: false, size: 10pt, tracking: 0pt, spacing: 100%)\n"
+           f"#let probes = {tval(probes)}\n"
+           "#context [#metadata(probes.map(t => measure(text(t)).width.pt())) <w>]\n")
+    widths = json.loads(typst.query(doc.encode("utf-8"), "<w>", field="value", one=True,
+                                    font_paths=[str(FONTS_DIR)], ignore_system_fonts=True))
+    at10 = dict(zip(probes, widths))
+
+    def width(t, s):
+        return at10[t] * s / 10
+    return render_pdf.fit_footer(text, render_pdf.footer_room(lay, labels, size, width), size, width)
 
 
 def compile_pdf(doc, root, pdf_path):
@@ -696,7 +720,7 @@ def autotest():
                 bad.append(f"skins course, {name}: {measure:.0f} characters per line, outside 45-70")
         # The automatic links: their count and targets, `autolinks: no`; the arrows in every skin's font.
         bad += render_pdf.autolinks_checks(render, d, "typst")
-        bad += render_pdf.print_checks(render, d, "typst")
+        bad += render_pdf.print_checks(render, d, "typst")[0]
         (d / "autolinks.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")
         for name in sorted(skins.available()):
             with contextlib.redirect_stdout(io.StringIO()):
@@ -760,7 +784,7 @@ def autotest():
             for sup, size, den in itertools.product(layout.AXES["support"], layout.AXES["size"], layout.AXES["density"]):
                 tag = f"{name}/{sup}/{size}/{den}"
                 pdf = d / "grid.pdf"
-                with contextlib.redirect_stdout(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     code, info = render(src, pdf, name, {"support": sup, "size": size, "density": den})
                 if code != 0:
                     bad.append(f"layout {tag}: render failed with code {code}")

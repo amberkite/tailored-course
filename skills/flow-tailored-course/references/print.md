@@ -46,6 +46,8 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 
 **Do:** keep lines between 45 and 70 characters, spaces included; set line spacing at 1.3 to 1.5 times the type size (1.5 for dyslexic readers); align left, ragged right, no justification (or justification only with hyphenation).
 
+**Exception:** the density `dense` (§5, for a long course printed for a confident adult only) sets the line spacing at 1.2 and about 68 characters per line.
+
 **Why:** long lines make the eye lose the start of the next line; justification creates uneven gaps ("rivers") that slow struggling readers.
 
 **Sources:**
@@ -65,28 +67,34 @@ estimate, the PDF is the reference) before printing a long course: `scripts/buil
 | Setting | Steps | Rule it applies | Evidence |
 |---|---|---|---|
 | `size` | 12 / 13 / 14 pt | §3: 12 pt minimum, 13-14 for young, struggling, dyslexic or low-vision readers, no larger | **B** (Legge and Bigelow 2011), **C** (BDA) |
-| `density` | line height 1.5 / 1.4 / 1.3 / 1.2 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact also lets sections follow each other; dense (below) goes to 1.2 and about 68 characters per line | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016) |
+| `density` | line height 1.5 / 1.4 / 1.3 / 1.2 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact also lets sections follow each other; dense (below) goes to 1.2 and about 68 characters per line | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016, a screen study: carrying it to paper is this skill's inference) |
 | `support` | A4 paper / tablet page 180 x 240 mm | the measure of §4 holds on both: the column is computed from size and support | design choice of the skill, no study cited |
 | `writing` | zones x 0.75 / 1 / 1.5 | larger zones and ruling for a child's handwriting, smaller for an adult who writes little | design choice of the skill, no study cited |
 
 Margins are not a setting: they follow from the measure (45 to 70 characters, aiming at 62; about 68 in
 `dense`).
 
+`scripts/layout.py` holds the profiles, the priority of the settings and `recommend()`; its reasons,
+in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
+
 ### A long course printed for a confident adult: `density: dense`
 
 **Do:** for a long course (more than about 30 pages) printed for an adult at ease with reading, write
-`density: dense` in the header (any skin, size 12). Never for a child, a struggling or a dyslexic reader:
-keep `airy` or `standard` there. A course with many answer zones and figures gains less: they keep their
-height.
+`density: dense` in the header (any skin but `lisible`, size 12). Never for a child, a struggling or a
+dyslexic reader: keep `airy` or `standard` there. The renderers print one `note:` line on stderr (the
+render goes on) when `dense` meets the `struggling-child` or `pupil` profile or the `lisible` skin, and
+`layout.resolve()` does the same for a learner under 16, struggling or dyslexic. A course with many answer
+zones and figures gains less: they keep their height.
 
-**Why:** `dense` sets the line height at 1.2, the low end of Butterick's range (120-145 %) and under this
-skill's 1.3, and widens the column to about 68 characters per line, the long end of §4, still under 70. It
-also tightens the space between blocks and chains the sections as `compact` does. Line spacing matters
-little except at extremes (Rello et al. 2016, **B**, a screen study); 1.2 is not an extreme for a fluent
-reader. The size stays at 12 pt at least (§3): the sizes under 12 pt of some legacy course renderers are
-not offered.
+**Why:** `dense` sets the line height at 1.2, the low end of Butterick's range (120-145 %, **C**) and under
+this skill's 1.3 (§4), and widens the column to about 68 characters per line (measured on the DDD example:
+median 66, 90th percentile 70 to 71 characters on full lines). It also tightens the space between blocks
+and chains the sections as `compact` does. Rello et al. (2016) found that line spacing matters little except
+at extremes, but they measured reading on screens; that 1.2 is no extreme on paper for a fluent reader is
+this skill's own inference, not a finding of the study. The size stays at 12 pt at least (§3): the sizes
+under 12 pt of some legacy course renderers are not offered.
 
-**Measured** (Typst, 2026-12-13, `examples/ddd-en`, on GitHub when the skill comes from a release zip; 676 lines of source; pages, then characters per line):
+**Measured** (Typst, 2026-12-13, `examples/ddd-en`, on GitHub when the skill comes from a release zip; 676 lines of source; pages, then mean characters per full line):
 
 | Skin | Default | 12 compact | 12 dense | 13 dense | 14 dense |
 |---|---|---|---|---|---|
@@ -94,11 +102,19 @@ not offered.
 | `basic` (the default skin) | 36, 66 | 32 (-11 %), 60 | 30 (-17 %), 66 | 31 (-14 %), 66 | 32 (-11 %), 67 |
 
 No combination of the first three densities shortens this course by a quarter (best: 12 pt compact, -11 to
--13 %); `dense` reaches -17 to -20 % in the two skins, -25 % in `lisible` (48 to 36 pages, because its own
-size is 13 pt). The fractions example, full of answer zones, goes from 28 to 24 pages in `compact` and in
-`dense` alike. The Chromium engine follows (`clean`, DDD: 38 pages by default, 32 in `dense`).
-`scripts/layout.py` holds the profiles, the priority of the settings and `recommend()`; its reasons,
-in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
+-13 %); `dense` reaches -17 to -20 % in the two skins. The fractions example, full of answer zones, goes
+from 28 to 24 pages in `compact` and in `dense` alike. The Chromium engine follows (`clean`, DDD: 38 pages
+by default, 32 in `dense`).
+
+### The footer text
+
+The `footer:` text of the course header stands at the left of the footer of every page, in the skin's
+font (characters it lacks come from the other shipped fonts; a character none has prints as `?`, with a
+`note:`). When it does not fit beside the page label, it is set smaller, down to 7 pt; under 7 pt it is
+cut at 7 pt and ends with an ellipsis (…). Both engines take the text and its size from one function
+(`render_pdf.footer_fit`, widths measured by Typst), so they print the same characters at the same size.
+Keep it short enough to stay at the skin's footer size (9 to 10 pt): §3 asks nothing under 10 pt,
+footers included, and the 7 pt floor is a last resort that the skin's 9 pt footer already falls short of.
 
 ## Not retained
 

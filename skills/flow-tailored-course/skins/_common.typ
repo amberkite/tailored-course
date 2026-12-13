@@ -51,17 +51,15 @@
   // The footer spans the same width on every page, whatever the text column.
   let margin = if n < 0 or n == cfg.cheat { cfg.page.side } else { cfg.text_x }
   set text(size: f.size * 1pt, fill: rgb(f.text), tracking: 0pt, spacing: 100%)
-  // The course's own footer text, when given, stands at the left of every page, on one line (set
-  // smaller when too long); else the section number and title. Text only: a page artifact.
+  // The course's own footer text, when given, stands at the left of every page, on one line, in the
+  // footer's font chain at the size render_pdf.footer_fit found (smaller when too long, cut with an
+  // ellipsis under 7 pt); else the section number and title. Text only: a page artifact.
   let own = cfg.meta.footer != ""
   pad(x: -(margin - f.inset) * 1mm, {
   line(length: 100%, stroke: 0.5pt + rgb(f.rule))
   v(-0.4em)
   grid(columns: if own { (1fr, auto) } else { (1fr, 1fr) }, column-gutter: if own { 14pt } else { 0pt },
-    align(left, if own { layout(room => {
-        let w = measure(cfg.meta.footer).width
-        if w > room.width { text(size: f.size * 1pt * (room.width / w), cfg.meta.footer) } else { cfg.meta.footer }
-      }) } else if n < 0 { cfg.meta.footer } else { cfg.labels.section + " " + str(n) + " · " + cfg.toc.at(n).title }),
+    align(left, if own { text(font: f.chain, fallback: false, size: f.own * 1pt, cfg.meta.footer) } else if n < 0 { cfg.meta.footer } else { cfg.labels.section + " " + str(n) + " · " + cfg.toc.at(n).title }),
     align(right, text(fill: rgb(f.accent),
       if n < 0 { cfg.labels.page + " " + str(j) + "/" + str(mine.len()) }
       else { cfg.labels.section + " " + str(n) + " - " + cfg.labels.page + " " + str(j) + "/" + str(mine.len()) })),
