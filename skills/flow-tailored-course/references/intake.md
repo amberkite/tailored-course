@@ -109,8 +109,8 @@ zones), `pupil` (basic, 13 pt), `adult-paper` (encre, 12 pt, compact; basic for 
 prints in colour), `adult-tablet` (clean, tablet page, 12 pt, small zones), `quick-review` (basic, 12 pt,
 compact, small zones); without any particular need the proposal is `eco`. Never propose `eco`, or a
 size under 12 pt, for a child or teenager who struggles, a dyslexic or low-vision reader, or with the
-skin `lisible`: the readability rules are required there (`print.md` §0), and the renderers refuse it
-(exit 2). The profile's skin is the one marked as recommended in F4; the user's F4 answer wins
+skin `lisible`: the readability rules are required there (`print.md` §0), and the renderers advise
+against it, with a warning (`advice:`), but render it if the user keeps it. The profile's skin is the one marked as recommended in F4; the user's F4 answer wins
 over the profile.
 The choice becomes `profile: <name>` (and each setting changed: `skin:`, `support:`, `size:`,
 `density:`, `writing:`) in the header of `course.md` and of the mock-exam sources, with `skin: <F4>`

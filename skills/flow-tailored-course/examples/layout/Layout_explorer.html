@@ -272,7 +272,7 @@ function build() {
     $("axes").appendChild(el("p", {class: "advice", id: "adv-" + a}));
   });
 }
-// A choice the skin refuses (under 12 pt with lisible) is greyed out; choosing lisible lifts the size to 12 pt.
+// A choice the skin advises against (under 12 pt with lisible) is greyed out; choosing lisible lifts the size to 12 pt.
 function pick(a, v) {
   const next = Object.assign({}, st, {[a]: v});
   if (!allowed(next)) {

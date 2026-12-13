@@ -87,9 +87,9 @@ même page.
 largeur entre des marges de 14 mm (16 mm en bas), interligne 1,3, sections enchaînées. C'est la feuille du
 premier prototype, reprise pour épargner le papier : l'exemple DDD passe de 40 pages à 28, l'exemple des
 fractions de 28 à 22 (Typst, mesuré le 2026-12-13, `references/print.md` §0). Les règles de lisibilité
-(12 pt au moins, 45 à 70 caractères par ligne, interligne 1,3 à 1,5) restent obligatoires pour un enfant
+(12 pt au moins, 45 à 70 caractères par ligne, interligne 1,3 à 1,5) restent la recommandation pour un enfant
 en difficulté, un lecteur dyslexique ou malvoyant et l'habillage `lisible` : une taille sous 12 pt y est
-refusée.
+déconseillée, avec un avertissement, et rendue quand même.
 
 Quatre réglages, indépendants de l'habillage, quelques crans chacun (ni trop, ni trop peu) ; défaut en gras :
 

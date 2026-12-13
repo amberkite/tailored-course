@@ -34,7 +34,8 @@ basic, A4, 10.5 pt, full width between margins of 14 mm, compact), struggling-ch
 adult-paper, adult-tablet, quick-review set everything, skin included. Priority, axis by axis:
 option > header key > profile > default; a course that names no profile gets eco, except with the
 `lisible` skin, where an axis nothing sets keeps the skin's own value. A size under 12 pt with the
-`lisible` skin or the struggling-child profile is refused (exit 2). An invalid value is a usage
+`lisible` skin or the struggling-child profile is advised against, never refused: the render goes on
+(exit 0) with an `advice:` line on stderr and in the output. An invalid value is a usage
 error (exit 2) that lists the admitted values.
 
 --offline-assets <folder> (or the environment variable FLOW_TAILORED_COURSE_ASSETS) loads local
@@ -381,6 +382,9 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
         if code == 0:
             info["skin"] = skin
             info["layout"] = dict(lay["settings"], profile=lay["profile"])
+            info["advice"] = list(lay["notes"])
+            for line in lay["notes"]:  # also in the output, next to the stderr line from layout.resolve()
+                print(line)
         return code, info
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1101,7 +1105,7 @@ def print_checks(render_fn, d, engine):
     none has prints as `?`), set smaller when too long, cut with an ellipsis under 7 pt; none without
     the key, the section title back in its place. A figure after `<!-- figure: wide -->` (any case)
     fills the text column, the other keeps the skin's width, also in lisible on a tablet page. dense
-    with lisible prints one `note:` and renders. Returns (problems, {tag: (footer text, size)})."""
+    with lisible prints one `advice:` and renders. Returns (problems, {tag: (footer text, size)})."""
     import contextlib
     import io
     import fitz
@@ -1162,7 +1166,7 @@ def print_checks(render_fn, d, engine):
     opts = {"support": "tablet", "size": "14", "density": "dense"}
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
         code, _ = render_fn(src, pdf, "lisible", opts)
-    notes = [x for x in err.getvalue().splitlines() if x.startswith("note: density dense")]
+    notes = [x for x in err.getvalue().splitlines() if x.startswith("advice: density dense")]
     if code != 0 or len(notes) != 1 or "lisible" not in notes[0]:
         bad.append(f"{engine}, lisible dense: exit {code}, want 0 with one note naming lisible ({err.getvalue().strip()!r})")
     else:
@@ -1273,13 +1277,14 @@ def layout_checks(d, src):
                                                           layout.AXES["size"], layout.AXES["density"]):
                 pdf = d / "grid.pdf"
                 opts = {"support": sup, "size": size, "density": den}
-                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
                     code, info = render(src, pdf, skin, opts, browser)
                 tag = f"{skin}/{sup}/{size}/{den}"
-                if skin == "lisible" and float(size) < layout.READABLE_FLOOR:  # the readability rules
-                    if code != 2 or "print.md §3" not in out.getvalue():
-                        bad.append(f"layout {tag}: exit {code}, want 2 (under 12 pt with lisible)")
-                    continue
+                if skin == "lisible" and float(size) < layout.READABLE_FLOOR:  # advice, never a refusal
+                    if code != 0 or "print.md §3" not in out.getvalue() or "advice:" not in err.getvalue() \
+                            or not info.get("advice"):
+                        bad.append(f"layout {tag}: exit {code}, want 0 with the advice (under 12 pt with lisible)")
+                        continue
                 if code != 0:
                     bad.append(f"layout {tag}: render failed with code {code}")
                     continue

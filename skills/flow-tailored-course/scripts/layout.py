@@ -11,16 +11,17 @@ the look (font, colours, boxes), the four settings decide how much fits on a pag
               headings follow. 10 and 10.5 are the paper-saving sizes: the text runs the full width
               between margins of 14 mm (16 mm at the bottom), and the small texts (tables, captions,
               notes, at or under the running size) keep their size. 12 to 14 keep the measure of 45 to 70
-              characters per line. Under 12 pt is refused (exit 2) where the readability rules are
-              required: the struggling-child profile, the lisible skin, a struggling or dyslexic
-              learner (references/print.md §3); with the pupil profile, a `note:` on stderr.
+              characters per line. Under 12 pt is advised against, never refused, where the readability
+              rules are required: the struggling-child profile, the lisible skin, a struggling or
+              dyslexic learner (references/print.md §3): the render goes on, an `advice:` line on
+              stderr; with the pupil profile, the same.
     density   airy | standard | compact (default, profile eco) | dense
               line height 1.5 / 1.4 / 1.3 / 1.2 and the space between blocks; in compact and dense
               the sections follow each other instead of each opening a new page (the cover and
               contents, the cheat sheet and the answer key keep their page break); dense also
               tightens the space between blocks further and widens the column to about 68
               characters per line, for a long course printed for a confident adult reader (a
-              `note:` on stderr when it meets a young, struggling or dyslexic reader's profile,
+              `advice:` on stderr when it meets a young, struggling or dyslexic reader's profile,
               the `lisible` skin or a learner under 16; the render goes on)
     writing   small | normal (default) | large
               answer zones (`<!-- zone: N -->`) 0.75 / 1 / 1.5 times as high, wider ruling
@@ -152,7 +153,7 @@ def dense_notes(lay, learner=None):
         why.append("the learner struggles with reading or is dyslexic")
     if not why:
         return []
-    return [f"density dense is not recommended here: {'; '.join(why)}. It is meant for a confident adult "
+    return [f"advice: density dense is not recommended here: {'; '.join(why)}. It is meant for a confident adult "
             "reader (references/print.md §5); the render goes on"]
 
 
@@ -213,8 +214,20 @@ def small_notes(lay, learner=None):
         why.append(f"the learner is {age}, under 16")
     if not why:
         return []
-    return [f"size {lay['settings']['size']} pt is not recommended here: {'; '.join(why)}. 12 pt at least "
+    return [f"advice: size {lay['settings']['size']} pt is not recommended here: {'; '.join(why)}. 12 pt at least "
             "for a young reader (references/print.md §3); the render goes on"]
+
+
+def readability_advice(lay, learner=None):
+    """The advice for a size under 12 pt where the readability rules are required ([] otherwise):
+    the skill never refuses a layout choice of the user, it advises (references/print.md §3)."""
+    if not full_width(lay):
+        return []
+    why = needs_readability(lay["profile"], lay["skin"], learner)
+    if not why:
+        return []
+    return [f"advice: {lay['settings']['size']} pt is under the {READABLE_FLOOR:g} pt recommended for "
+            f"{' and '.join(why)}; print.md §3; keep it or choose 12, 13 or 14"]
 
 
 def resolve(meta=None, cli=None, learner=None, quiet=False):
@@ -226,10 +239,11 @@ def resolve(meta=None, cli=None, learner=None, quiet=False):
     set, so the renderer leaves the skin untouched (only where no profile applies: since 0.10.0 a course
     naming no profile gets eco, see needs_readability(); `implicit` is True then; the internal option
     `_base: skin` asks for the skin's own values, the default before 0.10.0, for the autotests' before
-    and after). A size under 12 pt where the readability rules are required raises LayoutError.
+    and after). A size under 12 pt where the readability rules are required is advised against, not refused.
     learner: what is known of the reader (age,
-    struggling, dyslexia, as in recommend()). `notes`: why `dense` is not recommended here
-    (dense_notes), each printed on stderr as a `note:` line unless quiet; they never stop the render."""
+    struggling, dyslexia, as in recommend()). `notes`: the advice (a size under 12 pt where the readability
+    rules are required, `dense`, a small size for a young reader), each printed on stderr as an `advice:` line
+    unless quiet; it never stops the render."""
     meta, cli = meta or {}, {k: v for k, v in (cli or {}).items() if v not in (None, "")}
     profile = check_profile(cli.get("profile") or meta.get("profile"))
     implicit = False
@@ -263,16 +277,11 @@ def resolve(meta=None, cli=None, learner=None, quiet=False):
     active = any(source[a] != "default" for a in AXES)
     lay = {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active,
            "implicit": implicit}
-    if full_width(lay):
-        why = needs_readability(profile, skin, learner)
-        if why:
-            raise LayoutError(f"size {settings['size']} pt is under {READABLE_FLOOR:g} pt, refused for "
-                              f"{' and '.join(why)}: the readability rules are required there "
-                              "(references/print.md §3); admitted sizes: 12, 13, 14")
-    lay["notes"] = dense_notes(lay, learner) + small_notes(lay, learner)
+    small = readability_advice(lay, learner)
+    lay["notes"] = small + dense_notes(lay, learner) + ([] if small else small_notes(lay, learner))
     if not quiet:
         for n in lay["notes"]:
-            print(f"note: {n}", file=sys.stderr)
+            print(n, file=sys.stderr)
     return lay
 
 
@@ -584,12 +593,15 @@ def autotest():
     for meta, cli, learner in (({"skin": "lisible", "size": "10.5"}, {}, None), ({"profile": "struggling-child"}, {"size": "10"}, None),
                                ({"profile": "eco"}, {"skin": "lisible"}, None), ({"size": "10.5"}, {}, {"dyslexia": "yes"}),
                                ({}, {"profile": "eco"}, {"struggling": "yes"})):
-        try:
-            resolve(meta, cli, learner)
-            bad.append(f"a size under 12 pt accepted where the readability rules are required: {meta} {cli} {learner}")
-        except LayoutError as e:
-            if "12, 13, 14" not in str(e) or "print.md §3" not in str(e):
-                bad.append(f"the refusal of {meta} {cli} must name the admitted sizes and print.md §3")
+        import contextlib
+        import io
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            got = resolve(meta, cli, learner)
+        lines = [x for x in err.getvalue().splitlines() if x.startswith("advice: ") and "recommended for" in x]
+        if len(lines) != 1 or "print.md §3" not in lines[0] or "choose 12, 13 or 14" not in lines[0] \
+                or float(got["settings"]["size"]) >= 12 or got["notes"][0] != lines[0]:
+            bad.append(f"a size under 12 pt where the readability rules are required: one advice line and no refusal "
+                       f"expected: {meta} {cli} {learner} -> {err.getvalue()!r}")
     if resolve({"size": "10,5"})["settings"]["size"] != "10.5" or resolve({"size": "10 pt"})["settings"]["size"] != "10":
         bad.append("size '10,5' or '10 pt' not accepted")
     if resolve({"size": "13 pt"})["settings"]["size"] != "13":
@@ -620,9 +632,7 @@ def autotest():
     for skin in skins.available():
         for sup in AXES["support"]:
             for size in AXES["size"]:
-                if skin == "lisible" and float(size) < READABLE_FLOOR:
-                    continue  # refused, checked above
-                lay = resolve({"skin": skin, "support": sup, "size": size})
+                lay = resolve({"skin": skin, "support": sup, "size": size}, quiet=True)
                 col, avail = column_mm(lay)
                 if not 80 <= col <= avail:
                     bad.append(f"column {skin}/{sup}/{size}: {col} mm outside 80-{avail}")
@@ -639,10 +649,8 @@ def autotest():
     for skin in skins.available():
         for sup in AXES["support"]:
             for size in AXES["size"]:
-                if skin == "lisible" and float(size) < READABLE_FLOOR:
-                    continue
                 d_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "dense"}, quiet=True))[0]
-                c_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "compact"}))[0]
+                c_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "compact"}, quiet=True))[0]
                 if not c_col <= d_col:
                     bad.append(f"dense column {skin}/{sup}/{size}: {d_col} mm, narrower than compact {c_col}")
     import contextlib
@@ -655,7 +663,7 @@ def autotest():
     for meta, learner, word in guards:
         with contextlib.redirect_stderr(io.StringIO()) as err:
             got = resolve(meta, {}, learner)
-        lines = [x for x in err.getvalue().splitlines() if x.startswith("note: density dense")]
+        lines = [x for x in err.getvalue().splitlines() if x.startswith("advice: density dense")]
         if len(lines) != 1 or word not in lines[0] or got["settings"]["density"] != "dense":
             bad.append(f"dense guard {meta} {learner}: want one note naming {word}, got {err.getvalue()!r}")
     for meta, learner in (({"density": "dense"}, {"age": "30"}), ({"skin": "lisible", "density": "compact"}, {"age": "9"}),
@@ -673,7 +681,7 @@ def autotest():
         bad.append("chained() or is_dense()")
     with contextlib.redirect_stderr(io.StringIO()) as err:
         resolve({"profile": "pupil", "size": "10.5"})
-    if "note: size 10.5 pt is not recommended" not in err.getvalue() or "pupil" not in err.getvalue():
+    if "advice: size 10.5 pt is not recommended" not in err.getvalue() or "pupil" not in err.getvalue():
         bad.append(f"pupil at 10.5 pt: one note naming the profile expected, got {err.getvalue()!r}")
     big = stylesheet(resolve({"skin": "clean", "size": "14"}))
     if "font-size: 14.00pt" not in big or "font-size: 30.33pt" not in big:
