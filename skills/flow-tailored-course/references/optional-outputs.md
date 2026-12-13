@@ -38,7 +38,29 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   a notion before studying it, or to recall it after, then go back to the quizzes and cards.
   The service's terms and availability are Google's and may change.
 
-## 2. HTML practice (instant feedback)
+## 2. The Training page (exercises and simulations, one file)
+
+- **Deliver one page**, `<YYMMDD>_<Subject>_Training.html`:
+  `python3 "$SKILL_DIR/scripts/build_training_html.py" Components/practice.json "<YYMMDD>_<Subject>_Training.html" --sim Components/simulation.json --training Components/training.json`
+  (`--sim` only when the course has simulations). It holds the exercises of §2 and the simulations of §3,
+  **each in its notion**, in the course order.
+- On every exercise and every simulation: the four Anki ratings (Again, Hard, Good, Easy). In every
+  simulation: a "done" box under Predict, Manipulate and Explain. At the end of every notion: the
+  "Remember" box (folded) and three **"I can do it alone"** boxes.
+- `Components/training.json`: `notions.<id>.retenir` (the notion's "Remember" box) and
+  `notions.<id>.sais` (three sentences "I can ..." taken from that box: an action the learner can
+  check alone; show them to the user before the build); `sim_notion` (the notion of each simulation;
+  default: the k-th simulation with the k-th notion); `intro_steps` optional.
+- **Summary** at the end, computed in the page and explained there: Again 3, Hard 2, Good 1, Easy 0
+  points; an exercise checked wrong and not rated counts 3; per notion the mean, plus 1 when fewer
+  than half of the "I can" boxes are ticked; priority 1 from 2 points, priority 2 from 1 point; equal
+  points keep the course order. A "Copy my summary" button; "Erase everything" asks a second click.
+- Works offline: formulas are MathML made at build time (`latex2mathml`); a formula made in the page
+  by a number generator shows as text. Light and dark (the exercise cards stay light), readable from
+  320 px wide, skip link, landmarks, one scroll-driven animation (off with reduced motion).
+- The answers, ratings and boxes stay in the browser (local storage), never sent.
+
+## 2b. Exercises (the `practice.json` part)
 
 - **When**: the learner works on screen and benefits from immediate correction.
 - **How**: write `Components/practice.json`, then
@@ -68,7 +90,7 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   (`function-plot`, `fraction-bars`, `geometry`, `projectile`, `pendulum`, `circuit-ohm`,
   `logic-truth-table`, `algorithm-stepper`, `critical-path`, `domain-partition`), then
   `python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"`.
-  **One file, `_Explore.html`, holds every simulation of the course.** The exact schema is in the
+  **The simulations go in the Training page (§2), each in its notion.** The exact schema is in the
   script's docstring.
 - **Every simulation carries a guided mission in three moves**:
   1. **Predict**: "Before touching anything, write what will happen if ..." (a zone or a

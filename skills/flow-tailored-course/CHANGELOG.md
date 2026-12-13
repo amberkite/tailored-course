@@ -24,6 +24,13 @@ before the course is written, the agent's progress step by step, and the downloa
 - **Answer zones you type in, bookmarks of two levels:** a multi-line text field on every
   `<!-- zone -->`, tagged like the boxes; the bookmarks hold the sections and their `##` headings,
   and the PDF opens on them (`/PageMode /UseOutlines`). veraPDF still passes PDF/UA-1.
+- **One Training page** (`scripts/build_training_html.py`, `<YYMMDD>_<Subject>_Training.html`)
+  replaces the Practice and Explore pages: every exercise and every simulation in its notion, the
+  four Anki ratings on each, a "done" box per step Predict / Manipulate / Explain, three "I can do it
+  alone" boxes per notion (`Components/training.json`), and a summary that ranks the notions
+  (priority 1, priority 2, known) with its rule shown in the page and a "Copy my summary" button.
+  Offline: formulas are MathML made at build time (new dependency `latex2mathml`). Simulation
+  sliders now fit a 320 px screen.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
   ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
 - Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes

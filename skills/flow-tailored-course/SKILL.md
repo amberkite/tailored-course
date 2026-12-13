@@ -75,8 +75,7 @@ capability your agent may lack, use the fallback and tell the user once:
 | `<YYMMDD>_<Subject>_Deck.apkg` | remember over time | recommended minimum |
 | `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; the key is a separate file so it is not seen first | recommended minimum |
 | `notebooklm/` (one Markdown source per section worth listening to: notions, answer key and thesaurus by default, `--sections` to choose; no learner profile) | listen on the move | option |
-| `<YYMMDD>_<Subject>_Practice.html` (single file) | practise with instant feedback | option |
-| `<YYMMDD>_<Subject>_Explore.html` (one single file, one or several simulations) | explore a notion whose parameters vary, through a guided mission | option ("Explore") |
+| `<YYMMDD>_<Subject>_Training.html` (one single file, works offline) | practise notion by notion: the exercises and the simulations ("Explore") of each notion, a rating on each, "I can do it alone" boxes, a summary that ranks the notions to review | option |
 | `video/` (per notion: storyboard JSON and Markdown, a playable HTML slideshow) | see a notion unfold step by step | option |
 | `Components/` and `<YYMMDD>_<Subject>_Components.zip` | rebuild or fix the course | always |
 
@@ -409,14 +408,19 @@ once the layout is chosen.
 Options, only if chosen in block F (`references/optional-outputs.md`):
 ```bash
 python3 "$SKILL_DIR/scripts/export_notebooklm.py" Components/course.md notebooklm/ --redact "<first name>,<nickname>"
-python3 "$SKILL_DIR/scripts/build_practice_html.py" Components/practice.json "<YYMMDD>_<Subject>_Practice.html"
-python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"
+python3 "$SKILL_DIR/scripts/build_training_html.py" Components/practice.json "<YYMMDD>_<Subject>_Training.html" \
+    [--sim Components/simulation.json] --training Components/training.json
 python3 "$SKILL_DIR/scripts/export_video_storyboard.py" Components/course.md video/ [--notion N]
 ```
 - NotebookLM: `--redact` removes the learner's names from the text; the script lists the
   capitalised words left, read that list before handing the folder over.
-- Practice: schema in the script's docstring; a full example ships in
-  `examples/fractions-fr/Components/practice.json`.
+- Training: one page for the exercises (`practice.json`) and the simulations (`simulation.json`), each
+  card in its notion; `training.json` gives, per notion, the "Remember" box and three "I can do it
+  alone" sentences taken from it (write them, then show them to the user for validation), and the
+  notion of each simulation. Full example: `examples/fractions-fr/Components/` (`practice.json`,
+  `simulation.json`, `training.json`). Every formula is MathML written at build time: the page loads
+  nothing. Deliver this page, not separate Practice and Explore pages; `build_practice_html.py` and
+  `build_simulation_html.py` stay for a page of one kind only.
 - Practice and Explore take the skin from their `"skin"` key or `--skin`; the video slideshows from the
   course header or `--skin` (font and accent only: the stage stays dark).
 - Explore runs can be compared: the mission "Manipulate" may ask "pin a run, change one setting only,

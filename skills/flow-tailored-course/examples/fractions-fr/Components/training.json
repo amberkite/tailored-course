@@ -1,0 +1,29 @@
+{
+  "sim_notion": {"fractions-somme": "n2"},
+  "notions": {
+    "n1": {
+      "retenir": "Même taille de part (même dénominateur) : on additionne les numérateurs, le dénominateur ne change pas.",
+      "sais": [
+        "J'additionne deux fractions de même dénominateur, par exemple $\\frac{1}{4} + \\frac{2}{4}$.",
+        "Je dis pourquoi le dénominateur ne change pas.",
+        "Je repère l'erreur dans $\\frac{1}{4} + \\frac{2}{4} = \\frac{3}{8}$."
+      ]
+    },
+    "n2": {
+      "retenir": "Sinon : on redécoupe d'abord, en multipliant le haut et le bas par le même nombre.",
+      "sais": [
+        "Je trouve un dénominateur commun à deux fractions.",
+        "Je redécoupe une fraction sans changer sa valeur, par exemple $\\frac{1}{2} = \\frac{3}{6}$.",
+        "J'additionne $\\frac{1}{2} + \\frac{1}{3}$ sans aide."
+      ]
+    },
+    "n3": {
+      "retenir": "Une somme est plus grande que chacune des fractions additionnées. Pour simplifier, on divise le haut et le bas par le même nombre.",
+      "sais": [
+        "Je vérifie qu'une somme est plus grande que chaque fraction de départ.",
+        "Je simplifie une fraction, par exemple $\\frac{6}{8} = \\frac{3}{4}$.",
+        "Je dis si un résultat est vraisemblable avant de le simplifier."
+      ]
+    }
+  }
+}

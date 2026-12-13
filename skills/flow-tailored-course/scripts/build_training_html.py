@@ -1,0 +1,678 @@
+#!/usr/bin/env python3
+"""Build the one Training page (one HTML file): the exercises and the simulations of a course, placed
+notion by notion, an Anki-like rating on each, "I can do it alone" boxes per notion, and a summary
+that ranks the notions by priority.
+
+Standalone script (standard library, `latex2mathml`, and from the same folder `build_practice_html.py`,
+`build_simulation_html.py`, `skins.py`, `page_guard.py`). It imports nothing from any other skill.
+
+Usage:
+    build_training_html.py <practice.json> <out.html> [--sim <simulation.json>] [--training <training.json>]
+                           [--skin <name>]
+    build_training_html.py --autotest
+
+How it is made. The two builders of the skill write their pages as before (every exercise type,
+generators, the ten simulation widgets); this script takes their engines and styles, scopes each
+style under its own class, and lays the cards they draw into the notions of one page. A short
+script of its own adds the rating of each simulation, the "I can do it alone" boxes, the summary,
+the notion bar and the progress. The page loads nothing: every formula of the JSON files is
+MathML written at build time (latex2mathml), so the page works offline, on a tablet included. A
+formula made in the page (numbers of a generator) shows as readable text.
+
+training.json (optional; the notions of practice.json are the notions of the page)
+{
+  "intro_steps": [{"t": "...", "p": "..."}],          optional, the default steps of the language
+  "sim_notion": {"<simulation id>": "<notion id>"},   where each simulation goes; default: by order
+  "notions": {"<notion id>": {"retenir": "...", "sais": ["...", "...", "..."]}}
+}
+"sais" are the "I can do it alone" sentences (three, from the notion's "Remember" box); "retenir" is
+that box, shown folded. Text may hold $...$ and **bold**.
+
+Summary rule (shown in the page): Again 3, Hard 2, Good 1, Easy 0; an exercise checked wrong and
+not rated counts 3. Per notion: the mean of its ratings, plus 1 when fewer than half of its "I can"
+boxes are ticked. Priority 1 from 2 points, priority 2 from 1 point; equal points keep the course order.
+
+Deterministic and private: no randomness, no network, no AI service (page_guard.py); answers,
+ratings and boxes stay in the browser (localStorage). Exit codes: 0 success, 1 invalid input or
+failed autotest, 2 usage or I/O error.
+"""
+import html
+import json
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import build_practice_html as practice  # noqa: E402
+import build_simulation_html as simulation  # noqa: E402
+import page_guard  # noqa: E402
+import skins  # noqa: E402
+
+I18N = {
+    "fr": {
+        "suffix": "entraînement", "skip": "Aller aux exercices", "notions": "Notions", "rated": "notés",
+        "synth_nav": "Ma synthèse", "h1": "Entraîne-toi, note-toi,", "h1b": "sache quoi revoir.",
+        "lede": "Une page pour t'entraîner, notion par notion. À la fin, une synthèse te dit par où recommencer.",
+        "privacy": "Tes réponses, tes notes et tes cases restent dans ce navigateur, sur cet appareil. Rien n'est envoyé.",
+        "notion": "Notion", "retenir": "À retenir", "in_course": "Dans le cours :",
+        "sais_t": "Je sais le faire seul", "sais_p": "Coche seulement ce que tu saurais refaire demain, sans le cours.",
+        "sim_rate": "Ta note pour cette simulation",
+        "synth_h": "Ma synthèse : quoi revoir d'abord",
+        "synth_p": "Classement calculé avec tes notes et tes cases. Commence par la priorité 1, dans l'ordre affiché.",
+        "method_s": "Comment le classement est calculé",
+        "method": "Chaque note vaut des points : À revoir 3, Difficile 2, Correct 1, Facile 0. Un exercice vérifié faux et pas encore noté compte comme À revoir. Pour chaque notion : la moyenne de ses notes, plus 1 point si moins de la moitié de « Je sais le faire seul » est cochée. Priorité 1 à partir de 2 points, priorité 2 à partir de 1 point. À points égaux, la notion qui vient d'abord dans le cours passe devant : les suivantes s'appuient sur elle.",
+        "copy": "Copier ma synthèse", "wipe": "Tout effacer", "wipe2": "Clique encore pour tout effacer",
+        "copied": "Synthèse copiée. Colle-la dans un message ou une note.", "nocopy": "Copie impossible ici : sélectionne le texte de la synthèse à la main.",
+        "footer": "Exercices et simulations du cours « {t} ». Les simulations illustrent un modèle : elles ne remplacent pas le cours ni le correctif.",
+        "top": "Revenir en haut", "empty": "Ta synthèse apparaît ici dès ta première note. Commence par la notion 1.",
+        "bands": {"p1": ["Priorité 1", "À revoir d'abord"], "p2": ["Priorité 2", "À consolider"],
+                  "ok": ["Acquis", "Passe aux cartes Anki"], "nr": ["Pas encore évalué", "Fais au moins un exercice"]},
+        "meta": "{r} / {t} notés · {k} / {s} « je sais » cochés", "pts": "point(s)", "reread": "Relis : {h}.",
+        "redo": "Puis refais : ", "saved": "Note enregistrée : {n}.", "up": " Elle remonte dans ta synthèse.",
+        "ratings": [["again", "À revoir", "faux, juste par hasard, ou bloqué au départ"],
+                    ["hard", "Difficile", "juste, mais long, hésitant, ou avec l'indice"],
+                    ["good", "Correct", "juste, après une réflexion normale"],
+                    ["easy", "Facile", "juste tout de suite, et tu saurais l'expliquer"]],
+        "steps": [["Réponds sans le cours", "Tape ta réponse, puis vérifie. Une erreur maintenant te montre où travailler."],
+                  ["Note-toi comme dans Anki", "Quatre notes : À revoir, Difficile, Correct, Facile. Juste par hasard ou avec l'indice : ce n'est pas Correct."],
+                  ["Coche ce que tu sais faire", "À la fin de chaque notion, coche seulement ce que tu saurais refaire seul, demain, sans regarder."],
+                  ["Lis ta synthèse", "En bas de la page, tes notions sont classées : d'abord celles à revoir, ensuite celles à consolider."]],
+        "more": "Pour explorer", "step_done": "J'ai fait cette étape",
+    },
+    "en": {
+        "suffix": "training", "skip": "Go to the exercises", "notions": "Notions", "rated": "rated",
+        "synth_nav": "My summary", "h1": "Practise, rate yourself,", "h1b": "know what to review.",
+        "lede": "One page to practise, notion by notion. At the end, a summary tells you where to start again.",
+        "privacy": "Your answers, ratings and boxes stay in this browser, on this device. Nothing is sent.",
+        "notion": "Notion", "retenir": "Remember", "in_course": "In the course:",
+        "sais_t": "I can do it alone", "sais_p": "Tick only what you could do again tomorrow, without the course.",
+        "sim_rate": "Your rating for this simulation",
+        "synth_h": "My summary: what to review first",
+        "synth_p": "Ranked from your ratings and your boxes. Start with priority 1, in the order shown.",
+        "method_s": "How the ranking is computed",
+        "method": "Each rating is worth points: Again 3, Hard 2, Good 1, Easy 0. An exercise checked wrong and not yet rated counts as Again. For each notion: the mean of its ratings, plus 1 point when fewer than half of its \"I can do it alone\" boxes are ticked. Priority 1 from 2 points, priority 2 from 1 point. With equal points, the notion that comes first in the course goes first: the next ones build on it.",
+        "copy": "Copy my summary", "wipe": "Erase everything", "wipe2": "Click again to erase everything",
+        "copied": "Summary copied. Paste it in a message or a note.", "nocopy": "Copy is not possible here: select the summary text by hand.",
+        "footer": "Exercises and simulations of the course \"{t}\". The simulations show a model: they do not replace the course or the answer key.",
+        "top": "Back to the top", "empty": "Your summary shows here after your first rating. Start with notion 1.",
+        "bands": {"p1": ["Priority 1", "Review first"], "p2": ["Priority 2", "Consolidate"],
+                  "ok": ["Known", "Go on with the Anki cards"], "nr": ["Not rated yet", "Do at least one exercise"]},
+        "meta": "{r} / {t} rated · {k} / {s} \"I can\" ticked", "pts": "point(s)", "reread": "Reread: {h}.",
+        "redo": "Then redo: ", "saved": "Rating saved: {n}.", "up": " It moves up in your summary.",
+        "ratings": [["again", "Again", "wrong, right by chance, or stuck at the start"],
+                    ["hard", "Hard", "right, but slow, hesitant, or with the hint"],
+                    ["good", "Good", "right, after normal thinking"],
+                    ["easy", "Easy", "right at once, and you could explain it"]],
+        "steps": [["Answer without the course", "Type your answer, then check it. A mistake now shows you where to work."],
+                  ["Rate yourself as in Anki", "Four ratings: Again, Hard, Good, Easy. Right by chance or with the hint is not Good."],
+                  ["Tick what you can do", "At the end of each notion, tick only what you could do again alone, tomorrow, without looking."],
+                  ["Read your summary", "At the bottom of the page, your notions are ranked: first those to review, then those to consolidate."]],
+        "more": "To explore", "step_done": "I did this step",
+    },
+}
+
+MATH = re.compile(r"\$\$([^$]+)\$\$|\$([^$]+)\$")
+STYLE = re.compile(r"<style>(.*?)</style>", re.S)
+SCRIPT = re.compile(r"<script>\n(.*?)</script>", re.S)
+
+
+class TrainingError(Exception):
+    pass
+
+
+def mathml(tex, display):
+    from latex2mathml.converter import convert
+    try:
+        return convert(tex, display="block" if display else "inline")
+    except Exception:  # an unknown command: the page shows the readable text instead
+        return None
+
+
+def collect_math(texts):
+    """{"I:tex" or "D:tex": MathML} for every formula of the texts, in a stable order."""
+    out = {}
+    for t in texts:
+        for m in MATH.finditer(str(t or "")):
+            tex, display = (m.group(1) or m.group(2)).strip(), bool(m.group(1))
+            key = ("D:" if display else "I:") + tex
+            if key not in out:
+                mm = mathml(tex, display)
+                if mm:
+                    out[key] = mm
+    return dict(sorted(out.items()))
+
+
+def strings(obj):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            yield from strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from strings(v)
+
+
+def scope_css(css, scope):
+    """Every rule of css under `.scope` (`:root`, `html` and `body` become `.scope` itself)."""
+    out, i = [], 0
+    while i < len(css):
+        j = css.find("{", i)
+        if j < 0:
+            break
+        head = css[i:j].strip()
+        depth, k = 1, j + 1
+        while k < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[k], 0)
+            k += 1
+        body = css[j + 1:k - 1]
+        if head.startswith("@media") or head.startswith("@supports") or head.startswith("@container"):
+            out.append(f"{head}{{{scope_css(body, scope)}}}")
+        elif head.startswith("@"):
+            out.append(f"{head}{{{body}}}")
+        else:
+            sels = []
+            for s in head.split(","):
+                s = s.strip()
+                s2 = re.sub(r"^(?::root|html|body)\b", "", s).strip()
+                sels.append(f".{scope}" + (f" {s2}" if s2 else "") if s2 != s or not s2 else f".{scope} {s}")
+            out.append(f"{', '.join(sels)}{{{body}}}")
+        i = k
+    return "\n".join(out)
+
+
+def rich(text, table):
+    """Text of a JSON file to HTML: formulas from the MathML table, **bold**, the rest escaped."""
+    out, last = [], 0
+    text = str(text or "")
+    for m in MATH.finditer(text):
+        out.append(re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(text[last:m.start()], quote=False)))
+        tex, display = (m.group(1) or m.group(2)).strip(), bool(m.group(1))
+        out.append(table.get(("D:" if display else "I:") + tex) or html.escape(tex))
+        last = m.end()
+    out.append(re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(text[last:], quote=False)))
+    return "".join(out)
+
+
+MATHSPAN = "function mathSpan(tex, display) {\n"
+MATHSPAN_NEW = ("function mathSpan(tex, display) {\n  var mm = window.TC_MATHML && window.TC_MATHML[(display ? \"D:\" : \"I:\") + tex];"
+                " if (mm) return mm;\n")
+
+
+def engine(page, scope, renames=()):
+    """(scoped css, data script, engine script) of a page built by one of the two builders."""
+    css = scope_css(STYLE.search(page).group(1), scope)
+    data = re.search(r'<script type="application/json" id="[\w-]+">.*?</script>', page, re.S).group(0)
+    code = SCRIPT.search(page).group(1)
+    if MATHSPAN not in code:
+        raise TrainingError(f"the {scope} engine has no mathSpan to give MathML to")
+    code = code.replace(MATHSPAN, MATHSPAN_NEW, 1)
+    for old, new in renames:
+        code = code.replace(f'getElementById("{old}")', f'getElementById("{new}")')
+    return css, data, code
+
+
+def build_html(spec, sims=None, extra=None, skin=None):
+    lang = spec.get("lang", "en")
+    T = I18N.get(lang, I18N["en"])
+    extra = extra or {}
+    notions = spec["notions"]
+    nids = [n["id"] for n in notions]
+    sim_list = (sims or {}).get("simulations", [])
+    where = dict(extra.get("sim_notion", {}))
+    for k, s in enumerate(sim_list):  # by default, the k-th simulation goes with the k-th notion
+        where.setdefault(s["id"], nids[min(k, len(nids) - 1)])
+    bad = [f"{s}: unknown notion {n}" for s, n in where.items() if n not in nids]
+    if bad:
+        raise TrainingError("; ".join(bad))
+    table = collect_math(list(strings(spec)) + list(strings(sims or {})) + list(strings(extra)))
+
+    spec = dict(spec, skin=None)
+    ppage = practice.build_html(spec, skin)
+    pcss, pdata, pcode = engine(ppage, "tp-p")
+    parts = [pdata]
+    css = [pcss, ".tp-p.hold{display:none}"]
+    codes = [pcode]
+    if sim_list:
+        spage = simulation.build_html(dict(sims, lang=lang), skin)
+        scss, sdata, scode = engine(spage, "tp-s", (("intro", "s-intro"), ("page-title", "s-page-title"), ("sims", "s-sims")))
+        css += [scss, ".tp-s.hold{display:none}"]
+        parts.append(sdata)
+        codes.append(scode)
+
+    title = spec["title"]
+    sections, nav = [], []
+    for k, n in enumerate(notions, 1):
+        ex = extra.get("notions", {}).get(n["id"], {})
+        retenir = (f'<details class="retenir"><summary>{T["retenir"]}</summary><p>{rich(ex["retenir"], table)}</p>'
+                   f'<p class="muted small">{T["in_course"]} {html.escape(n.get("anchor_hint", ""))}.</p></details>'
+                   if ex.get("retenir") else "")
+        sais = "".join(f'<li><label class="ck"><input type="checkbox" data-check="{n["id"]}-s{i}"><span>{rich(t, table)}</span></label></li>'
+                       for i, t in enumerate(ex.get("sais", []), 1))
+        sais_box = (f'<div class="sais"><h3>{T["sais_t"]}</h3><p class="muted small">{T["sais_p"]}</p><ul>{sais}</ul></div>'
+                    if sais else "")
+        sections.append(f'''<section class="notion" id="n-{n["id"]}" aria-labelledby="h-{n["id"]}" data-nid="{n["id"]}">
+  <header class="nh"><p class="nk">{T["notion"]} {k}</p><h2 id="h-{n["id"]}">{rich(n["label"], table)}</h2>{retenir}</header>
+  <div class="slot" data-slot="{n["id"]}"></div>
+  {sais_box}
+</section>''')
+        nav.append(f'<li><a href="#n-{n["id"]}" data-nav="{n["id"]}"><span class="dot" aria-hidden="true"></span>{k}. '
+                   f'{html.escape(re.sub(r"[$*]", "", n["label"]))}<span class="sr" data-navstate="{n["id"]}"></span></a></li>')
+    steps = extra.get("intro_steps") or [{"t": a, "p": b} for a, b in T["steps"]]
+    steps_html = "".join(f'<li class="istep"><span class="sn" aria-hidden="true">{i}</span><div><h3>{html.escape(s["t"])}</h3>'
+                         f'<p>{html.escape(s["p"])}</p></div></li>' for i, s in enumerate(steps, 1))
+    data = {"slug": practice.slugify(title), "lang": lang, "T": {k: T[k] for k in ("bands", "meta", "pts", "reread", "redo", "saved",
+                                                                                   "up", "ratings", "sim_rate", "step_done", "empty", "copied", "nocopy", "wipe", "wipe2", "notion")},
+            "notions": [{"id": n["id"], "label": re.sub(r"[$*]", "", n["label"]), "hint": n.get("anchor_hint", ""),
+                         "sais": len(extra.get("notions", {}).get(n["id"], {}).get("sais", []))} for n in notions],
+            "items": [{"id": it["id"], "n": it["notion"]} for it in spec["items"]],
+            "sims": [{"id": s["id"], "n": where[s["id"]]} for s in sim_list]}
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    mblob = json.dumps(table, ensure_ascii=False).replace("</", "<\\/")
+    page = (SHELL.replace("__LANG__", lang).replace("__TITLE__", html.escape(title))
+            .replace("__CSS__", "\n".join(css)).replace("__NAV__", "".join(nav)).replace("__STEPS__", steps_html)
+            .replace("__NOTIONS__", "\n".join(sections)).replace("__TOTAL__", str(len(data["items"]) + len(data["sims"])))
+            .replace("__ENGINES__", "\n".join(f"<script>\n{c}</script>" for c in codes))
+            .replace("__DATAS__", "\n".join(parts)).replace("__MATHML__", mblob).replace("__DATA__", blob)
+            .replace("__SKIN__", skins.html_override(skin) or ""))
+    for key, val in T.items():
+        if isinstance(val, str):
+            page = page.replace(f"__T_{key}__", html.escape(val.replace("{t}", title), quote=False))
+    return page
+
+
+def build(practice_path, out_path, sim_path=None, training_path=None, skin=None):
+    try:
+        spec = json.loads(pathlib.Path(practice_path).read_text(encoding="utf-8"))
+        sims = json.loads(pathlib.Path(sim_path).read_text(encoding="utf-8")) if sim_path else None
+        extra = json.loads(pathlib.Path(training_path).read_text(encoding="utf-8")) if training_path else None
+    except (OSError, ValueError) as e:
+        return 2, f"cannot read the input: {e}"
+    errs = practice.validate_spec(spec)
+    if sims:
+        serrs, sims = simulation.validate_spec(sims)
+        errs += serrs
+    if errs:
+        return 1, "invalid input:\n  - " + "\n  - ".join(errs)
+    try:
+        skin = skins.resolve(skin or spec.get("skin"))
+        page = build_html(spec, sims, extra, skin)
+    except (TrainingError, skins.SkinError) as e:
+        return 1, f"invalid input: {e}"
+    guard = page_guard.problems(page)
+    if guard:
+        return 1, "page refused:\n  - " + "\n  - ".join(guard)
+    try:
+        pathlib.Path(out_path).write_text(page, encoding="utf-8")
+    except OSError as e:
+        return 2, f"cannot write {out_path}: {e}"
+    return 0, (f"wrote {out_path} ({len(spec['items'])} exercises, {len((sims or {}).get('simulations', []))} simulations, "
+               f"{len(spec['notions'])} notions)")
+
+
+SHELL = r"""<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>__TITLE__ · __T_suffix__</title>
+<style>
+__CSS__
+</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121317);--raise:light-dark(#f4f5f7,#1b1d23);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#4f5560,#aab0bb);--rule:light-dark(#d5d9e0,#33363f);--accent:light-dark(#1d5bd8,#8fb0ff);--accent-ink:light-dark(#ffffff,#0d1220);--tint:light-dark(#e9f0fe,#1a2544);--ok:light-dark(#137a49,#7fe0ad);--ok-bg:light-dark(#e6f4ec,#12301f);--err:light-dark(#b42318,#ff8f84);--err-bg:light-dark(#fdecea,#3a1512);--warn:light-dark(#8a5300,#ffc36b);--warn-bg:light-dark(#fff4e0,#352610);--r:10px;--ease:cubic-bezier(.16,1,.3,1);--nav:56px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--nav) + 64px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.shell h1,.shell h2,.shell h3{line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.shell p{margin:0;text-wrap:pretty}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--soft)}.small{font-size:.9rem}
+math{font-size:1.08em}
+.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:6px;z-index:50}
+.skip:focus{top:8px}
+.tbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--rule)}
+.tbar .in{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;min-height:var(--nav)}
+.brand{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--soft);font-variant-numeric:tabular-nums}
+.prog .pbar{width:120px;height:8px;border-radius:4px;background:var(--raise);border:1px solid var(--rule);overflow:hidden}
+.prog .pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s var(--ease)}
+.tabs{max-width:1120px;margin:0 auto;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
+.tabs ol{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.tabs li{flex:none}
+.tabs a{position:relative;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 10px;border-radius:999px;color:var(--soft);text-decoration:none;font-size:.88rem;border:1px solid transparent}
+.tabs a:hover{color:var(--ink);background:var(--raise)}
+.tabs a[aria-current=true]{color:var(--ink);background:var(--raise);border-color:var(--rule)}
+.dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--rule);flex:none}
+.dot[data-s=p1]{background:var(--err);border-color:var(--err)}.dot[data-s=p2]{background:var(--warn);border-color:var(--warn)}.dot[data-s=ok]{background:var(--ok);border-color:var(--ok)}
+@media (max-width:560px){.brand{display:none}.prog{margin-left:0}.prog .pbar{width:80px}}
+main.shell{max-width:820px;margin:0 auto;padding:0 20px 96px}
+.hero{padding:56px 0 24px}
+.hero h1{font-size:clamp(2rem,1.4rem + 3vw,3.25rem);font-weight:750}
+.hero h1 span{color:var(--accent)}
+.hero .lede{margin-top:16px;font-size:1.15rem;max-width:56ch;color:var(--soft)}
+.isteps{list-style:none;padding:0;margin:32px 0 8px;display:grid;gap:12px}
+.istep{display:flex;gap:16px;align-items:flex-start;padding:18px;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise)}
+.istep .sn{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:700}
+.istep h3{font-size:1.05rem;margin-bottom:4px}.istep p{color:var(--soft)}
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.istep{animation:rise both var(--ease);animation-timeline:view();animation-range:entry 10% cover 32%}@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}}}
+.privacy{margin-top:16px;font-size:.9rem;color:var(--soft)}
+.notion{padding-top:48px;margin-top:24px;border-top:1px solid var(--rule)}
+.nk{font-size:.9rem;font-weight:700;color:var(--accent);margin-bottom:4px}
+.nh h2{font-size:1.6rem}
+.retenir{margin-top:14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--tint)}
+.retenir summary{cursor:pointer;padding:10px 14px;font-weight:700}.retenir p{padding:0 14px 10px}
+.slot>.tp-p,.slot>.tp-s{margin-top:20px}
+.slot .tp-p>.card>.tag:first-child,.slot .tp-s>.card>.tag:first-child{display:none}
+.slot .tp-p,.slot .tp-s{color-scheme:light}
+.rate2{border:0;padding:16px 0 0;margin:12px 0 0;border-top:1px dashed var(--rule)}
+.rate2 legend{font-weight:700;padding:0;margin-bottom:8px}
+.rts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.rts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rt{position:relative;display:block;cursor:pointer}
+.rt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.rt span{display:block;height:100%;padding:10px 12px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg)}
+.rt b{display:block}.rt small{display:block;font-size:.8rem;color:var(--soft);margin-top:2px;line-height:1.3}
+.rt input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.rt-again input:checked+span{border-color:var(--err);background:var(--err-bg)}.rt-hard input:checked+span{border-color:var(--warn);background:var(--warn-bg)}
+.rt-good input:checked+span{border-color:var(--accent);background:var(--tint)}.rt-easy input:checked+span{border-color:var(--ok);background:var(--ok-bg)}
+.rt input:checked+span b::before{content:"✓ "}
+.rated{font-size:.9rem;color:var(--soft);margin-top:8px}.rated:empty{display:none}
+.ck{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:8px 0}
+.ck input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok)}
+.ck:has(input:checked) span{color:var(--soft)}
+.slot .tp-s label.stepck{display:flex;gap:10px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed #d5d9e0;color:#1a1a1a;font-size:.95rem;font-weight:400}
+.slot .tp-s label.stepck input{width:22px;height:22px;margin:0;flex:none;accent-color:#137a49}
+.slot .tp-s .rate2{color:#1a1a1a}
+.sais{margin-top:24px;padding:18px 20px;border-radius:var(--r);border:1.5px solid var(--rule);background:var(--raise)}
+.sais h3{font-size:1.05rem}.sais ul{list-style:none;padding:0;margin:8px 0 0}
+.synth{padding-top:56px;margin-top:40px;border-top:2px solid var(--ink)}
+.synth h2{font-size:1.9rem}.synth .lede{margin-top:8px;color:var(--soft);max-width:60ch}
+.empty{margin-top:20px;padding:18px;border:1.5px dashed var(--rule);border-radius:var(--r);color:var(--soft)}
+.band{margin-top:28px}.band h3{font-size:1.15rem;display:flex;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;font-size:.8rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.pill.b-p1{background:var(--err-bg);color:var(--err)}.pill.b-p2{background:var(--warn-bg);color:var(--warn)}.pill.b-ok{background:var(--ok-bg);color:var(--ok)}.pill.b-nr{background:var(--raise);color:var(--soft)}
+.rows{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.srow{padding:14px 16px;border:1px solid var(--rule);border-radius:var(--r)}
+.srow a{color:var(--ink);font-weight:700;text-underline-offset:3px}
+.srow .meta{font-size:.9rem;color:var(--soft);margin-top:4px;font-variant-numeric:tabular-nums}.srow .todo{margin-top:6px;font-size:.95rem}
+.method{margin-top:28px;font-size:.92rem;color:var(--soft)}.method summary{cursor:pointer;font-weight:600}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;font-weight:600}
+.b:hover{background:var(--raise)}.b.danger[data-armed]{background:var(--err);border-color:var(--err);color:#fff}
+footer.shell{max-width:820px;margin:0 auto;padding:24px 20px 48px;color:var(--soft);font-size:.88rem;border-top:1px solid var(--rule)}
+.totop{position:fixed;right:16px;bottom:16px;z-index:10;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1.5px solid var(--rule);color:var(--ink);text-decoration:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.35)}
+@media (forced-colors:active){.dot,.prog .pbar i{forced-color-adjust:none}.rt input:checked+span{outline:3px solid Highlight}}
+@media print{.tbar,.totop,.tools,.rate2{display:none}}
+</style>
+__SKIN__
+</head>
+<body>
+<a class="skip" href="#main">__T_skip__</a>
+<header class="tbar">
+  <div class="in"><span class="brand">__TITLE__</span>
+    <div class="prog" aria-live="polite"><span><b data-done>0</b> / __TOTAL__ __T_rated__</span><span class="pbar" aria-hidden="true"><i data-bar></i></span></div></div>
+  <nav class="tabs" aria-label="__T_notions__"><ol>__NAV__<li><a href="#synthese" data-nav="synthese">__T_synth_nav__</a></li></ol></nav>
+</header>
+<main id="main" class="shell">
+  <section class="hero" aria-labelledby="titre">
+    <h1 id="titre">__T_h1__<br><span>__T_h1b__</span></h1>
+    <p class="lede">__T_lede__</p>
+    <ol class="isteps">__STEPS__</ol>
+    <p class="privacy">__T_privacy__</p>
+  </section>
+__NOTIONS__
+  <section class="synth" id="synthese" aria-labelledby="h-synth">
+    <h2 id="h-synth">__T_synth_h__</h2>
+    <p class="lede">__T_synth_p__</p>
+    <div data-synth aria-live="polite"></div>
+    <details class="method"><summary>__T_method_s__</summary><p>__T_method__</p></details>
+    <div class="tools"><button type="button" class="b" data-copy>__T_copy__</button>
+      <button type="button" class="b danger" data-wipe><span>__T_wipe__</span></button></div>
+    <p class="muted small" data-toolmsg aria-live="polite"></p>
+  </section>
+</main>
+<footer class="shell">__T_footer__</footer>
+<a class="totop" href="#titre" aria-label="__T_top__">↑</a>
+<div class="tp-p hold" aria-hidden="true"><header class="top"><h1 id="page-title"></h1><span id="setno"></span><button type="button" id="newset"></button><button type="button" id="restart"></button><div id="progress-text"></div><div id="progressbar"><div id="progressfill"></div></div></header><p id="intro"></p><div id="items"></div><section><h2 id="gap-title"></h2><p id="gap-intro"></p><table id="gapmap"><thead><tr><th id="col-notion"></th><th id="col-worst"></th><th id="col-action"></th></tr></thead><tbody></tbody></table></section></div>
+<div class="tp-s hold" aria-hidden="true"><h1 id="s-page-title"></h1><p id="s-intro"></p><div id="s-sims"></div></div>
+<script type="application/json" id="tc-mathml">__MATHML__</script>
+<script>window.TC_MATHML = JSON.parse(document.getElementById("tc-mathml").textContent);</script>
+__DATAS__
+__ENGINES__
+<script type="application/json" id="tc-data">__DATA__</script>
+<script>
+(function () {
+"use strict";
+var D = JSON.parse(document.getElementById("tc-data").textContent), T = D.T;
+var KEY = "training-v1:" + D.slug, PKEY = "practice-v1:" + D.slug;
+var W = {again: 3, hard: 2, good: 1, easy: 0}, BY = ["", "again", "hard", "good", "easy"];
+var S = {r: {}, c: {}};
+try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); S.r = o.r || {}; S.c = o.c || {}; } } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+var notionOf = {}; D.items.forEach(function (i) { notionOf[i.id] = i.n; });
+var simNotion = {}; D.sims.forEach(function (s) { simNotion[s.id] = s.n; });
+function slot(n) { return $('[data-slot="' + n + '"]'); }
+function wrap(node, scope) { var w = document.createElement("div"); w.className = scope; w.appendChild(node); return w; }
+/* the cards the two engines draw go to their notions */
+function place() {
+  $$("#items > section.card").forEach(function (c) { var n = notionOf[c.dataset.id]; if (n && slot(n)) slot(n).appendChild(wrap(c, "tp-p")); });
+  $$("#s-sims > section.card").forEach(function (c) {
+    var id = c.getAttribute("data-sim"), n = simNotion[id]; if (!n || !slot(n)) return;
+    var w = wrap(c, "tp-s"); w.id = "sim-" + id;
+    $$(".step", c).forEach(function (st, k) {
+      var l = document.createElement("label"); l.className = "ck stepck";
+      l.innerHTML = '<input type="checkbox" data-check="' + esc(id) + "-e" + (k + 1) + '"><span>' + esc(T.step_done) + "</span>";
+      st.appendChild(l); bind($("input", l));
+    });
+    c.appendChild(rateBox(id)); slot(n).appendChild(w);
+  });
+}
+function bind(c) { var k = c.dataset.check; c.checked = !!S.c[k]; c.addEventListener("change", function () { S.c[k] = c.checked; save(); refresh(); }); }
+function rateBox(id) {
+  var fs = document.createElement("fieldset"); fs.className = "rate2";
+  var html = "<legend>" + esc(T.sim_rate) + '</legend><div class="rts">';
+  T.ratings.forEach(function (r) { html += '<label class="rt rt-' + r[0] + '"><input type="radio" name="r-' + esc(id) + '" value="' + r[0] + '"' + (S.r[id] === r[0] ? " checked" : "") + "><span><b>" + esc(r[1]) + "</b><small>" + esc(r[2]) + "</small></span></label>"; });
+  fs.innerHTML = html + '</div><p class="rated" aria-live="polite"></p>';
+  $$("input", fs).forEach(function (i) { i.addEventListener("change", function () { S.r[id] = i.value; save(); say(fs, i.value); refresh(); }); });
+  if (S.r[id]) say(fs, S.r[id]);
+  return fs;
+}
+function say(fs, v) { var r = T.ratings.filter(function (x) { return x[0] === v; })[0]; $(".rated", fs).textContent = T.saved.replace("{n}", r[1]) + (v === "again" || v === "hard" ? T.up : ""); }
+place();
+new MutationObserver(place).observe($("#items"), {childList: true});
+if ($("#s-sims")) new MutationObserver(place).observe($("#s-sims"), {childList: true});
+$$(".sais input[data-check]").forEach(bind);
+/* summary */
+function pstate() { try { return (JSON.parse(localStorage.getItem(PKEY)) || {}).items || {}; } catch (e) { return {}; } }
+function weight(id, ps) {
+  if (S.r[id]) return W[S.r[id]];
+  var st = ps[id]; if (!st) return null;
+  if (st.rating) return W[BY[st.rating]];
+  if (st.status === "wrong" || st.status === "partial") return 3;
+  return null;
+}
+function score(n, k, ps) {
+  var ids = D.items.filter(function (i) { return i.n === n.id; }).map(function (i) { return i.id; })
+    .concat(D.sims.filter(function (s) { return s.n === n.id; }).map(function (s) { return s.id; }));
+  var vals = [], todo = [];
+  ids.forEach(function (id) { var w = weight(id, ps); if (w !== null) { vals.push(w); if (w >= 2) todo.push(id); } });
+  var ticked = 0; for (var i = 1; i <= n.sais; i++) if (S.c[n.id + "-s" + i]) ticked++;
+  var out = {n: n, k: k, rated: vals.length, total: ids.length, ticked: ticked, todo: todo, band: "nr", pts: -1};
+  if (!vals.length) return out;
+  out.pts = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length + (n.sais && ticked < n.sais / 2 ? 1 : 0);
+  out.band = out.pts >= 2 ? "p1" : out.pts >= 1 ? "p2" : "ok";
+  return out;
+}
+function num(x) { return D.lang === "fr" ? x.toFixed(1).replace(".", ",") : x.toFixed(1); }
+function name(id) { var c = $('[data-id="' + id + '"] h3') || $("#sim-" + id + " h2"); return c ? c.textContent : id; }
+function anchor(id) { var c = $('[data-id="' + id + '"]'); if (c && !c.id) c.id = "x-" + id; return c ? c.id : "sim-" + id; }
+function ranked() { var ps = pstate(); return D.notions.map(function (n, k) { return score(n, k, ps); }); }
+function refresh() {
+  var sc = ranked(), ps = pstate(), done = 0;
+  D.items.forEach(function (i) { if (weight(i.id, ps) !== null) done++; }); D.sims.forEach(function (s) { if (S.r[s.id]) done++; });
+  $("[data-done]").textContent = done; $("[data-bar]").style.width = (100 * done / Math.max(1, D.items.length + D.sims.length)) + "%";
+  sc.forEach(function (s) { var a = $('[data-nav="' + s.n.id + '"] .dot'); if (a) a.dataset.s = s.band; var t = $('[data-navstate="' + s.n.id + '"]'); if (t) t.textContent = " : " + T.bands[s.band][0]; });
+  var box = $("[data-synth]");
+  if (!sc.some(function (s) { return s.rated; })) { box.innerHTML = '<p class="empty">' + esc(T.empty) + "</p>"; return; }
+  box.innerHTML = "";
+  ["p1", "p2", "ok", "nr"].forEach(function (b) {
+    var rows = sc.filter(function (s) { return s.band === b; }).sort(function (x, y) { return y.pts - x.pts || x.k - y.k; });
+    if (!rows.length) return;
+    var sec = document.createElement("div"); sec.className = "band";
+    var h = '<h3><span class="pill b-' + b + '">' + esc(T.bands[b][0]) + "</span>" + esc(T.bands[b][1]) + '</h3><ol class="rows">';
+    rows.forEach(function (s) {
+      h += '<li class="srow"><a href="#n-' + esc(s.n.id) + '">' + esc(T.notion) + " " + (s.k + 1) + ". " + esc(s.n.label) + "</a>" +
+        '<p class="meta">' + esc(T.meta.replace("{r}", s.rated).replace("{t}", s.total).replace("{k}", s.ticked).replace("{s}", s.n.sais)) +
+        (s.pts >= 0 ? " · " + num(s.pts) + " " + esc(T.pts) : "") + "</p>";
+      if (b === "p1" || b === "p2") h += '<p class="todo">' + esc(T.reread.replace("{h}", s.n.hint)) + (s.todo.length ? " " + esc(T.redo) +
+        s.todo.map(function (id) { return '<a href="#' + esc(anchor(id)) + '">' + esc(name(id)) + "</a>"; }).join(", ") + "." : "") + "</p>";
+      h += "</li>";
+    });
+    sec.innerHTML = h + "</ol>"; box.appendChild(sec);
+  });
+}
+function text() {
+  var lines = [document.title, ""], sc = ranked();
+  ["p1", "p2", "ok", "nr"].forEach(function (b) {
+    var rows = sc.filter(function (s) { return s.band === b; }).sort(function (x, y) { return y.pts - x.pts || x.k - y.k; });
+    if (!rows.length) return; lines.push(T.bands[b][0] + " : " + T.bands[b][1]);
+    rows.forEach(function (s) { lines.push("- " + T.notion + " " + (s.k + 1) + ". " + s.n.label + " (" + T.meta.replace("{r}", s.rated).replace("{t}", s.total).replace("{k}", s.ticked).replace("{s}", s.n.sais) + ")"); });
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+$("[data-copy]").addEventListener("click", function () {
+  var msg = $("[data-toolmsg]"), t = text();
+  function fallback() { var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); msg.textContent = T.copied; } catch (e) { msg.textContent = T.nocopy; } a.remove(); }
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { msg.textContent = T.copied; }, fallback); else fallback();
+});
+var wipe = $("[data-wipe]"), armT;
+wipe.addEventListener("click", function () {
+  if (!wipe.dataset.armed) { wipe.dataset.armed = "1"; wipe.firstChild.textContent = T.wipe2; armT = setTimeout(function () { delete wipe.dataset.armed; wipe.firstChild.textContent = T.wipe; }, 4000); return; }
+  clearTimeout(armT); try { localStorage.removeItem(KEY); localStorage.removeItem(PKEY); } catch (e) {} location.reload();
+});
+document.addEventListener("click", function () { setTimeout(refresh, 0); });
+document.addEventListener("change", function () { setTimeout(refresh, 0); });
+if ("IntersectionObserver" in window) {
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; $$(".tabs a").forEach(function (a) { a.removeAttribute("aria-current"); });
+    var id = e.target.id === "synthese" ? "synthese" : e.target.dataset.nid, a = $('[data-nav="' + id + '"]'); if (a) a.setAttribute("aria-current", "true"); }); }, {rootMargin: "-40% 0px -55% 0px"});
+  $$(".notion, .synth").forEach(function (s) { io.observe(s); });
+}
+refresh();
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def autotest():
+    import tempfile
+    bad = []
+    ex = HERE.parent / "examples" / "fractions-fr" / "Components"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "t.html"
+        code, msg = build(ex / "practice.json", out, ex / "simulation.json", ex / "training.json")
+        if code:
+            return print(f"AUTOTEST FAILED:\n  {msg}") or 1
+        page = out.read_text(encoding="utf-8")
+        again = pathlib.Path(tmp) / "t2.html"
+        build(ex / "practice.json", again, ex / "simulation.json", ex / "training.json")
+        if again.read_bytes() != out.read_bytes():
+            bad.append("two builds differ")
+        if re.search(r"<(?:script|link)\b[^>]*(?:src|href)=\"https?:", page):
+            bad.append("the page loads something from the network")
+        if "<math" not in page:
+            bad.append("no MathML in the page")
+        guard = page_guard.problems(page_guard.strip_pinned(page) if hasattr(page_guard, "strip_pinned") else page)
+        if guard:
+            bad.append(f"page guard: {guard}")
+        if page.count('class="notion"') != len(json.loads((ex / "practice.json").read_text(encoding="utf-8"))["notions"]):
+            bad.append("not one section per notion")
+        if "<script\n" in page:
+            bad.append("a script tag was broken")
+        if not bad:
+            bad += browser_check(out)
+    if bad:
+        print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
+        return 1
+    print("autotest: ok (one page, cards in their notions, ratings, summary, MathML, no network, same bytes twice)")
+    return 0
+
+
+def browser_check(path):
+    """In Chromium (skipped without Playwright): every card in a notion, a rating moves a notion to priority 1."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return []
+    bad = []
+    import os
+    with sync_playwright() as p:
+        b = None
+        for opts in ({"channel": "chrome"}, {}, {"executable_path": os.environ.get("TC_CHROMIUM", "/opt/pw-browsers/chromium")}):
+            try:
+                b = p.chromium.launch(**opts)
+                break
+            except Exception:
+                continue
+        if b is None:
+            print("no browser could be launched: browser checks skipped")
+            return []
+        pg = b.new_page()
+        errs, net = [], []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("request", lambda r: net.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
+        pg.goto(path.as_uri())
+        pg.wait_for_timeout(300)
+        left = pg.evaluate("document.querySelectorAll('#items > *, #s-sims > *').length")
+        placed = pg.evaluate("document.querySelectorAll('.slot .card').length")
+        if left or not placed:
+            bad.append(f"{left} cards not placed, {placed} placed")
+        pg.locator(".slot .rt-again").first.click()
+        pg.wait_for_timeout(100)
+        if not pg.locator(".band .pill.b-p1").count():
+            bad.append("an Again rating of a simulation did not put a notion in priority 1")
+        first = pg.evaluate("document.querySelector('.slot .tp-p .card').dataset.id")
+        pg.evaluate("(a) => localStorage.setItem(a[0], JSON.stringify({items: {[a[1]]: {status: 'wrong'}}}))",
+                    ["practice-v1:" + pg.evaluate("JSON.parse(document.getElementById('tc-data').textContent).slug"), first])
+        pg.reload()
+        pg.wait_for_timeout(300)
+        if pg.locator(".band .pill.b-p1").count() < 1 or pg.evaluate("document.querySelector('[data-done]').textContent") != "2":
+            bad.append("an exercise checked wrong and not rated is not counted as Again")
+        pg.set_viewport_size({"width": 320, "height": 800})
+        if pg.evaluate("document.documentElement.scrollWidth") > 330:
+            bad.append("horizontal scrolling at 320 px")
+        if errs or net:
+            bad.append(f"errors {errs[:3]}, network {net[:3]}")
+        b.close()
+    return bad
+
+
+def main(argv):
+    if argv[:1] == ["--autotest"]:
+        return autotest()
+    args, opts = [], {}
+    it = iter(argv)
+    for a in it:
+        if a in ("--sim", "--training", "--skin"):
+            opts[a[2:]] = next(it, None)
+        else:
+            args.append(a)
+    if len(args) != 2:
+        print(__doc__)
+        return 2
+    code, msg = build(args[0], args[1], opts.get("sim"), opts.get("training"), opts.get("skin"))
+    print(msg)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
