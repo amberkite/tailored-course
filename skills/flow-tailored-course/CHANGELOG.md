@@ -8,6 +8,9 @@ before the course is written, the agent's progress step by step, and the downloa
   the recommended one marked, then "adjust a setting" (`scripts/styles.py`, labels in
   `templates/<lang>.json`, key `styles`). The recommendation is still `layout.py --recommend`
   (`eco` when nothing points elsewhere, shown as "Custom, after Classic").
+- **Every internal link works both ways** (`scripts/autolinks.py`, `references/course-structure.md` §8):
+  a target that a place links to, without linking back, gets one line `↩ Linked from:` (`↩ Vient de :`)
+  with a link to each such place. On a 74-page real course: 190 links without return before, 0 after.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
   ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
 - Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes

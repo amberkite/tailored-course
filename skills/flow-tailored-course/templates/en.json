@@ -25,6 +25,7 @@
   "autolinks": {
    "to_answer": "→ answer",
    "to_statement": "← statement",
+   "came_from": "Linked from:",
    "items": {
     "exercise": {
      "words": [

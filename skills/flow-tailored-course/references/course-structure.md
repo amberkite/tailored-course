@@ -208,6 +208,11 @@ says `autolinks: no`, and then the PDF is what it was without them):
   (`#its-slug`). Never inside the target's own block. A marker inside code is plain text and is
   ignored. A pair without `=` or an unknown target stops the renderer (exit 1) with the pair in the
   message.
+- **Links back.** Every internal link has its way back, hand links included. When A links to B and
+  B's block holds no link to A, B gets one line `↩ Linked from: [A](#a) · ...` (French `↩ Vient de :`,
+  key `came_from`): under B's heading (after its own answer link), after the first paragraph of B's
+  bold label, or at the top of B's section for `#s<n>`. A is the anchored item the link sits in, else
+  its heading, else its section; one link back per source. Never write these lines by hand.
 
 Still by hand: links to a section (`[section 6](#s6)`), to a notion from the gap map, the thesaurus
 or a cheat-sheet hint, to a catch-up page of Annex A, and any link whose target is not an item.

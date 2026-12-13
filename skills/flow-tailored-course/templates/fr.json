@@ -25,6 +25,7 @@
   "autolinks": {
    "to_answer": "→ correctif",
    "to_statement": "← énoncé",
+   "came_from": "Vient de :",
    "items": {
     "exercise": {
      "words": [

@@ -38,6 +38,11 @@ then reach the engines untouched):
                  an item name, or an anchor written `#slug` or `#s<n>`; never inside the target's own
                  block. A pair splits at its first ` = `. A malformed pair or an unknown target is an
                  error that names the pair.
+    Links back   every other internal link gets its way back: the target (a heading, a bold-label
+                 item, a section) gets `[← source](#...)` for each place that links to it and that it
+                 does not link to already, in one line `↩ Linked from: [A](#a) · [B](#b)` (label
+                 `came_from`); the source is the item, else the heading, else the section the link
+                 sits in, one link back per source.
     Anchors      a bold-label item that a link points to gets `<!-- anchor: name -->` in front of
                  its label; render_pdf.py turns the marker into an `id`, render_typst.py into a
                  Typst label (never inside code; the first of a name wins, a `note:` names the
@@ -175,6 +180,7 @@ class Vocab:
 
     def __init__(self, cfg):
         self.to_answer, self.to_statement = cfg["to_answer"], cfg["to_statement"]
+        self.came_from = cfg.get("came_from", "Linked from:")
         self.kind, self.answered = {}, set()
         for kind, spec in cfg["items"].items():
             for w in spec["words"]:
@@ -592,7 +598,99 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
                 new += [after[(s, i)], ""]
         text = sub_outside_code(LINKS_MARKER, lambda m: "", "\n".join(new))
         out.append((title, function, text))
-    return out
+    return back_links(out, vocab, course.answer)
+
+
+LINK = re.compile(r"(?<!!)\[([^\]\n]*)\]\(#([^)\s]*)\)")
+
+
+def back_links(sections, vocab, answer):
+    """5. Every internal link gets its way back. A link from A to B, where B's block holds no link to A,
+    adds `↩ Linked from: [A](#a) · ...` (label `came_from`) at B: on the line after B's heading (after
+    its own statement/answer link), after the first paragraph of B's bold label, or at the top of B's section for a `#s<n>`
+    target. A is the item the link sits in (when it has an anchor), else its heading, else its
+    section; one link back per source, never grouped. The links of a `↩` line are never sources."""
+    word = re.sub(r"^\W+", "", vocab.to_answer)
+    lines = [c.split("\n") for _, _, c in sections]
+    where, ctx_of = {}, []  # anchor -> (sec, line, kind, name); per link (target, item, head)
+    for s, (title, _, _) in enumerate(sections):
+        where.setdefault(f"s{s}", (s, -1, "section", title))
+        code, pending, item, head = line_states(lines[s]), None, None, (f"s{s}", title)
+        for i, line in enumerate(lines[s]):
+            if code[i]:
+                continue
+            h = HEADING.match(line)
+            alone = ANCHOR.fullmatch(line.strip())
+            if alone:
+                pending = alone.group(1)
+                continue
+            if h:
+                name = plain(h.group(2)).strip()
+                a = pending or slug(name)
+                where.setdefault(a, (s, i, "heading", name))
+                if pending:
+                    where.setdefault(slug(name), (s, i, "heading", name))
+                head, item, pending = (a, name), None, None
+                continue
+            m = LABEL.match(line)
+            if m and line.strip():
+                a = m.group("name")
+                if a:
+                    name = plain(m.group("inner")).strip().rstrip(".:")
+                    if answer[s]:
+                        name = f"{name} ({word})"
+                    where.setdefault(a, (s, i, "label", name))
+                    item = (a, name)
+                elif vocab.head(m.group("inner")):
+                    item = None
+            if line.strip():
+                pending = None
+            if h is None and not line.lstrip().startswith("#"):
+                for lk in LINK.finditer(line.split("↩")[0]):
+                    ctx_of.append((lk.group(2), item, head, (f"s{s}", title), s, i))
+
+    def block(a):
+        """(sec, first line, end line) of the block an anchor opens."""
+        s, i, kind, _ = where[a]
+        j = i + 1
+        while j < len(lines[s]):
+            ln = lines[s][j]
+            if HEADING.match(ln) or ANCHOR.fullmatch(ln.strip()) or (kind == "label" and LABEL.match(ln) and LABEL.match(ln).group("name")):
+                break
+            j += 1
+        return s, max(i, 0), j
+
+    sources = {}
+    for target, item, head, sec, s, i in ctx_of:
+        if target not in where:
+            continue
+        src = item or head
+        ts, t0, t1 = block(target)
+        if src[0] == target or (s == ts and t0 <= i < t1):
+            continue
+        sources.setdefault(target, []).append((src, head, sec))
+    adds = {}
+    for target, pairs in sources.items():
+        chosen = list(dict.fromkeys(p[0] for p in pairs))
+        ts, t0, t1 = block(target)
+        text = "\n".join(lines[ts][t0:t1])
+        chosen = [c for c in chosen if f"](#{c[0]})" not in text and c[0] != target]
+        if chosen:
+            adds[target] = f"↩ {vocab.came_from} " + " · ".join(f"[{name}](#{a})" for a, name in chosen)
+    for target, text in sorted(adds.items(), key=lambda kv: where[kv[0]][:2], reverse=True):
+        s, i, kind, _ = where[target]
+        if kind == "label":  # its own paragraph, after the item's first paragraph
+            j = i + 1
+            while j < len(lines[s]) and lines[s][j].strip() and not HEADING.match(lines[s][j]):
+                j += 1
+            lines[s][j:j] = ["", text]
+            continue
+        j = i + 1
+        while j < len(lines[s]) and re.match(r"\[[→←][^\]]*\]\(#", lines[s][j].strip()):
+            j += 1  # after the heading's own link to its answer or statement
+        tail = [] if j < len(lines[s]) and not lines[s][j].strip() else [""]
+        lines[s][j:j] = (["", text] + tail) if i >= 0 else [text] + tail
+    return [(t, f, "\n".join(lines[s])) for s, (t, f, _) in enumerate(sections)]
 
 
 def nav(course, o, anchor, label, after, label_nav):
@@ -794,7 +892,7 @@ def edge_checks(en):
             ("back from the second answer key", "**Exercise 2.** [← statement](#exercise-2-two)"),
             ("a target holding ' = '", "a [ratio](#ratio-a-b), the [idea](#notion-2-the-idea)."),
             ("a #slug and a #s<n> target", "The [idea](#notion-2-the-idea). The [whole](#s1)."),
-            ("a notion is not answered", "## Notion 2 - The idea\nText.")):
+            ("a notion is not answered", "## Notion 2 - The idea\n\n↩ Linked from: [Ratio a = b](#ratio-a-b) · [Answer key](#s1) · [Exercise 2 (answer)](#tc-answer-exercise-2)\n\nText.")):
         if text not in body:
             bad.append(f"edge: {what}: '{text}' not found")
     if "**[Notion 2](#notion-2-the-idea), faded.** Not" not in body or "[[" in body or "](#" in body.split("[ref]: ")[1].split("\n")[0]:
@@ -842,6 +940,10 @@ def autotest():
     body = "\n".join(c for _, _, c in out)
     want = [
         ("statement -> answer (label)", "<!-- anchor: tc-question-1 -->**Q1.** [→ answer](#tc-answer-question-1) What"),
+        ("back to the sources (label)", "<!-- zone: 2 -->\n\n↩ Linked from: [Q3](#tc-question-3) · [Answer key](#s3)\n\n<!-- anchor: tc-question-2"),
+        ("back to the sources (heading)", "## Notion 1 - The slope\n\n↩ Linked from: [Answer key](#s3) · [Q1 (answer)](#tc-answer-question-1)\n\nThe slope"),
+        ("back to the sources (section)", "↩ Linked from: [Notion 1 - The slope](#notion-1-the-slope)\n\n## The quiz"),
+        ("back after the heading's own link", "### Exercise 1 (guided) - The walker\n[→ answer](#tc-answer-exercise-1)\n\n↩ Linked from: [Answer key](#s3)\n\nStatement"),
         ("answer -> statement (label)", "<!-- anchor: tc-answer-question-1 -->**Q1.** [← statement](#tc-question-1) Rise"),
         ("statement -> answer (heading)", "### Exercise 1 (guided) - The walker\n[→ answer](#tc-answer-exercise-1)\n"),
         ("answer -> heading statement", "**Exercise 1.** [← statement](#exercise-1-guided-the-walker)"),
@@ -876,8 +978,8 @@ def autotest():
     if dead_links(out):
         bad.append(f"en: links without target: {dead_links(out)}")
     added = len(links_of(out)) - len(links_of(secs))
-    if added != 21:  # 7 short links (both ways, the quiz), 9 mentions, 5 key terms
-        bad.append(f"en: {added} internal links added, want 21")
+    if added != 28:  # 7 short links (both ways, the quiz), 9 mentions, 5 key terms, 7 links back
+        bad.append(f"en: {added} internal links added, want 28")
     if apply(meta, out, en) != out:
         bad.append("en: not idempotent (a second run changed the sections)")
     if apply(dict(meta, autolinks="no"), secs, en) is not secs:
