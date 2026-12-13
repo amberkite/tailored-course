@@ -46,6 +46,8 @@ compatibility table as a fact.
   `AGENTS.md` block, skip and force, in a temporary `HOME`; exit 0 under `sh` and `dash` on macOS.
 - Tried in a live session of OpenCode on 2026-12-12 (release zip v0.2.0, reported by the maintainer):
   the skill loaded and produced a course; the intake skipped the style and layout questions and spoke English to a French speaker
-  (fixed in flow-tailored-course 0.7.1).
+  (fixed in flow-tailored-course 0.7.1). A later try in OpenCode still skipped the style question; since
+  flow-tailored-course 0.10.0 the questions F4 and F5 stand word for word in SKILL.md step 0 and the
+  renderers refuse a course whose header names neither `skin:` nor `profile:` (exit 2).
 - Not tried in a live session of Codex, Gemini CLI, Cursor, Copilot, Claude.ai or the
   Claude API: only the files and paths were checked. Reports are welcome.

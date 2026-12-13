@@ -39,6 +39,11 @@ python3 -c "import zipfile,pathlib,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfil
 Add `--offline-assets <folder>` to the render, practice, simulation and video commands to embed local copies of
 KaTeX and marked instead of loading them from the CDN (see `scripts/cdn_assets.py`).
 
-A rebuild gives the same text, the same pages and the same figures. The PDFs carry no creation date and a neutral
+The PDFs shipped here were rendered with version 0.9.0, at the `clean` skin's own 12 pt. Since 0.10.0 the default
+layout is the profile `eco` (10.5 pt, full width): the same commands give a shorter course (22 pages instead of 28 with
+Typst, measured on 2026-12-13; `references/print.md` §0). For a pupil who struggles with reading,
+write `profile: struggling-child` or `pupil` in the header instead.
+
+With the same version, a rebuild gives the same text, the same pages and the same figures. The PDFs carry no creation date and a neutral
 producer name, and the `.apkg` and zip members carry a fixed date, so only the note timestamps inside the Anki database
 differ from one build to the next (Anki needs them to update notes on re-import).

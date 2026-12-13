@@ -40,7 +40,12 @@ python3 -c "import zipfile,pathlib,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfil
 Ajouter `--offline-assets <dossier>` aux commandes de rendu, d'entraînement, de simulation et de vidéo pour intégrer des
 copies locales de KaTeX et de marked au lieu de les charger depuis le CDN (voir `scripts/cdn_assets.py`).
 
-Une reconstruction donne le même texte, les mêmes pages et les mêmes figures. Les PDF ne portent ni date de création ni
+Les PDF livrés ici ont été rendus par la version 0.9.0, aux 12 pt propres à l'habillage `clean`. Depuis 0.10.0 la mise
+en page par défaut est le profil `eco` (10,5 pt, pleine largeur) : les mêmes commandes donnent un cours plus court
+(22 pages au lieu de 28 avec Typst, mesuré le 2026-12-13 ; `references/print.md` §0). Pour un élève en difficulté de
+lecture, écrire plutôt `profile: struggling-child` ou `pupil` dans l'en-tête.
+
+À version égale, une reconstruction donne le même texte, les mêmes pages et les mêmes figures. Les PDF ne portent ni date de création ni
 nom de producteur particulier, et les membres du `.apkg` et du zip portent une date fixe : seuls les horodatages des
 notes dans la base Anki changent d'une construction à l'autre (Anki en a besoin pour mettre à jour les notes à la
 réimportation).

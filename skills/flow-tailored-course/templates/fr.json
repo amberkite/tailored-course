@@ -81,10 +81,11 @@
  },
  "layout": {
   "title": "Mise en page",
-  "question": "Quelle mise en page pour le cours ? Je propose un profil, que vous pouvez ajuster réglage par réglage.",
+  "question": "Quelle mise en page pour le cours ? Je propose un profil, eco sauf si l'apprenant a besoin de plus de place pour lire, que vous pouvez ajuster réglage par réglage.",
   "recommend": "Recommandé pour cet apprenant : {profile}",
-  "goldilocks": "Ni trop, ni trop peu : quatre réglages, chacun à trois crans au plus. Plus grand n'est pas plus lisible au-delà d'un seuil, et chaque cran ajoute des pages.",
+  "goldilocks": "Ni trop, ni trop peu : quatre réglages, quelques crans chacun, et un profil par défaut, eco. Plus grand n'est pas plus lisible au-delà d'un seuil, et chaque cran ajoute des pages.",
   "profiles": {
+   "eco": "Eco (par défaut) : basic, A4, 10,5 pt, pleine largeur, petites marges, compacte",
    "struggling-child": "Enfant en difficulté : lisible, 14 pt, aéré, grandes zones d'écriture",
    "pupil": "Élève : basic, 13 pt, standard",
    "adult-paper": "Adulte, papier : encre (noir et blanc), 12 pt, compact",
@@ -103,6 +104,8 @@
     "tablet": "Tablette"
    },
    "size": {
+    "10": "10 pt",
+    "10.5": "10,5 pt",
     "12": "12 pt",
     "13": "13 pt",
     "14": "14 pt"
@@ -125,7 +128,9 @@
     "tablet": "Page écran 4:3 de 180 x 240 mm, marges minces, liens et sommaire inchangés."
    },
    "size": {
-    "12": "Le minimum pour le texte courant.",
+    "10": "Économie de papier, le plus petit : pleine largeur, petites marges ; tableaux et légendes gardent leur taille.",
+    "10.5": "Économie de papier (eco) : pleine largeur entre des marges de 14 mm, la taille du premier prototype.",
+    "12": "Le minimum là où les règles de lisibilité s'imposent ; la colonne garde 45 à 70 caractères par ligne.",
     "13": "Un cran de confort pour un jeune lecteur.",
     "14": "Le maximum utile : au-delà, on ajoute des pages sans lire mieux."
    },
@@ -148,7 +153,9 @@
    "skin_encre": "encre : aucune information portée par la seule couleur, pour une impression laser noir et blanc.",
    "support_paper": "Papier : le cours se lit et s'annote imprimé.",
    "support_tablet": "Tablette : une page à la taille de l'écran évite de zoomer ; choix de conception du skill, sans étude citée.",
-   "size_12": "12 pt : le minimum pour le texte courant ; au-delà du seuil critique, agrandir n'accélère plus la lecture (Legge et Bigelow 2011, references/print.md §3).",
+   "size_10": "10 pt : le moins de pages, pour un adulte à l'aise ; pleine largeur, et jamais pour un enfant, un lecteur en difficulté, dyslexique ou malvoyant (references/print.md §0 et §3).",
+   "size_10.5": "10,5 pt : eco, le défaut depuis 0.10.0 : pleine largeur et petites marges, comme imprimait le premier prototype, pour épargner le papier ; pour un lecteur à l'aise, jamais là où les règles de lisibilité s'imposent (references/print.md §0 et §3).",
+   "size_12": "12 pt : le minimum là où les règles de lisibilité s'imposent ; au-delà du seuil critique, agrandir n'accélère plus la lecture (Legge et Bigelow 2011, references/print.md §3).",
    "size_13": "13 pt : un cran de confort pour un jeune lecteur, dans la fourchette 12-14 pt du guide BDA (references/print.md §3).",
    "size_14": "14 pt : pour un lecteur en difficulté, dyslexique ou malvoyant ; pas plus, car plus grand n'aide plus (Legge et Bigelow 2011 ; BDA ; references/print.md §3).",
    "density_airy": "Aérée : interligne 1,5, celui que le guide BDA demande pour les lecteurs dyslexiques (references/print.md §4).",
@@ -166,10 +173,11 @@
    "skin": "Habillage",
    "advice": "Conseil :",
    "pages": "{n} pages",
-   "delta": "{k} par rapport au standard",
-   "same": "autant que le standard",
-   "standard": "standard",
-   "standard_is": "Standard : {skin}, A4, 12 pt, standard, zones normales ({n} pages).",
+   "delta": "{k} par rapport à eco",
+   "same": "autant qu'eco",
+   "standard": "eco",
+   "standard_is": "Par défaut (eco) : {skin}, A4, 10,5 pt, pleine largeur, compacte, zones normales ({n} pages).",
+   "standard_is_own": "Par défaut : {skin}, A4, sa taille et son interligne propres, zones normales ({n} pages).",
    "recommended": "recommandé",
    "computing": "Mise en pages...",
    "computed": "Mis en pages en {s} s.",

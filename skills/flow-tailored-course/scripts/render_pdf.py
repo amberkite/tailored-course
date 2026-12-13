@@ -8,9 +8,16 @@ It imports nothing from any other skill or project.
 
 Usage:
     python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
-        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact|dense]
+        [--support paper|tablet] [--size 10|10.5|12|13|14] [--density airy|standard|compact|dense]
         [--writing small|normal|large] [--offline-assets <folder>] [--engine chromium|typst]
+        [--defaults]
     python3 render_pdf.py --autotest
+
+The style and the layout are the user's choice (intake F4 and F5): a source whose header has neither
+`skin:` nor `profile:`, rendered without --skin or --profile, is refused (exit 2, in both engines)
+with the message "ask the user the style (intake F4) and the layout (F5), then write `skin:` and
+`profile:` in the header". --defaults renders it anyway with the defaults (the profile eco, skin
+basic) and says so on the output.
 
 --engine picks the layout engine: typst (default since 0.7.0; render_typst.py, Typst through the
 `typst` Python package, no browser, a PDF/UA-1 file) or chromium (the fallback: this script,
@@ -22,11 +29,13 @@ two engines skin by skin. `--autotest` without `--engine` tests this script (Chr
 ../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
 skin is a usage error (exit 2) that lists the available skins.
 
---profile and the four settings set the layout (see layout.py): struggling-child, pupil,
+--profile and the four settings set the layout (see layout.py): eco (the default since 0.10.0:
+basic, A4, 10.5 pt, full width between margins of 14 mm, compact), struggling-child, pupil,
 adult-paper, adult-tablet, quick-review set everything, skin included. Priority, axis by axis:
-option > header key > profile > default; an axis nothing sets keeps the skin's own value, so a
-course without any layout key renders as before. An invalid value is a usage error (exit 2) that
-lists the admitted values.
+option > header key > profile > default; a course that names no profile gets eco, except with the
+`lisible` skin, where an axis nothing sets keeps the skin's own value. A size under 12 pt with the
+`lisible` skin or the struggling-child profile is refused (exit 2). An invalid value is a usage
+error (exit 2) that lists the admitted values.
 
 --offline-assets <folder> (or the environment variable FLOW_TAILORED_COURSE_ASSETS) loads local
 copies of KaTeX and marked instead of the CDN; see cdn_assets.py for the folder and its checks.
@@ -124,6 +133,45 @@ def read_course(md_path):
             function, content = m.group(1), content[m.end():]
         sections.append((title.strip(), function, content))
     return meta, sections
+
+
+CHOICE_MISSING = ("error: {name} names no style and no layout: its header has neither `skin:` nor `profile:`, "
+                  "and no --skin or --profile was given: ask the user the style (intake F4) and the layout (F5), "
+                  "then write `skin:` and `profile:` in the header (references/intake.md, step 0 of SKILL.md). "
+                  "To render with the defaults anyway (profile eco, skin basic), add --defaults.")
+
+
+def pop_defaults_arg(argv):
+    """Remove `--defaults`; return (given, rest)."""
+    return "--defaults" in argv, [a for a in argv if a != "--defaults"]
+
+
+def choice_guard(src, skin, options, defaults):
+    """The style and the layout are the user's choice (intake F4, F5). Returns None when the render may
+    go on, else 2 with the message printed: neither `skin:` nor `profile:` in the header of `src`, no
+    --skin and no --profile. With --defaults the render goes on and one `defaults:` line on stdout names
+    what was used. Both engines call it from their command line (render() itself never refuses: the
+    autotests and the layout explorer call it directly)."""
+    if skin or (options or {}).get("profile"):
+        return None
+    try:
+        meta, _ = read_course(src)
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None  # the render reports an unreadable source
+    if meta.get("skin", "").strip() or meta.get("profile", "").strip():
+        return None
+    if not defaults:
+        print(CHOICE_MISSING.format(name=pathlib.Path(src).name))
+        return 2
+    try:
+        lay = layout.resolve(meta, options, quiet=True)
+        used = f"profile {lay['profile'] or 'none'}, skin {lay['skin']}, " + ", ".join(
+            f"{a} {lay['settings'][a]}" for a in layout.AXES)
+    except (layout.LayoutError, skins.SkinError):
+        used = "the defaults"
+    print(f"defaults: {pathlib.Path(src).name} names no skin and no profile; rendered with {used} (--defaults). "
+          "Next time ask the user the style (intake F4) and the layout (F5), then write `skin:` and `profile:` in the header.")
+    return None
 
 
 def link_course(meta, sections):
@@ -625,6 +673,120 @@ def line_measure(pdf_path):
     return sum(full) / len(full) if full else 0.0
 
 
+def body_size(pdf_path):
+    """The point size of the running text: the size of most characters of the PDF."""
+    import collections
+    import fitz
+    sizes = collections.Counter()
+    with fitz.open(pdf_path) as doc:
+        for page in doc:
+            for block in page.get_text("dict")["blocks"]:
+                for line in block.get("lines", []):
+                    for span in line["spans"]:
+                        sizes[round(span["size"], 1)] += len(span["text"])
+    return sizes.most_common(1)[0][0] if sizes else 0.0
+
+
+def widest_line(pdf_path, size):
+    """(width in mm, characters) of the widest line of text set at `size` pt (within 0.3 pt)."""
+    import fitz
+    best = (0.0, 0)
+    with fitz.open(pdf_path) as doc:
+        for page in doc:
+            for block in page.get_text("dict")["blocks"]:
+                for line in block.get("lines", []):
+                    spans = line["spans"]
+                    if spans and all(abs(sp["size"] - size) <= 0.3 for sp in spans if sp["text"].strip()):
+                        w = (line["bbox"][2] - line["bbox"][0]) / 72 * 25.4
+                        best = max(best, (round(w, 1), len("".join(sp["text"] for sp in spans))))
+    return best
+
+
+def measure_problem(pdf_path, lay, tag):
+    """The line length a layout promises: 45 to 70 characters per line where the measure applies
+    (12 to 14 pt, references/print.md §4); at full width (10 and 10.5 pt, eco) the running text
+    reaches across the page body: its widest line spans 90 % of the column at least and holds more
+    than 70 characters. None when it holds, else the problem."""
+    if layout.full_width(lay):
+        col = layout.column_mm(lay)[0]
+        width, chars = widest_line(pdf_path, layout.text_size(lay))
+        if width >= 0.9 * col and chars > 70:
+            return None
+        return f"{tag}: widest line {width} mm, {chars} characters at full width (column {col} mm)"
+    measure = line_measure(pdf_path)
+    return None if 45 <= measure <= 70 else f"{tag}: {measure:.0f} characters per line, outside 45-70"
+
+
+SKILL_DIR = HERE.parent
+ECO_EXAMPLES = ("ddd-en", "fractions-fr")
+
+
+def eco_checks(render_fn, d, engine):
+    """The default profile eco against the default before 0.10.0 (the skin's own values, `_base: skin`)
+    on the two public examples, each in its own skin: fewer pages, running text at 10.5 pt, full width.
+    Returns (problems, report lines). Skipped, with a line, when the examples are absent (release zip)."""
+    import contextlib
+    import io
+    bad, rows = [], []
+    for name in ECO_EXAMPLES:
+        src = SKILL_DIR / "examples" / name / "Components" / "course.md"
+        if not src.is_file():
+            rows.append(f"eco, {engine}: {name} absent (release zip), not measured")
+            continue
+        pages, size = {}, {}
+        for tag, opts in (("before", {"_base": "skin"}), ("eco", {})):
+            pdf = d / f"eco-{tag}.pdf"
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                code, info = render_fn(src, pdf, None, opts)
+            if code != 0:
+                bad.append(f"eco, {engine}, {name}, {tag}: render failed with code {code} ({out.getvalue().strip()[-160:]})")
+                break
+            pages[tag], size[tag] = info["pages"], body_size(pdf)
+            if tag == "eco":
+                lay = layout.resolve(read_course(src)[0], {}, quiet=True)
+                if lay["profile"] != "eco" or info.get("layout", {}).get("size") != "10.5":
+                    bad.append(f"eco, {engine}, {name}: rendered with {info.get('layout')}, want the profile eco")
+                problem = measure_problem(pdf, lay, f"eco, {engine}, {name}")
+                if problem:
+                    bad.append(problem)
+        if len(pages) < 2:
+            continue
+        rows.append(f"eco, {engine}: {name} {pages['before']} pages at {size['before']:g} pt before 0.10.0, "
+                    f"{pages['eco']} pages at {size['eco']:g} pt with eco ({(pages['eco'] - pages['before']) / pages['before']:+.0%})")
+        if not pages["eco"] < pages["before"]:
+            bad.append(f"eco, {engine}, {name}: {pages['eco']} pages with eco, not fewer than {pages['before']} before")
+        if size["eco"] != 10.5:
+            bad.append(f"eco, {engine}, {name}: running text at {size['eco']} pt, want 10.5")
+    return bad, rows
+
+
+def guard_checks(engine):
+    """The command line refuses a source with neither `skin:` nor `profile:` (exit 2, the F4 and F5
+    message), takes it with --skin, --profile or --defaults (which says what it used)."""
+    import subprocess as sp
+    bad = []
+    with tempfile.TemporaryDirectory() as t:
+        t = pathlib.Path(t)
+        src = t / "bare.md"
+        src.write_text("title: Bare\nlang: en\n---\n# One\n*Function*\n\nSome text.\n", encoding="utf-8")
+        run = lambda *extra: sp.run([sys.executable, str(HERE / "render_pdf.py"), str(src), str(t / "bare.pdf"),
+                                     "--engine", engine, *extra], capture_output=True, text=True, encoding="utf-8")
+        r = run()
+        want = "ask the user the style (intake F4) and the layout (F5), then write `skin:` and `profile:` in the header"
+        if r.returncode != 2 or want not in r.stdout:
+            bad.append(f"guard, {engine}: a header without skin nor profile gave exit {r.returncode}, want 2 with {want!r}")
+        for extra in (("--defaults",), ("--skin", "basic"), ("--profile", "eco")):
+            r = run(*extra)
+            if r.returncode != 0:
+                bad.append(f"guard, {engine}: {' '.join(extra)} gave exit {r.returncode} ({r.stdout.strip()[-160:]})")
+            elif extra == ("--defaults",) and "defaults: bare.md names no skin and no profile; rendered with profile eco" not in r.stdout:
+                bad.append(f"guard, {engine}: --defaults must say what it used ({r.stdout.strip()[:160]})")
+        src.write_text("title: Bare\nlang: en\nprofile: eco\n---\n# One\n*Function*\n\nSome text.\n", encoding="utf-8")
+        if run().returncode != 0:
+            bad.append(f"guard, {engine}: a header with `profile:` was refused")
+    return bad
+
+
 def is_tagged(pdf_path):
     """True when the PDF declares itself tagged (pdfinfo, else the catalog's MarkInfo)."""
     if shutil.which("pdfinfo"):
@@ -950,6 +1112,7 @@ def print_checks(render_fn, d, engine):
         encoding="utf-8")
     labels = load_labels("en")
     for tag, footer, opts, want in print_cases():
+        opts = dict({"density": "standard"}, **opts)  # one section per page: every page label is there
         text = PRINT_COURSE.replace("FOOTER_TEXT", footer) if footer else PRINT_COURSE.replace("footer: FOOTER_TEXT\n", "")
         src, pdf = d / "print.md", d / "print.pdf"
         src.write_text(text, encoding="utf-8")
@@ -989,7 +1152,7 @@ def print_checks(render_fn, d, engine):
             bad.append(f"{tag}: the wide marker printed as text")
         if tag.endswith(", footer"):
             squares = square_widths(pdf)
-            col = layout.column_mm(layout.resolve({}, {}))[0]
+            col = layout.column_mm(layout.resolve({}, opts))[0]
             normal, wide = squares.get(1, [0])[0], max(squares.get(2, [0]))
             if not (0.97 * col <= wide <= 1.01 * col) or not normal < 0.5 * wide:
                 bad.append(f"{tag}: wide figure {wide} mm (text column {col} mm), normal one {normal} mm ({squares})")
@@ -1109,16 +1272,22 @@ def layout_checks(d, src):
             for skin, sup, size, den in itertools.product(skins.available(), layout.AXES["support"],
                                                           layout.AXES["size"], layout.AXES["density"]):
                 pdf = d / "grid.pdf"
-                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    code, info = render(src, pdf, skin, {"support": sup, "size": size, "density": den}, browser)
+                opts = {"support": sup, "size": size, "density": den}
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                    code, info = render(src, pdf, skin, opts, browser)
                 tag = f"{skin}/{sup}/{size}/{den}"
+                if skin == "lisible" and float(size) < layout.READABLE_FLOOR:  # the readability rules
+                    if code != 2 or "print.md §3" not in out.getvalue():
+                        bad.append(f"layout {tag}: exit {code}, want 2 (under 12 pt with lisible)")
+                    continue
                 if code != 0:
                     bad.append(f"layout {tag}: render failed with code {code}")
                     continue
                 pages[(skin, sup, size, den)] = info["pages"]
-                measure = line_measure(pdf)
-                if not 45 <= measure <= 70:
-                    bad.append(f"layout {tag}: {measure:.0f} characters per line, outside 45-70")
+                problem = measure_problem(pdf, layout.resolve({}, dict(opts, skin=skin), quiet=True),
+                                          f"layout {tag}")
+                if problem:
+                    bad.append(problem)
                 doc = fitz.open(pdf)
                 if "@@" in "".join(pg.get_text() for pg in doc):
                     bad.append(f"layout {tag}: raw marker left in the text")
@@ -1156,6 +1325,9 @@ def layout_checks(d, src):
         dense = pages.get((skin, "paper", "12", "dense"))
         if dense and compact and dense > compact:
             bad.append(f"layout {skin}: dense ({dense} pages) longer than compact ({compact})")
+        eco = pages.get((skin, "paper", "10.5", "compact"))
+        if eco and compact and eco > compact:
+            bad.append(f"layout {skin}: 10.5 pt compact ({eco} pages) longer than 12 pt compact ({compact})")
     return bad
 
 
@@ -1232,9 +1404,9 @@ def autotest():
             if skin == "lisible" and not any("Atkinson" in f[3] for p in doc for f in p.get_fonts()):
                 bad.append("skin lisible: Atkinson Hyperlegible not embedded")
             doc.close()  # Windows: the PDF is overwritten by the next skin
-            measure = line_measure(pdf)
-            if not 45 <= measure <= 70:
-                bad.append(f"skin {skin}: {measure:.0f} characters per line, outside 45-70")
+            problem = measure_problem(pdf, layout.resolve({}, {"skin": skin}, quiet=True), f"skin {skin}")
+            if problem:
+                bad.append(problem)
         code, _ = render(src, d / "nope.pdf", "nope")
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
@@ -1249,6 +1421,10 @@ def autotest():
             if seen[tag] != typst_seen.get(tag):
                 bad.append(f"footer {tag}: Chromium {seen[tag]}, Typst {typst_seen.get(tag)}")
         bad += layout_checks(d, src)
+        eco_bad, eco_rows = eco_checks(render, d, "chromium")
+        bad += eco_bad
+        print("\n".join(eco_rows))
+    bad += guard_checks("chromium")
     for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
         if pop_engine_arg(argv)[0] != want:
             bad.append(f"--engine: {argv} did not give {want}")
@@ -1308,7 +1484,8 @@ def main():
         sys.argv = [sys.argv[0]] + argv
         return render_typst.main()
     try:
-        args = cdn_assets.pop_offline_arg(argv)
+        defaults, args = pop_defaults_arg(argv)
+        args = cdn_assets.pop_offline_arg(args)
         skin, args = skins.pop_skin_arg(args)
         if skin:
             skins.resolve(skin)
@@ -1321,6 +1498,9 @@ def main():
     if len(args) != 2 or args[0].startswith("-"):
         print(__doc__)
         return 2
+    refused = choice_guard(args[0], skin, options, defaults)
+    if refused:
+        return refused
     try:
         if cdn_assets.offline_dir():
             for note in cdn_assets.check_offline():

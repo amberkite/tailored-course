@@ -56,7 +56,8 @@ and the fix. End with one line "What conforms".
 - Items listed in `principles.md` §8 (still to verify on primary source), and the "secondary" figures, not presented as settled; `sources-verified.md` gives the status of each source.
 
 ## 6. Form (presentation rules, `presentation.md` §2)
-- Body text at least 12 pt, no italics in body, left-aligned, contrast 4.5:1, no meaning by
+- Body text at least 12 pt for a struggling child, a dyslexic or low-vision reader or the skin `lisible`
+  (10.5 pt, full width, with the default `eco` otherwise: `print.md` §0), no italics in body, left-aligned, contrast 4.5:1, no meaning by
   colour alone, footers present, tagged PDF with bookmarks.
 - No KaTeX error, missing image, empty box, raw marker, heading alone at the bottom of a page,
   near-empty page, unreadable figure, label overlap, answer visible in a quiz figure.

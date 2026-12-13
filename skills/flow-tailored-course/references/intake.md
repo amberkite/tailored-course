@@ -82,12 +82,14 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; screen; both |
 | F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
 | F4 | Which style (skin) for the course? (the four lines of `templates/<lang>.json`, key `skins`, each with its one-line description) | Quel habillage (skin) pour le cours ? | basic; clean; lisible; encre; **the skin of the recommended profile** marked as recommended (see below) |
-| F5 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, key `layout`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile** (see below), then any of `support`, `size`, `density`, `writing` changed one by one |
+| F5 | Layout: I suggest this profile, with one reason per setting; keep it, or change a setting? (labels in `templates/<lang>.json`, key `layout`) | Mise en page : je propose ce profil, avec une raison par réglage ; on le garde, ou on change un réglage ? | **the recommended profile**, `eco` when nothing points elsewhere (see below), then any of `support`, `size`, `density`, `writing` changed one by one |
 | F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
 **F4 and F5 are always asked**, in their own turn, even when the user said "you decide" for the
 rest: the look and the page are what the learner holds in hand, and other agents tend to skip them.
-Show F4 first: the four skins with their one-line description, the recommended one marked, and the
+Their exact wording, in English and in French, is in SKILL.md step 0. The renderers enforce it: a
+source whose header has neither `skin:` nor `profile:` is refused (exit 2) unless `--defaults` is
+given. Show F4 first: the four skins with their one-line description, the recommended one marked, and the
 showcase `examples/layout/Skins_showcase.pdf` (the same two pages in each skin; on GitHub when the
 folder is absent). Then F5.
 
@@ -100,18 +102,23 @@ python3 "$SKILL_DIR/scripts/layout.py" --recommend "age=<A2>,struggling=<yes|no>
 difficulty; `dyslexia=yes` (dyslexia or low vision) only when the user says so, never inferred;
 `reading` from F2 (screen: `tablet`); `bw` from F2 (printed on a monochrome laser); `review=yes` for a
 quick revision of a course already followed. Leave out what is unknown: never guess. Show the profile (label `layout.profiles`), then each setting with its
-value and its reason (`reasons`, one sentence each, sourced in `print.md` §3 to §5), and ask to keep or
-change. The profiles: `struggling-child` (lisible, 14 pt, airy, large zones), `pupil` (basic, 13 pt),
-`adult-paper` (encre, 12 pt, compact), `adult-tablet` (clean, tablet page, 12 pt, small zones),
-`quick-review` (basic, 12 pt, compact, small zones); without any particular need the default is `basic`,
-12 pt, standard. The profile's skin is the one marked as recommended in F4; the user's F4 answer wins
+value and its reason (`reasons`, one sentence each, sourced in `print.md` §0 and §3 to §5), and ask to keep or
+change. The profiles: `eco` (the default since 0.10.0: basic, A4, 10.5 pt, full width, margins of 14 mm,
+compact, normal zones; to spare paper, `print.md` §0), `struggling-child` (lisible, 14 pt, airy, large
+zones), `pupil` (basic, 13 pt), `adult-paper` (encre, 12 pt, compact; basic for a struggling adult who
+prints in colour), `adult-tablet` (clean, tablet page, 12 pt, small zones), `quick-review` (basic, 12 pt,
+compact, small zones); without any particular need the proposal is `eco`. Never propose `eco`, or a
+size under 12 pt, for a child or teenager who struggles, a dyslexic or low-vision reader, or with the
+skin `lisible`: the readability rules are required there (`print.md` §0), and the renderers refuse it
+(exit 2). The profile's skin is the one marked as recommended in F4; the user's F4 answer wins
 over the profile.
 The choice becomes `profile: <name>` (and each setting changed: `skin:`, `support:`, `size:`,
-`density:`, `writing:`) in the header of `course.md` and of the mock-exam sources (or the options
+`density:`, `writing:`) in the header of `course.md` and of the mock-exam sources, with `skin: <F4>`
+always written (or the options
 `--profile`, `--skin`, `--size`... at render time), and the `"skin"` key of `practice.json` and
 `simulation.json`. For a long course, offer the layout explorer before printing (SKILL.md step 8). For a
-long course printed for a confident adult, offer `density: dense` (about a fifth fewer pages; never for a
-child, a struggling or a dyslexic reader; `print.md` §5).
+long course printed for a confident adult who wants to keep 12 pt, offer `density: dense` (never for a
+child, a struggling or a dyslexic reader; `print.md` §5); `eco` is shorter still.
 
 Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if unclear.
 
@@ -127,7 +134,8 @@ Prerequisites (tested first, catch-up page each): ... - source: <programme or fr
 Goal and deadline: <goal> - <date or none> - <time per week>
 Starting point: gaps <...> ; mastered <...> ; draft <yes/no>
 Learner: interests <...> ; goal <...> ; inspiration <...> ; humour <yes/no>
-Conditions: <alone/companion> ; <print/screen> ; cards on <device> ; layout <profile, then the settings changed> ; skin <basic/clean/lisible/encre>
+Conditions: <alone/companion> ; <print/screen> ; cards on <device>
+Style and layout: skin <basic/clean/lisible/encre> ; layout <profile, then the settings changed>
 Outputs: <course PDF, deck, mock exam, options>
 To complete: <fields>
 Privacy: these details stay on this machine; exports carry the course only.
@@ -144,7 +152,8 @@ Prérequis (testés d'abord, une page de rattrapage chacun) : ... - source : <se
 But et échéance : <but> - <date ou aucune> - <temps par semaine>
 Point de départ : lacunes <...> ; acquis <...> ; brouillon <oui/non>
 Apprenant : centres d'intérêt <...> ; objectif <...> ; inspiration <...> ; humour <oui/non>
-Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil> ; mise en page <profil, puis les réglages changés> ; habillage <basic/clean/lisible/encre>
+Conditions : <seul/accompagné> ; <papier/écran> ; cartes sur <appareil>
+Habillage / mise en page : habillage <basic/clean/lisible/encre> ; mise en page <profil, puis les réglages changés>
 Sorties : <cours PDF, deck, interro blanche, options>
 À compléter : <champs>
 Confidentialité : ces informations restent sur cette machine ; les exports ne portent que le cours.
@@ -157,6 +166,6 @@ These defaults never replace F4 and F5: the style and the layout are still shown
 recommended choice marked, and the user answers them.
 
 Course PDF + deck + mock exam; user's language; "tu" for a minor, "vous" for an adult;
-printed; cards on computer; the layout `layout.py --recommend` proposes (skin `basic`, 12 pt, standard when
-nothing points elsewhere; `struggling-child` for a struggling child, `encre` for a black-and-white print); humour a little; 3 to 5 notions; no quote if
+printed; cards on computer; the layout `layout.py --recommend` proposes (`eco` when nothing points
+elsewhere; `struggling-child` for a struggling child, `encre` for a black-and-white print); humour a little; 3 to 5 notions; no quote if
 no inspiring person is named (a sure classic author may be used instead).

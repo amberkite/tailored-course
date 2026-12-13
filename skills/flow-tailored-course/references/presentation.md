@@ -37,8 +37,8 @@ transpositions. The renderer's neutral `clean` theme already applies rules 1, 2,
 | # | Rule | How to check |
 |---|---|---|
 | 1 | One common sans-serif font; no imposed dyslexia font; no italics or all-caps runs in body text | `pdffonts`; visual check |
-| 2 | Body text 12 pt at least (14 pt aimed for struggling learners); line height 1.4 to 1.5; left-aligned, not justified | stylesheet; measure on the PDF |
-| 3 | Lines of 45 to 75 characters; no narrow table column that breaks words | count on 5 lines |
+| 2 | Body text 12 pt at least where the readability rules are required (a struggling child, a dyslexic or low-vision reader, the skin `lisible`; 14 pt aimed for struggling learners), 10.5 pt by default otherwise (`eco`, `print.md` §0); line height 1.3 to 1.5; left-aligned, not justified | stylesheet; measure on the PDF |
+| 3 | Lines of 45 to 75 characters where the readability rules are required (full width with `eco`, `print.md` §0); no narrow table column that breaks words | count on 5 lines |
 | 4 | Text contrast at least 4.5:1 (3:1 for 18 pt, 14 pt bold, borders and icons) | WCAG computation on the stylesheet colours |
 | 5 | No meaning carried by colour alone: each box type has a written label and an icon; readable in greyscale | greyscale render |
 | 6 | One idea per block; headings without skipped levels; numbered sections; contents page with internal links | list of headings and bookmarks |
@@ -88,9 +88,10 @@ Synthesis from the principles above; their relative frequency is not measured by
 One stylesheet per skin in `skins/<name>.css` (the rules) and one token file in `skins/tokens/<name>.json` (its colours, in the W3C Design Tokens format, generated into CSS variables and a Typst dictionary), chosen by
 `skin:` in the course header or `--skin <name>` (the option wins), or set by a layout profile
 (`print.md` §5). The default is `basic` since 0.4.0 (`clean` before). How much fits on a page
-(support, size, density, writing) is a separate choice, the layout: `print.md` §5 and `scripts/layout.py`. Every skin keeps every feature and
-a text column of 45 to 70 characters per line in A4 single column (`print.md` §4), measured by the
-renderer's autotest on the text extracted from the PDF.
+(support, size, density, writing) is a separate choice, the layout: `print.md` §5 and `scripts/layout.py`; by
+default the profile `eco` (10.5 pt, full width, `print.md` §0) in any skin but `lisible`. Every skin keeps every
+feature and, at 12 to 14 pt, a text column of 45 to 70 characters per line in A4 single column (`print.md` §4),
+measured by the renderer's autotest on the text extracted from the PDF.
 
 | Skin | For whom | What it sets |
 |---|---|---|

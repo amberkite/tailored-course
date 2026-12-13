@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.9.0'
+  version: '0.10.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -81,29 +81,36 @@ capability your agent may lack, use the fallback and tell the user once:
 
 The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
 
-**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked) and written
+**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked, step 0) and written
 `skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
 `basic` (default, no particular need: blue titles, tinted boxes), `clean` (calm, one accent colour, made for
 the screen), `lisible` (children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet,
 line height 1.5, emphasis in bold only) and `encre` (black-and-white laser print, adults in training: rules
 and symbols, no colour fill).
 Every skin keeps every feature (zones, typed boxes, pagination per section, cheat sheet, questions kept on
-one page, cover, contents) and a text column of 45 to 70 characters per line (`references/print.md` §4).
+one page, cover, contents); at 12 to 14 pt the text column holds 45 to 70 characters per line, at 10 and
+10.5 pt (the default `eco`) it runs the full width (`references/print.md` §0, §4).
 The practice, Explore and video pages take the skin's font and colours. Showcase: `examples/layout/`.
 
-**Layout (how much fits on a page).** Four settings, orthogonal to the skin, three steps at most each, density four
+**Layout (how much fits on a page).** Four settings, orthogonal to the skin, a few steps each
 (Goldilocks: a recommendation and a few steps, never a cockpit; `references/print.md` §5):
-`support` (`paper` A4, default; `tablet`, a 180 x 240 mm screen page with thin margins), `size` (12, default;
-13; 14 pt, headings follow), `density` (`airy`, `standard` default, `compact`: line height 1.5 / 1.4 / 1.3; in
+`support` (`paper` A4; `tablet`, a 180 x 240 mm screen page with thin margins), `size` (10; 10.5; 12; 13;
+14 pt, headings follow), `density` (`airy`, `standard`, `compact`: line height 1.5 / 1.4 / 1.3; in
 compact the sections follow each other, except cover, cheat sheet and answer key; `dense`, for a long course
-printed for a confident adult only: line height 1.2, about 68 characters per line, sections chained, about a
-fifth fewer pages, `references/print.md` §5) and `writing` (`small`,
-`normal` default, `large`: answer zones x 0.75 / 1 / 1.5). Margins follow from the measure, never set.
-Five profiles set everything, skin included: `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`,
-`quick-review` (`scripts/layout.py --list`). Header keys `profile:`, `support:`, `size:`, `density:`,
-`writing:`, or the same options at render time; priority: option > header > profile > default; an unset
-setting keeps the skin's own value. `layout.py --recommend` proposes a profile with one sourced reason per
-setting (intake F5).
+printed for a confident adult only: line height 1.2, about 68 characters per line, sections chained,
+`references/print.md` §5) and `writing` (`small`, `normal`, `large`: answer zones x 0.75 / 1 / 1.5).
+**The default is the profile `eco`** (since 0.10.0, to spare paper, `references/print.md` §0): skin `basic`,
+A4, 10.5 pt, the text the full width between margins of 14 mm (16 mm at the bottom), compact, normal zones;
+DDD example: 40 pages before, 28 with `eco` (Typst; Chromium 38 to 29). At 10 and 10.5 pt the text runs the full width; at 12 to 14 pt
+margins follow from the measure (45 to 70 characters), never set. The readability rules (12 pt at least,
+45 to 70 characters, line height 1.3 to 1.5) stay **required** for the profile `struggling-child`, a pupil
+who struggles, the skin `lisible` and any dyslexic or low-vision reader (a size under 12 pt is refused
+there, exit 2); elsewhere they are advice. Six profiles set everything, skin included: `eco` (the default),
+`struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review` (`scripts/layout.py --list`).
+Header keys `profile:`, `support:`, `size:`, `density:`, `writing:`, or the same options at render time;
+priority: option > header > profile > default (`eco`; with the skin `lisible` and no profile, the skin's own
+values). `layout.py --recommend` proposes a profile with one sourced reason per setting (intake F5): `eco`
+when nothing points elsewhere.
 
 **HTML pages are self-contained and deterministic.** Practice, Explore and video pages run without AI,
 without a key and without network at run time (only the pinned KaTeX from the CDN with its integrity hash,
@@ -161,15 +168,69 @@ Run the dialogue of `references/intake.md`: six blocks (A for whom, B what, C wh
 when, D starting point, E who the learner is, F how), **at most 4 questions per turn**, each
 with options and a default. "I don't know" becomes a "to complete" field; never guess. In
 block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
-one-page recap of `references/intake.md` §4 and wait for an explicit yes. **Questions F4 (the style,
-four skins shown with the showcase) and F5 (the layout) are always asked, in a turn of their own, even
-when the user says "you decide" for the rest.** F5 sets the layout: run `scripts/layout.py --recommend` on the answers already given and propose its profile with
-one reason per setting (a struggling child: `struggling-child`; a black-and-white print: `encre`; a
-tablet: `adult-tablet`; no particular need: `basic`, 12 pt, standard); the user keeps it or changes a
-setting.
+one-page recap of `references/intake.md` §4 and wait for an explicit yes.
+
+**F4 and F5 are never skipped.** Ask them in a turn of their own, even when the user says "you
+decide" for the rest, even when the brief already names a skin: show the options and wait for the
+answer. The renderer refuses a course whose header has neither `skin:` nor `profile:` (exit 2), so a
+skipped question stops the work at step 8. Ask in the user's language, with these words (the labels of
+`templates/<lang>.json`, keys `skins` and `layout`; translate them faithfully for another language);
+replace `{skin}` and `{profile}` with the recommendation of `scripts/layout.py --recommend` (below).
+
+**F4, the style (skin).** Show the four skins side by side first: `examples/layout/Skins_showcase.pdf`
+(on GitHub when the folder is absent).
+
+English:
+> Which skin for the course?
+> a) basic (default): blue titles, tinted boxes with a coloured bar, the look of the first prototype
+> b) clean: calm and airy, one accent colour; screen or colour print
+> c) lisible: child, struggling or dyslexic reader; Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5
+> d) encre: black-and-white laser print, adult in training; rules and symbols, no colour fill
+> Recommended for this learner: {skin}
+
+French:
+> Quel habillage (skin) pour le cours ?
+> a) basic (par défaut) : titres bleus, encadrés teintés avec une barre de couleur, l'aspect du premier prototype
+> b) clean : sobre et aéré, une seule couleur d'accent ; écran ou impression couleur
+> c) lisible : enfant, lecteur en difficulté ou dyslexique ; police Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5
+> d) encre : impression noir et blanc sur laser, adulte en formation ; filets et pictogrammes, aucun aplat de couleur
+> Recommandé pour ce public : {skin}
+
+**F5, the layout.** Run `scripts/layout.py --recommend "<what the answers say>" --lang <fr|en>`
+(`references/intake.md` §3, F4 and F5); it proposes **`eco`** when nothing points elsewhere (a
+struggling child or a dyslexic reader: `struggling-child`; under 16: `pupil`; a tablet: `adult-tablet`;
+a black-and-white print or a struggling adult: `adult-paper`; a revision: `quick-review`). Show the
+profiles, the recommended one marked, then each setting of the recommendation with its reason (key
+`reasons`, one sentence each); the user keeps it or changes a setting. Never propose `eco` or a size
+under 12 pt for a child or teenager who struggles, a dyslexic or low-vision reader, or with the skin
+`lisible` (`references/print.md` §0).
+
+English:
+> Which layout for the course? I suggest a profile, eco unless the learner needs more room to read, which you can adjust setting by setting.
+> a) `eco`: Eco (default): basic, A4, 10.5 pt, full width, small margins, compact
+> b) `struggling-child`: Struggling child: lisible, 14 pt, airy, large writing zones
+> c) `pupil`: Pupil: basic, 13 pt, standard
+> d) `adult-paper`: Adult, paper: encre (black and white), 12 pt, compact
+> e) `adult-tablet`: Adult, tablet: clean, screen page, 12 pt, small zones
+> f) `quick-review`: Quick review: basic, 12 pt, compact, small zones
+> Recommended for this learner: {profile}
+
+French:
+> Quelle mise en page pour le cours ? Je propose un profil, eco sauf si l'apprenant a besoin de plus de place pour lire, que vous pouvez ajuster réglage par réglage.
+> a) `eco`: Eco (par défaut) : basic, A4, 10,5 pt, pleine largeur, petites marges, compacte
+> b) `struggling-child`: Enfant en difficulté : lisible, 14 pt, aéré, grandes zones d'écriture
+> c) `pupil`: Élève : basic, 13 pt, standard
+> d) `adult-paper`: Adulte, papier : encre (noir et blanc), 12 pt, compact
+> e) `adult-tablet`: Adulte, tablette : clean, page écran, 12 pt, petites zones
+> f) `quick-review`: Révision rapide : basic, 12 pt, compact, petites zones
+> Recommandé pour cet apprenant : {profile}
+
+Write the answers in the header of `course.md` and of the mock-exam sources: `skin: <F4>` and
+`profile: <F5>`, then each setting the user changed (`size:`, `density:`...), and the `"skin"` key of
+`practice.json` and `simulation.json`.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
-  deadline, known gaps, profile, conditions, **the skin and the layout the user chose (F4, F5)** and the
-  chosen outputs.
+  deadline, known gaps, profile, conditions, **the line "Style and layout" with the skin and the layout
+  the user chose (F4, F5)** and the chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
 
 ### 1. Identify the subject matter
@@ -295,12 +356,18 @@ numbers. Verify the answers like step 4.
 ### 8. Render
 ```bash
 # skin and layout come from each header (`skin:`, `profile:`, `size:`...), or add the same options
-# (--skin, --profile, --support, --size, --density, --writing) to every command below
+# (--skin, --profile, --support, --size, --density, --writing) to every command below.
+# A header with neither `skin:` nor `profile:` is refused (exit 2): go back to F4 and F5 (step 0).
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/course.md "<YYMMDD>_<Subject>_Course.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Subject>_MockExam.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
 python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
 ```
+**Choice guard.** Both engines refuse to render a source whose header has neither `skin:` nor
+`profile:` when no `--skin` or `--profile` is given (exit 2, "ask the user the style (intake F4) and the
+layout (F5), then write `skin:` and `profile:` in the header"). Ask F4 and F5, write the answers, render
+again. `--defaults` renders anyway with the default (profile `eco`, skin `basic`) and says so on the output:
+only when the user asked for the defaults in so many words.
 **Engine.** `render_pdf.py` lays the PDF out with Typst by default (`scripts/render_typst.py`, same
 options): every skin, no browser, under a second for a long course, the same PDF on every system,
 offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged, every formula with its LaTeX
@@ -324,7 +391,7 @@ turns it off. What stays by hand: `references/course-structure.md` §8.
 **Before printing a long course** (more than about 15 pages, or when the user hesitates on the layout),
 offer the layout explorer: one HTML page, built in a second (no PDF rendered), that paginates the course
 live in the browser with Paged.js at each change of profile, skin or setting: every page as a thumbnail,
-the chosen page enlarged, "N pages (+k compared with standard)", the advice of each setting and the
+the chosen page enlarged, "N pages (+k compared with eco)", the advice of each setting and the
 recommended combination starred. Give the user the path; the line it shows under "Write in the course
 header" goes into `course.md`, then render again. The page count is an estimate (measured on 2026-12-12: no gap
 on the 5 to 7-page example, 0 to 5 pages, at most 4.2 %, on an 80-page course); the PDF is the reference.
@@ -410,7 +477,7 @@ profile data in any export.
 | `references/audiences.md` | steps 2 to 4 |
 | `references/principles.md` | step 3, and section 0 of the course |
 | `references/presentation.md` | steps 3, 5, 8 (skins: §6) |
-| `references/print.md` | steps 0 (F4, F5), 3, 5, 8: evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
+| `references/print.md` | steps 0 (F4, F5), 3, 5, 8: the default `eco` and where the readability rules stay required (§0), evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
 | `references/course-structure.md` | steps 3, 4 |
 | `references/anki-guide.md` | steps 4 (section 6), 6 |
 | `references/mock-exam.md` | step 7 |

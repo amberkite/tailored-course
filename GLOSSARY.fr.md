@@ -10,7 +10,7 @@ Les termes du projet, un par entrée, dans l'ordre alphabétique de l'anglais. L
 | **Composants** (*Components*) | Le dossier qui réunit toutes les sources d'un cours (Markdown, JSON, figures, fiche de l'apprenant) ; son zip permet de refaire ou de corriger le cours. |
 | **Deck** (*deck*) | Un fichier Anki (`.apkg`) de cartes aux identifiants stables : une mise à jour garde la progression de l'apprenant. |
 | **Accueil** (*intake*) | Le court dialogue qui ouvre le travail : pour qui, quoi, pourquoi et pour quand, point de départ, comment. Rien n'est produit avant le « oui » à son récapitulatif. |
-| **Profil de mise en page** (*layout profile*) | Un jeu préréglé des quatre réglages de mise en page (support, taille, densité, écriture) et de l'habillage, comme `pupil` ou `adult-paper`. |
+| **Profil de mise en page** (*layout profile*) | Un jeu préréglé des quatre réglages de mise en page (support, taille, densité, écriture) et de l'habillage, comme `eco` (le défaut : 10,5 pt, pleine largeur, petites marges), `pupil` ou `adult-paper`. |
 | **Interro blanche** (*mock exam*) | Une épreuve au format de l'examen réel, avec un corrigé à part. |
 | **Notion** (*notion*) | Une unité du cours : analogie, figure explicative, exemple résolu, pourquoi, piège, test de Feynman, à retenir. |
 | **Prérequis** (*prerequisite*) | Ce que l'apprenant doit savoir avant une notion ; testé d'abord dans l'autoévaluation d'entrée, avec une page de rattrapage en annexe. |

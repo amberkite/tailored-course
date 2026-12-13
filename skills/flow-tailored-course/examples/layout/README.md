@@ -29,8 +29,10 @@ is neutral: no learner, no name.
 | `lisible` | children, struggling readers, readers with dyslexia | Atkinson Hyperlegible 13 pt, line height 1.5, wider letter and word spacing, cream sheet, bold as the only emphasis, larger headings (after the British Dyslexia Association style guide; sources in `references/presentation.md` §6) |
 | `encre` | black-and-white print on a monochrome laser; adults in professional training | Helvetica 12 pt, line height 1.3, black and greys only, boxes drawn with one line style per type and a symbol, figures printed in greys |
 
-Every skin keeps a text column of 45 to 70 characters per line (`references/print.md` §4); the renderer's
-autotest measures it in every skin, support, size and density.
+At 12 to 14 pt every skin keeps a text column of 45 to 70 characters per line (`references/print.md` §4); at
+10 and 10.5 pt (the default profile `eco`, §0) the text runs the full width. The renderer's autotest measures it in
+every skin, support, size and density. The PDFs of this folder were rendered before 0.10.0, at the skins' own 12 pt
+(13 pt in `lisible`); render them again (`python3 build_showcase.py`) to see `eco`.
 
 ## The layout explorer
 
@@ -38,7 +40,8 @@ autotest measures it in every skin, support, size and density.
 
 Built for a fictional learner: 13 years old, no particular need, a printed course. The recommendation is
 then the `pupil` profile (basic, A4, 13 pt, standard, normal zones), marked with a star. The page holds the
-course as `render_pdf.py` builds it, the four skins and the layout of the 288 combinations, and nothing
+course as `render_pdf.py` builds it, the four skins and the layout of the 432 admitted combinations (a size under
+12 pt is greyed out with `lisible`), and nothing
 rendered: at each change of profile, skin or setting, the browser rebuilds the stylesheet and paginates
 the course again with Paged.js (300 ms after the last change; about 0.15 s on this course, about 2 s on an
 80-page course). Every page shows as a thumbnail; click one, or use the arrows, to enlarge it. Open it in a
@@ -54,6 +57,7 @@ python3 ../../scripts/build_layout_explorer.py ../../path/to/Components/course.m
 
 | Course | Combination | Paged.js | PDF |
 |---|---|---|---|
+| this course | basic, A4, 10.5 pt, compact, normal (`eco`, measured 2026-12-13, Typst 4 too) | 4 | 4 |
 | this course | basic, A4, 12 pt, standard, normal | 5 | 5 |
 | this course | lisible, A4, 14 pt, airy, large | 7 | 7 |
 | this course | encre, A4, 12 pt, compact, normal | 5 | 5 |
@@ -64,7 +68,7 @@ python3 ../../scripts/build_layout_explorer.py ../../path/to/Components/course.m
 | same | lisible, A4, 14 pt, airy, large | 123 | 118 |
 | same | clean, tablet, 12 pt, standard, small | 100 | 98 |
 
-The four rows of this course are checked by the explorer's autotest (gap allowed: 1 page, or 10 % on a
+The five rows of this course are checked by the explorer's autotest (gap allowed: 1 page, or 10 % on a
 course of 20 pages or more). The real course's delivered PDF has 80 pages: it was rendered without any
 layout key, so it keeps the skin's own spacing; writing the five settings in its header gives 83.
 
