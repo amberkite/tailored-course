@@ -340,9 +340,39 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 .rm .dots{display:none}
 .rm .fan{height:420px}
 .rm *{transition:none!important}
-.pv{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:40px;align-items:start}
-.pvside h2{margin-bottom:4px}
-.presets{display:grid;gap:8px;margin-top:14px}
+@font-face{font-family:"TeX Gyre Termes";src:url("fonts/texgyretermes-regular.otf") format("opentype");font-display:swap}
+.sty{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) minmax(0,310px);gap:28px;align-items:start}
+.srail,.spanel{position:sticky;top:calc(var(--nav) + 16px);max-height:calc(100vh - var(--nav) - 32px);overflow:auto;padding-bottom:8px}
+.srail h2,.spanel h2{margin-bottom:4px}
+.srail .rh{font-size:15px;margin:22px 0 0}
+.presets{display:grid;gap:8px;margin-top:12px}
+.preset{grid-template-columns:40px minmax(0,1fr)!important;gap:10px!important;padding:8px 10px!important}
+.mineit{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:4px;align-items:stretch}
+.mineit .del{border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--soft);cursor:pointer;display:grid;place-items:center}
+.mineit .del.armed{background:var(--red,#b42318);border-color:var(--red,#b42318);color:#fff}
+.objbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px}
+.objbar .seg{margin-bottom:0}
+.objbar .seg button{display:grid;text-align:left;line-height:1.2}
+.objbar .seg small{font-weight:400;font-size:12px;color:var(--soft)}
+.lie{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.lie input{width:20px;height:20px}
+.spanel .applies{font-size:14px;font-weight:700;color:var(--blue-ink);margin:8px 0 4px}
+.grp{border:1px solid var(--rule);border-radius:8px;margin:12px 0 0;padding:6px 12px 10px}
+.grp legend{font-weight:700;font-size:14px;padding:0 4px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+.grp .row{display:grid;gap:6px;margin-top:10px}
+.grp .row>span{font-size:14px;font-weight:600}
+.grp select{min-height:44px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 8px;font-size:15px;width:100%}
+.seg2{display:flex;flex-wrap:wrap;gap:4px}
+.seg2 button{flex:1 1 auto;min-height:40px;min-width:44px;border:1.5px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;padding:0 8px}
+.seg2 button[aria-checked=true]{border-color:var(--blue);background:var(--blue-tint);color:var(--blue-ink)}
+#reset{margin-top:12px}
+#reset[hidden]{display:none}
+.ssave{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
+.ssave label{font-weight:700;font-size:14px}
+.ssave div{display:flex;gap:6px;margin-top:6px}
+.ssave input{flex:1;min-width:0;min-height:44px;border:1px solid var(--rule);border-radius:6px;padding:0 10px;font-size:15px;background:var(--bg);color:var(--ink)}
+@media(max-width:1180px){.sty{grid-template-columns:minmax(0,1fr) minmax(0,300px)}.srail{grid-column:1/-1;position:static;max-height:none}.srail .presets{display:flex;overflow-x:auto;gap:8px}.srail .preset{flex:0 0 230px}.srail .preset small:not(.pc){display:none}.srail .mineit{flex:0 0 270px}}
+@media(max-width:760px){.sty{grid-template-columns:1fr}.sty .spanel{position:static;max-height:none}.sty .pvstage{position:static}}
 .preset{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;align-items:center;text-align:left;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink);cursor:pointer}
 .preset:hover{background:var(--raise)}
 .preset[aria-checked=true]{border-color:var(--blue);box-shadow:0 0 0 1.5px var(--blue) inset;background:var(--blue-tint)}
@@ -388,7 +418,6 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 .phone .rate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .phone .rate span{font-size:12px;text-align:center;border:1px solid #d9dce2;border-radius:8px;padding:8px 0}
 .pvfacts{margin-top:12px;font-size:14px;color:var(--soft);text-align:center}
-@media(max-width:900px){.pv{grid-template-columns:1fr}.pvstage{position:static;order:-1}}
 .sv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:40px;align-items:start}
 .svside{position:sticky;top:calc(var(--nav) + 16px)}
 .legend{margin:14px 0 0;display:grid;gap:14px}
@@ -498,6 +527,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="m9 10 2 2 4-4"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/></symbol>
 </svg>
 
@@ -616,34 +646,46 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 </section>
 
 <section class="view" id="v-style" hidden>
-  <div class="dossier"><div class="wrap"><span class="turn" id="sturn">À vous</span><span id="sstatus">Choisissez à quoi ressemblera le cours avant qu'il soit rédigé. L'aperçu est rendu ici par le même moteur que le fichier final.</span></div></div>
+  <div class="dossier"><div class="wrap"><span class="turn" id="sturn">À vous</span><span id="sstatus">Choisissez un style à gauche, voyez-le au centre, ajustez-le à droite. L'aperçu est rendu ici par le même moteur que le fichier final.</span></div></div>
   <div class="wrap tool">
-    <div class="pv">
-      <div class="pvside">
-        <h2>Style du cours</h2>
-        <p class="note" id="squestion">Chaque style règle d'un coup l'habillage, la taille du texte, l'espacement et la place pour écrire.</p>
-        <div class="presets" id="presets" role="radiogroup" aria-label="Style du cours"></div>
-        <details class="adjust" id="adjust">
-          <summary>Ajuster un réglage <span class="note" id="adjnote"></span></summary>
-          <div class="adjrows" id="adjrows"></div>
-        </details>
+    <div class="sty">
+      <nav class="srail" aria-label="Styles">
+        <h2>Styles</h2>
+        <p class="note" id="squestion">Choisissez un style, puis ajustez ses réglages si besoin.</p>
+        <div class="presets" id="presets" role="radiogroup" aria-label="Styles prêts à l'emploi"></div>
+        <h3 class="rh">Mes styles</h3>
+        <div class="presets" id="mine" role="radiogroup" aria-label="Mes styles"></div>
+        <p class="note" id="mineempty">Ajustez un style, puis enregistrez-le à droite : il sera proposé pour tous vos cours.</p>
+      </nav>
+      <div class="pvstage">
+        <div class="objbar">
+          <div class="seg" id="pvtabs" role="tablist" aria-label="Ce que vous réglez">
+            <button type="button" role="tab" data-v="course" aria-selected="true">Cours<small></small></button>
+            <button type="button" role="tab" data-v="mock" aria-selected="false">Interro blanche<small></small></button>
+            <button type="button" role="tab" data-v="card" aria-selected="false">Cartes<small></small></button>
+          </div>
+          <label class="lie"><input type="checkbox" id="lie" checked> Même style pour les trois</label>
+        </div>
+        <div class="stage" id="stage"><div id="pv" class="pvbox"><p class="note">Le moteur de rendu se charge à la première visite (environ 58 Mo, une dizaine de secondes).</p></div></div>
+        <div class="thumbs" id="thumbs" aria-label="Pages"></div>
+        <p class="pvfacts" id="pvfacts"></p>
+      </div>
+      <aside class="spanel" aria-labelledby="pname">
+        <h2 id="pname">Standard</h2>
+        <p class="note" id="pdesc"></p>
+        <p class="applies" id="papplies"></p>
+        <div id="groups"></div>
+        <button class="btn sec" type="button" id="reset" hidden>Revenir au style</button>
+        <div class="ssave"><label for="sname">Enregistrer ces réglages comme style</label>
+          <div><input id="sname" type="text" maxlength="40" placeholder="Nom du style" autocomplete="off"><button class="btn sec" type="button" id="ssave">Enregistrer</button></div>
+          <p class="note" id="smsg" aria-live="polite"></p></div>
         <div class="advice" id="advice"><svg class="i"><use href="#i-warn"/></svg><span id="advicetext"></span></div>
         <div class="pvconfirm">
           <button class="btn" type="button" id="confirm">Confirmer ce style</button>
           <a class="btn sec" id="tocadrage" href="#cadrage" hidden>Retour au cadrage</a>
         </div>
         <p class="remind"><svg class="i"><use href="#i-book"/></svg><span id="pvwhat">Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n'est pas encore rédigé.</span></p>
-      </div>
-      <div class="pvstage">
-        <div class="seg" id="pvtabs" role="tablist" aria-label="Que prévisualiser">
-          <button type="button" role="tab" data-v="course" aria-selected="true">Page du cours</button>
-          <button type="button" role="tab" data-v="mock" aria-selected="false">Interro blanche</button>
-          <button type="button" role="tab" data-v="card" aria-selected="false">Carte de révision</button>
-        </div>
-        <div class="stage" id="stage"><div id="pv" class="pvbox"><p class="note">Le moteur de rendu se charge à la première visite (environ 58 Mo, une dizaine de secondes).</p></div></div>
-        <div class="thumbs" id="thumbs" aria-label="Pages"></div>
-        <p class="pvfacts" id="pvfacts"></p>
-      </div>
+      </aside>
     </div>
   </div>
 </section>

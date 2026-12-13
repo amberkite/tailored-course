@@ -349,66 +349,146 @@ $('#wmain').addEventListener('click', async e => {
 $('#wsteps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { step = +b.dataset.s; drawMain(true); } });
 
 // ---- Style ---------------------------------------------------------------------------------------
+// One style per output (the course, the mock exam, the cards), or one for the three ("Même style pour
+// les trois", the default). A style is a skin and four settings (styles.py); the user adjusts them
+// group by group (Page, Texte, Espacement) and may save the result as a style of their own, kept in
+// the database at styles/{key} and offered for every course.
 function recKey() { return `${answers.A2 || ''}|${D4}|${answers.F2 || ''}`; }
 function recommendation() { return STY?.[LANG]?.recommendations?.[recKey()] || STY?.[LANG]?.recommendations?.['|standard|'] || null; }
 let pvView = 'course', pvPage = 1, pv = null, pvToken = 0;
-const choice = () => PL?.valeurs || recommendation()?.values || STY?.[LANG].styles[0].values;
-const baseKey = () => PL?.base || recommendation()?.base || 'classique';
+const OBJ = { course: 'cours', mock: 'interro', card: 'cartes' };
+const OBJ_NAME = { cours: 'le cours', interro: 'l’interro blanche', cartes: 'les cartes' };
+let MINE = [];  // the user's own styles: [{key, nom, base, valeurs}]
+const linked = () => PL?.lie !== false;
+const firstChoice = () => recommendation()?.values || STY?.[LANG].styles[0].values;
+// The style of an output: its own when the outputs are not linked, else the plan's.
+function styleFor(obj) {
+  const own = !linked() && PL?.objets?.[obj];
+  return own ? own : { valeurs: PL?.valeurs || firstChoice(), base: PL?.base || recommendation()?.base || 'standard', style: PL?.perso };
+}
+const curObj = () => OBJ[pvView];
+const choice = (obj = curObj()) => styleFor(obj).valeurs;
+const baseKey = (obj = curObj()) => styleFor(obj).base || 'standard';
 function writePlan(patch) {
   const rec = recommendation();
-  PL = { schema: 'plan/1', valeurs: choice(), base: baseKey(), sorties: PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key), confirme: false, ...(PL || {}), ...patch, maj: nowIso() };
+  PL = { schema: 'plan/1', valeurs: firstChoice(), base: recommendation()?.base || 'standard', sorties: PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key), confirme: false, ...(PL || {}), ...patch, maj: nowIso() };
   if (rec) PL.recommande = { base: rec.base, valeurs: rec.values, style: rec.style };
   const named = STY[LANG].styles.find(s => Object.keys(s.values).every(k => s.values[k] === PL.valeurs[k]));
   PL.style = named ? named.key : 'custom';
+  if (PL.perso === undefined) delete PL.perso;
   if (cur) save(base() + '/plan/courant', PL);
 }
-// A small drawing of the style (from the mock-up): the skin's accent, a box, the writing lines.
-const SKINS = { basic: ['#1d5bd8', '#eef3fe'], lisible: ['#6a3fd0', '#f3effc'], clean: ['#0f766e', '#e7f6f2'], encre: ['#16181d', '#f1f1f1'] };
+// Give an output a style: every output when they are linked.
+function setStyle(obj, valeurs, base, perso) {
+  const st = { valeurs: { ...valeurs }, base, ...(perso ? { style: perso } : {}) };
+  if (linked()) writePlan({ valeurs: st.valeurs, base, perso: perso || undefined, objets: undefined, confirme: false });
+  else {
+    const objets = { ...(PL?.objets || {}), [obj]: st };
+    writePlan({ objets, confirme: false, ...(obj === 'cours' ? { valeurs: st.valeurs, base, perso: perso || undefined } : {}) });
+  }
+  if (PL) { delete PL.confirmeLe; if (!PL.objets) delete PL.objets; }
+}
+const same = (a, b) => Object.keys(a).every(k => a[k] === b[k]);
+function styleLabelFor(S, base, perso) {
+  const cat = STY[LANG];
+  const mine = MINE.find(m => same(m.valeurs, S));
+  if (mine) return mine.nom;
+  const m = cat.styles.find(s => same(s.values, S));
+  if (m) return m.name;
+  if (perso) return perso;
+  const b = cat.styles.find(s => s.key === (base || baseKey())) || cat.styles[0];
+  return cat.labels.custom.replace('{style}', b.name);
+}
+// A small drawing of the style: the skin's accent, a box, the writing lines.
+const SKINS = { basic: ['#1d5bd8', '#eef3fe', 'Helvetica, Arial, sans-serif'], lisible: ['#6a3fd0', '#f3effc', '"Atkinson Hyperlegible", sans-serif'],
+  clean: ['#0f766e', '#e7f6f2', 'Helvetica, Arial, sans-serif'], encre: ['#16181d', '#f1f1f1', 'Helvetica, Arial, sans-serif'],
+  encyclo: ['#7a1f1f', '#f6f2ea', '"TeX Gyre Termes", "Times New Roman", serif'] };
 const thumb = v => { const [acc, tint] = SKINS[v.skin] || SKINS.basic; return `<span class="thumb ${v.support === 'tablet' ? 'wide' : ''}" aria-hidden="true"><i class="h" style="background:${acc}"></i><i></i><i class="bx" style="border-color:${acc};background:${tint}"></i><i></i><i style="background:none;border-bottom:1px solid #b9bdc6;height:4px"></i></span>`; };
+function railItem(key, name, desc, values, on, extra = '') {
+  return `<button type="button" role="radio" class="preset" aria-checked="${on}" data-p="${esc(key)}">${thumb(values)}<span><b>${esc(name)}${extra}</b>${desc ? `<small>${esc(desc)}</small>` : ''}<small class="pc" data-pc="${esc(key)}">${countText(values)}</small></span></button>`;
+}
 function drawStyle() {
-  if (!STY || !INTAKE) return;
-  const cat = STY[LANG], rec = recommendation(), S = choice();
-  const exact = cat.styles.find(s => Object.keys(s.values).every(k => s.values[k] === S[k]));
-  $('#squestion').textContent = cat.labels.question;
+  if (!STY) return;
+  const cat = STY[LANG], lab = cat.labels, rec = recommendation(), obj = curObj(), S = choice(obj), st = styleFor(obj);
+  const exact = cat.styles.find(s => same(s.values, S)), mine = MINE.find(m => same(m.valeurs, S));
+  $('#squestion').textContent = lab.question;
   $('#presets').innerHTML = cat.styles.map(s => {
-    const on = exact?.key === s.key;
-    const tag = rec && rec.base === s.key ? `<span class="tag">${rec.custom ? 'proche de la proposition' : 'proposé pour ce cours'}</span>` : '';
-    const pc = countText({ ...S, ...s.values });
-    return `<button type="button" role="radio" class="preset" aria-checked="${on}" data-p="${esc(s.key)}">${thumb(s.values)}<span><b>${esc(s.name)}${tag}</b><small>${esc(s.description)}</small><small class="pc" data-pc="${esc(s.key)}">${pc}</small></span></button>`;
+    const tag = rec && rec.base === s.key ? `<span class="tag">${rec.custom ? 'proche de la proposition' : 'proposé'}</span>` : '';
+    return railItem(s.key, s.name, s.description, s.values, !mine && exact?.key === s.key, tag);
   }).join('');
-  const lab = cat.labels;
-  $('#adjrows').innerHTML = Object.entries(cat.settings).map(([k, vals]) => `<div class="set"><b>${esc(lab.axes[k] || k)}</b><select data-a="${k}" aria-label="${esc(lab.axes[k] || k)}">${vals.map(v => `<option value="${esc(v)}" ${S[k] === v ? 'selected' : ''}>${esc(k === 'skin' ? v : (lab.values[k]?.[v] || v))}</option>`).join('')}</select></div>`).join('');
-  $('#adjnote').textContent = exact ? '' : '· ' + styleLabelFor(S);
-  const recNote = rec && rec.custom ? `Proposition d’après le cadrage : ${rec.label} (${Object.entries(rec.changes).map(([k, v]) => `${lab.axes[k] || k} ${lab.values[k]?.[v] || v}`).join(', ')}).` : '';
-  $('#adjust').querySelector('summary').title = recNote;
+  $('#mine').innerHTML = MINE.map(m => `<div class="mineit">${railItem('mine:' + m.key, m.nom, '', m.valeurs, mine?.key === m.key)}<button type="button" class="del" data-del="${esc(m.key)}" aria-label="Supprimer le style ${esc(m.nom)}">${icon('i-x')}</button></div>`).join('');
+  $('#mineempty').hidden = MINE.length > 0;
+  // the outputs
+  $$('#pvtabs button').forEach(b => {
+    const o = OBJ[b.dataset.v], s2 = styleFor(o);
+    b.setAttribute('aria-selected', String(b.dataset.v === pvView));
+    b.querySelector('small').textContent = styleLabelFor(s2.valeurs, s2.base, s2.style);
+  });
+  $('#lie').checked = linked();
+  // the panel: the style of this output and its settings, group by group
+  const name = styleLabelFor(S, st.base, st.style);
+  $('#pname').textContent = name;
+  const desc = mine ? `Votre style, d’après ${cat.styles.find(s => s.key === mine.base)?.name || 'Standard'}.` : exact ? exact.description : 'Un style de départ dont vous avez changé des réglages.';
+  $('#pdesc').textContent = desc;
+  $('#papplies').textContent = linked() ? 'S’applique au cours, à l’interro blanche et aux cartes.' : `S’applique à ${OBJ_NAME[obj]} seulement.`;
+  const groups = obj === 'cartes' ? [{ key: 'text', settings: ['skin'] }] : cat.groups;
+  $('#groups').innerHTML = groups.map(g => `<fieldset class="grp"><legend>${esc(lab.groups[g.key])}</legend>${g.settings.map(k => {
+    const vals = cat.settings[k], axis = lab.axes[k] || k;
+    if (k === 'skin') return `<label class="row"><span>${esc(axis)}</span><select data-a="skin">${vals.map(v => `<option value="${esc(v)}" ${S.skin === v ? 'selected' : ''}>${esc(lab.skins?.[v] || v)}</option>`).join('')}</select></label>`;
+    return `<div class="row" role="radiogroup" aria-label="${esc(axis)}"><span>${esc(axis)}</span><div class="seg2">${vals.map(v => `<button type="button" role="radio" data-a="${k}" data-val="${esc(v)}" aria-checked="${S[k] === v}">${esc(k === 'size' ? v.replace('.', ',') : (lab.values[k]?.[v] || v))}</button>`).join('')}</div></div>`;
+  }).join('')}</fieldset>`).join('') + (obj === 'cartes' ? '<p class="note">Dans Anki, seuls la police et les couleurs suivent le style : la taille du texte reste celle de l’appareil.</p>' : '');
+  const b = cat.styles.find(s => s.key === (mine?.base || st.base)) || cat.styles[0];
+  const back = $('#reset'); back.hidden = !!exact || !!mine; back.textContent = `Revenir à « ${b.name} »`; back.dataset.p = b.key;
+  $('#sname').value = $('#sname').value || '';
   const conf = $('#confirm');
   conf.disabled = !cur || !!PL?.confirme;
   conf.textContent = PL?.confirme ? 'Style confirmé' : 'Confirmer ce style';
   $('#tocadrage').hidden = !PL?.confirme;
-  $('#pvwhat').textContent = M ? 'Ces pages sont votre cours, rendu dans ce style par le même moteur que le fichier téléchargé.' : 'Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n’est pas encore rédigé.' + (recNote ? ' ' + recNote : '');
-  $$('#pvtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === pvView)));
+  const recNote = rec && rec.custom ? `Proposition d’après le cadrage : ${rec.label} (${Object.entries(rec.changes).map(([k, v]) => `${lab.axes[k] || k} ${lab.values[k]?.[v] || v}`).join(', ')}).` : '';
+  $('#pvwhat').textContent = (M ? 'Ces pages sont votre cours, rendu dans ce style par le même moteur que le fichier téléchargé.' : 'Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n’est pas encore rédigé.') + (recNote ? ' ' + recNote : '');
   schedulePreview();
-}
-function styleLabelFor(S) {
-  const cat = STY[LANG];
-  const m = cat.styles.find(s => Object.keys(s.values).every(k => s.values[k] === S[k]));
-  if (m) return m.name;
-  const b = cat.styles.find(s => s.key === baseKey()) || cat.styles[0];
-  return cat.labels.custom.replace('{style}', b.name);
 }
 $('#presets').addEventListener('click', e => {
   const b = e.target.closest('.preset'); if (!b) return;
   const s = STY[LANG].styles.find(x => x.key === b.dataset.p);
-  writePlan({ valeurs: { ...s.values }, base: s.key, confirme: false }); delete PL.confirmeLe;
+  setStyle(curObj(), s.values, s.key); drawStyle(); drawMain();
+});
+$('#mine').addEventListener('click', async e => {
+  const del = e.target.closest('.del');
+  if (del) {
+    const m = MINE.find(x => x.key === del.dataset.del);
+    if (!del.dataset.armed) { del.dataset.armed = '1'; del.setAttribute('aria-label', `Confirmer la suppression de ${m.nom}`); del.classList.add('armed'); setTimeout(() => { delete del.dataset.armed; del.classList.remove('armed'); }, 4000); return; }
+    await db.doc('styles/' + m.key).delete(); return;
+  }
+  const b = e.target.closest('.preset'); if (!b) return;
+  const m = MINE.find(x => 'mine:' + x.key === b.dataset.p);
+  setStyle(curObj(), m.valeurs, m.base, m.nom); drawStyle(); drawMain();
+});
+$('#groups').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  setStyle(curObj(), { ...choice(), [b.dataset.a]: b.dataset.val }, baseKey()); drawStyle(); drawMain();
+});
+$('#groups').addEventListener('change', e => {
+  const k = e.target.dataset.a; if (!k) return;
+  setStyle(curObj(), { ...choice(), [k]: e.target.value }, baseKey()); drawStyle(); drawMain();
+});
+$('#reset').addEventListener('click', e => { const s = STY[LANG].styles.find(x => x.key === e.target.dataset.p); setStyle(curObj(), s.values, s.key); drawStyle(); drawMain(); });
+$('#lie').addEventListener('change', e => {
+  if (e.target.checked) { const c = styleFor('cours'); writePlan({ lie: true, objets: undefined, valeurs: c.valeurs, base: c.base, confirme: false }); delete PL.objets; }
+  else { const c = styleFor('cours'); writePlan({ lie: false, objets: { cours: c, interro: { ...c }, cartes: { ...c } }, confirme: false }); }
   drawStyle(); drawMain();
 });
-$('#adjrows').addEventListener('change', e => {
-  const k = e.target.dataset.a; if (!k) return;
-  writePlan({ valeurs: { ...choice(), [k]: e.target.value }, confirme: false }); delete PL.confirmeLe;
-  drawStyle(); drawMain();
+$('#ssave').addEventListener('click', async () => {
+  const nom = $('#sname').value.trim().slice(0, 40), msg = $('#smsg');
+  if (!nom) { msg.textContent = 'Donnez un nom au style.'; $('#sname').focus(); return; }
+  const key = nom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'style';
+  await db.doc('styles/' + key).set({ schema: 'style/1', nom, base: baseKey(), valeurs: { ...choice() }, cree: nowIso() });
+  setStyle(curObj(), choice(), baseKey(), nom);
+  $('#sname').value = ''; msg.textContent = `Style « ${nom} » enregistré : il est proposé pour tous vos cours.`;
 });
 $('#confirm').addEventListener('click', () => { writePlan({ confirme: true, confirmeLe: nowIso() }); drawStyle(); drawMain(); });
 $('#pvtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pvView = b.dataset.v; pvPage = 1; drawStyle(); } });
+function watchMine() { db.collection('styles').onSnapshot(s => { MINE = s.docs.map(d => ({ key: d.id, ...d.data() })).filter(m => m.valeurs).sort((a, b) => a.nom.localeCompare(b.nom)); drawStyle(); }); }
 
 // ---- the engine and the preview ------------------------------------------------------------------
 let engine = null;
@@ -432,6 +512,7 @@ function schedulePreview() {
   if ($('#v-style').hidden) return;
   clearTimeout(pvTimer); pvTimer = setTimeout(preview, 250);
 }
+function renderOptions(S) { return [S.skin, { support: S.support, size: S.size, density: S.density, writing: S.writing }]; }
 // Pages of each style, measured by the same engine on the same source (the course once written,
 // the example before): the exact effect of a choice on the number of pages.
 const pageCache = new Map();
@@ -441,25 +522,23 @@ function unit(S, n) { return S.support === 'tablet' ? `${n} écran${n > 1 ? 's' 
 function countText(S) { const n = pageCache.get(pageKey(S)); return n ? unit(S, n) : (pvSource() ? 'pages : calcul…' : ''); }
 function deltaText(S) {
   const n = pageCache.get(pageKey(S)), b = STY[LANG].styles.find(x => x.key === baseKey()) || STY[LANG].styles[0];
-  const exact = STY[LANG].styles.find(x => Object.keys(x.values).every(k => x.values[k] === S[k]));
-  if (!n || exact) return '';
-  const m = pageCache.get(pageKey({ ...S, ...b.values })); if (!m) return '';
+  if (!n || same(b.values, S)) return '';
+  const m = pageCache.get(pageKey(b.values)); if (!m) return '';
   const d = n - m; return d === 0 ? ` · autant que ${b.name}` : ` · ${Math.abs(d)} de ${d > 0 ? 'plus' : 'moins'} que ${b.name} (${unit(b.values, m)})`;
 }
 async function countPresets(eng, token) {
-  const S = choice();
-  for (const st of STY[LANG].styles) {
-    const S2 = { ...S, ...st.values }, key = pageKey(S2);
-    if (!key || pageCache.has(key)) continue;
+  const all = STY[LANG].styles.map(s => [s.key, s.values]).concat(MINE.map(m => ['mine:' + m.key, m.valeurs]));
+  for (const [key, S2] of all) {
+    const k = pageKey(S2);
+    if (!k || pageCache.has(k)) continue;
     const r = await eng.render(pvSource(), ...renderOptions(S2));
     if (token !== pvToken) return;
-    if (r.code === 0) pageCache.set(key, r.info.pages);
-    const el = document.querySelector(`[data-pc="${st.key}"]`); if (el) el.textContent = countText(S2);
+    if (r.code === 0) pageCache.set(k, r.info.pages);
+    const el = document.querySelector(`[data-pc="${CSS.escape(key)}"]`); if (el) el.textContent = countText(S2);
   }
-  $$('#presets [data-pc]').forEach(el => { const st = STY[LANG].styles.find(x => x.key === el.dataset.pc); el.textContent = countText({ ...S, ...st.values }); });
-  const d = $('#pvfactsd'); if (d) d.textContent = deltaText(S);
+  for (const [key, S2] of all) { const el = document.querySelector(`[data-pc="${CSS.escape(key)}"]`); if (el) el.textContent = countText(S2); }
+  const d = $('#pvfactsd'); if (d) d.textContent = deltaText(choice());
 }
-function renderOptions(S) { return [S.skin, { support: S.support, size: S.size, density: S.density, writing: S.writing }]; }
 async function preview() {
   const token = ++pvToken, eng = startEngine(), S = choice();
   try { await eng.ready; } catch { return; }
@@ -467,7 +546,7 @@ async function preview() {
   await ensureComponents();
   const dir = sourceDir();
   if (pvView === 'card') return drawCard(dir, token);
-  const md = dir + (pvView === 'mock' ? '/mock-exam.md' : '/course.md');
+  const md = pvSource();
   if (!(await eng.exists(md))) { $('#pv').innerHTML = '<p class="note">Pas d’interro blanche dans ce dossier.</p>'; $('#thumbs').innerHTML = ''; $('#pvfacts').textContent = ''; return; }
   $('#pvfacts').textContent = 'Rendu en cours…';
   const [skin, opts] = renderOptions(S);
@@ -486,7 +565,6 @@ async function preview() {
   pageCache.set(pageKey(S), n);
   $('#pvfacts').innerHTML = esc(`${styleLabelFor(S)} · ` + (S.support === 'tablet' ? `${n} écrans, à lire sur tablette` : `${n} pages A4, soit ${Math.ceil(n / 2)} feuilles en recto verso`) + (M ? '' : ' (sur le cours d’exemple)')) + '<span id="pvfactsd"></span>';
   $('#pvfactsd').textContent = deltaText(S);
-  countPresets(eng, token);
   const th = $('#thumbs'); th.innerHTML = '';
   for (let i = 1; i <= Math.min(pv.count, 60); i++) {
     const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.page = i; bt.setAttribute('aria-label', 'Page ' + i);
@@ -495,6 +573,7 @@ async function preview() {
     if (token !== pvToken) return;
     await pv.draw(i, cv, 64);
   }
+  countPresets(eng, token);
 }
 async function drawPage(token) {
   const box = $('#pv'); box.innerHTML = '';
@@ -509,10 +588,10 @@ async function drawCard(dir, token) {
   let cards = null;
   try { cards = JSON.parse(await engine.readText(dir + '/cards.json')); } catch {}
   if (token !== pvToken) return;
-  const c = cards?.cards?.[0];
+  const c = cards?.cards?.[0], [acc, , ff] = SKINS[choice().skin] || SKINS.basic;
   $('#thumbs').innerHTML = '';
-  $('#pv').innerHTML = c ? `<div class="card"><div>${esc(c.front)}</div><hr><div>${esc(c.back)}</div>${c.extra ? `<small>${esc(c.extra)}</small>` : ''}</div>` : '<p class="note">Pas de cartes dans ce dossier.</p>';
-  $('#pvfacts').textContent = cards ? `${cards.cards.length} cartes. Dans Anki, la taille du texte suit les réglages de l’appareil ; les formules s’affichent avec MathJax.` : '';
+  $('#pv').innerHTML = c ? `<div class="card" style="font-family:${ff};--cacc:${acc}"><div>${esc(c.front)}</div><hr><div>${esc(c.back)}</div>${c.extra ? `<small>${esc(c.extra)}</small>` : ''}</div>` : '<p class="note">Pas de cartes dans ce dossier.</p>';
+  $('#pvfacts').textContent = cards ? `${cards.cards.length} cartes, dans la police et les couleurs du style. Dans Anki, la taille du texte suit les réglages de l’appareil ; les formules s’affichent avec MathJax.` : '';
 }
 
 // ---- Components deposited by the agent -------------------------------------------------------------
@@ -580,7 +659,7 @@ document.querySelector('#v-sorties').addEventListener('click', async e => {
     const stem = `${M.date}_${M.sujet}_`;
     let data, name;
     if (NAMES[k]) {
-      const [skin, opts] = renderOptions(choice());
+      const [skin, opts] = renderOptions(choice(k === 'course' ? 'cours' : 'interro'));
       const md = `${compDir}/${NAMES[k][0]}`;
       if (!(await eng.exists(md))) throw new Error(`${NAMES[k][0]} absent de la version déposée`);
       const t0 = performance.now();
@@ -590,11 +669,11 @@ document.querySelector('#v-sorties').addEventListener('click', async e => {
       data = r.pdf; name = stem + NAMES[k][1];
     } else if (k === 'deck') {
       const apkgName = stem + 'Deck.apkg';
-      const r = await eng.deck(`${compDir}/cards.json`, '/w/' + apkgName);
+      const r = await eng.deck(`${compDir}/cards.json`, '/w/' + apkgName, choice('cartes').skin);
       if (r.code !== 0) { diag.className = 'diag err'; diag.textContent = `Le paquet Anki n’a pas pu être construit. Copiez ce message à l’agent :\n${r.out}`; return; }
       data = await eng.zipOne('/w/' + apkgName, apkgName); name = stem + 'Deck.zip';
     } else {
-      const head = await eng.header(choice(), baseKey());
+      const head = await eng.header(choice('cours'), baseKey('cours'));
       data = await eng.zipComponents(compDir, 'Components', head); name = stem + 'Components.zip';
     }
     const res = await downloads.save({ filename: name, data: new Blob([data]) });
@@ -699,6 +778,7 @@ addEventListener('hashchange', () => { if (location.hash === '#style') { startEn
   if (!db) { $('#wmain').innerHTML = '<div class="empty"><h2>Base indisponible</h2><p class="why2">Ouvrez l’Atelier dans claude.ai, connecté avec le compte qui l’a créé. Le cadrage, le style et les téléchargements ont besoin de la base de la page.</p></div>'; drawDossiers(); return; }
   let first = true;
   const t = setTimeout(() => { if (first) $('#dsave').textContent = 'La base ne répond pas encore…'; }, 10000);
+  watchMine();
   db.collection('dossiers').onSnapshot(s => {
     dossiers = s.docs.filter(d => d.exists).map(d => ({ id: d.id, data: d.data() })).sort((a, b) => String(b.data.maj || '').localeCompare(String(a.data.maj || '')));
     if (!s.metadata.fromCache) { clearTimeout(t); if (first) $('#dsave').textContent = ''; }

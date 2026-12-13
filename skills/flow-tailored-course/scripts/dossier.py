@@ -13,7 +13,8 @@ that exchange, so the agent (CPython) and the page (the same file under Pyodide)
     event ID STEP DETAIL [--etat fait|en-cours|erreur|attente] [--tour N]
                            the db_write call that adds one event to the Dossier's journal
     recap DOSSIER.json     the recap of references/intake.md §4, from a Dossier export (below)
-    header DOSSIER.json    the header lines of course.md for the style of the plan
+    header DOSSIER.json [--objet cours|interro]   the header lines of course.md (or of the mock exam) for the style of the plan
+    skin DOSSIER.json --objet cartes              the skin of an output (cartes: the "skin" key of cards.json)
     pack COMPONENTS ID N   bundle Components/ as version N of the Dossier ID: writes the manifest and
                            the db_write calls (ops-NN.json, at most 180 000 bytes of text each), and
                            the same bundle as one file for an artifact upload (vN.json)
@@ -107,7 +108,7 @@ def schema(kind):
 
 
 def _check(value, sch, path, errors):
-    """The subset of JSON Schema the schemas use: type, const, enum, required, properties,
+    """The subset of JSON Schema the schemas use (local $ref to $defs inlined first): type, const, enum, required, properties,
     additionalProperties (bool or schema), propertyNames, items, minLength, maxLength, pattern,
     minimum, maxItems, not."""
     t = sch.get("type")
@@ -160,10 +161,23 @@ def _check(value, sch, path, errors):
                 _check(v, extra, f"{path}.{k}", errors)
 
 
+def _inline(sch, root):
+    """The schema with its local references (`{"$ref": "#/$defs/<name>"}`) replaced by their target."""
+    if isinstance(sch, dict):
+        ref = sch.get("$ref", "")
+        if ref.startswith("#/$defs/"):
+            return _inline(root["$defs"][ref[len("#/$defs/"):]], root)
+        return {k: _inline(v, root) for k, v in sch.items() if k != "$defs"}
+    if isinstance(sch, list):
+        return [_inline(v, root) for v in sch]
+    return sch
+
+
 def validate(kind, doc):
     """The list of problems of a document (empty when valid)."""
     errors = []
-    _check(doc, schema(kind), kind, errors)
+    root = schema(kind)
+    _check(doc, _inline(root, root), kind, errors)
     return errors
 
 
@@ -264,13 +278,29 @@ def recap(export, lang=None):
     return "\n".join(lines)
 
 
-def header(export):
-    """The header lines of course.md for the plan's style (skin, profile, the settings changed)."""
-    import styles
+OBJECTS = ("cours", "interro", "cartes")
+
+
+def style_of(export, objet="cours"):
+    """(values, base) of the style of one output: plan.objets[objet] when the user gave that output
+    its own style in the Atelier, else the plan's style (plan.valeurs)."""
+    if objet not in OBJECTS:
+        raise DossierError(f"unknown output '{objet}'; admitted: {', '.join(OBJECTS)}")
     plan = export.get("plan") or {}
+    own = (plan.get("objets") or {}).get(objet) if not plan.get("lie", True) else None
+    if own and own.get("valeurs"):
+        return own["valeurs"], own.get("base")
     if not plan.get("valeurs"):
-        raise DossierError("the plan has no style yet: the user chooses it in the Atelier (Aperçu)")
-    return styles.header(plan["valeurs"], plan.get("base"))
+        raise DossierError("the plan has no style yet: the user chooses it in the Atelier (Style)")
+    return plan["valeurs"], plan.get("base")
+
+
+def header(export, objet="cours"):
+    """The header lines of course.md (objet cours) or of the mock-exam sources (objet interro) for the
+    plan's style (skin, profile, the settings changed)."""
+    import styles
+    values, base = style_of(export, objet)
+    return styles.header(values, base)
 
 
 # ---- pack and unpack -----------------------------------------------------------------------------
@@ -492,7 +522,7 @@ def autotest():
     for lang in ("fr", "en"):
         text = recap({**good, "dossier": dict(good["dossier"], lang=lang)}, lang)
         ok("Simplifier" in text and "Comparer" not in text and "Multiples" in text, f"recap {lang} scope")
-        ok(("Personnalisé, d'après Classique" if lang == "fr" else "Custom, after Classic") in text, f"recap {lang} style")
+        ok(("Personnalisé, d'après Standard" if lang == "fr" else "Custom, after Standard") in text, f"recap {lang} style")
         ok(len(text.splitlines()) == 13, f"recap {lang}: {len(text.splitlines())} lines")
     ok(header(good) == ["skin: basic", "profile: pupil", "size: 12"], f"header {header(good)}")
     try:
@@ -501,6 +531,10 @@ def autotest():
     except DossierError:
         pass
     md_in = "title: T\nskin: clean\nsize: 14\nlang: fr\n---\n# One\ntext\n"
+    own = dict(good, plan=dict(good["plan"], lie=False, objets={"interro": {"valeurs": dict(good["plan"]["valeurs"], skin="encre", size="10"), "base": "nb-condense"}}))
+    ok(header(own, "interro")[0] == "skin: encre" and header(own) == header(good), "header per output")
+    ok(header(dict(own, plan=dict(own["plan"], lie=True)), "interro") == header(good), "linked outputs share the style")
+    ok(style_of(own, "cartes")[0] == good["plan"]["valeurs"], "an output without its own style takes the plan's")
     out = apply_header(md_in, header(good))
     ok(out.startswith("title: T\nlang: fr\nskin: basic\nprofile: pupil\nsize: 12\n---\n"), "apply_header")
     # Split never cuts a character, and joins back.
@@ -604,8 +638,11 @@ def main():
             opts = dict(zip(a[4::2], a[5::2]))
             print(json.dumps([event(a[1], a[2], a[3], opts.get("--etat", "en-cours"), opts.get("--tour"))], ensure_ascii=False))
             return 0
-        if a[:1] == ["header"] and len(a) == 2:
-            print("\n".join(header(_load_json(a[1]))))
+        if a[:1] == ["header"] and len(a) in (2, 4) and (len(a) == 2 or a[2] == "--objet"):
+            print("\n".join(header(_load_json(a[1]), a[3] if len(a) == 4 else "cours")))
+            return 0
+        if a[:1] == ["skin"] and len(a) == 4 and a[2] == "--objet":
+            print(style_of(_load_json(a[1]), a[3])[0]["skin"])
             return 0
         if a[:1] == ["pack"] and len(a) >= 4:
             opts = dict(zip(a[4::2], a[5::2]))

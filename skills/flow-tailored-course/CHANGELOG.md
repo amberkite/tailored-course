@@ -31,6 +31,19 @@ before the course is written, the agent's progress step by step, and the downloa
   (priority 1, priority 2, known) with its rule shown in the page and a "Copy my summary" button.
   Offline: formulas are MathML made at build time (new dependency `latex2mathml`). Simulation
   sliders now fit a 320 px screen.
+- **New styles:** Standard (the base: A4, 10.5 pt, small margins, medium spacing), Airy, B&W
+  condensed and Encyclopedia, a new skin `encyclo` (TeX Gyre Termes, titles in small capitals, a
+  dropped capital on the first paragraph of each section, droplet 0.3.1 vendored; PDF/UA-1 checked with
+  veraPDF). The tablet is a setting, not a style. Classic, Large and airy, On a tablet and Ink saver
+  are gone.
+- **Atelier, Style zone redone:** styles on the left, the preview in the centre, the settings by group
+  (Page, Text, Spacing) on the right; one style for the course, the mock exam and the cards, or one
+  each (`plan.lie`, `plan.objets`; `dossier.py header --objet interro`, `dossier.py skin --objet
+  cartes`); the user's own styles saved and offered for every course; the number of pages of each
+  style, measured by the same engine. The cards take the font and colours of their style
+  (`"skin"` in cards.json).
+- **Pages: no scroll call.** `page_guard.py` refuses `scrollIntoView` (from a sticky bar it pulled the
+  Training page back at each notion); the Training autotest checks each wheel step.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
   ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
 - Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes

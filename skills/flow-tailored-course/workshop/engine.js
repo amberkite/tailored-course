@@ -134,8 +134,8 @@ export function createEngine(onProgress) {
       r.pdf = r.code === 0 ? readFile('/w/out.pdf').slice() : null;
       return r;
     },
-    async deck(cards, apkg) {
-      const r = await call('deck', cards, apkg);
+    async deck(cards, apkg, skin) {
+      const r = await call('deck', cards, apkg, skin || '');
       r.apkg = r.code === 0 ? readFile(apkg).slice() : null;
       return r;
     },

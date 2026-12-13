@@ -2,7 +2,7 @@
 the agent calls them. Every function returns JSON text for atelier.js.
 
     render(md, skin, options_json)  -> {"code", "out", "info"}; the PDF is at /w/out.pdf
-    deck(cards_json, apkg)          -> {"code", "out"}; build_deck.py of the skill
+    deck(cards_json, apkg, skin)    -> {"code", "out"}; build_deck.py of the skill (skin: the cards' style, or "")
     styles(lang)                    -> styles.catalogue()
     recommend(learner_json, lang)   -> styles.recommend()
     describe(choice_json, base, lang)
@@ -40,8 +40,13 @@ def render(md, skin, options_json):
     return json.dumps({"code": code, "out": buf.getvalue(), "info": info}, ensure_ascii=False, default=str)
 
 
-def deck(cards, apkg):
+def deck(cards, apkg, skin=""):
     buf = _Buf()
+    if skin:  # the style chosen for the cards: their font and colours (build_deck.py, "skin")
+        data = json.loads(pathlib.Path(cards).read_text(encoding="utf-8"))
+        data["skin"] = skin
+        cards = str(pathlib.Path(cards).with_name("cards-styled.json"))  # next to it: figure paths stay valid
+        pathlib.Path(cards).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     old_argv, old_out, old_err = sys.argv, sys.stdout, sys.stderr
     sys.argv = ["build_deck.py", cards, apkg]
     sys.stdout = sys.stderr = buf

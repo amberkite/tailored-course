@@ -23,6 +23,110 @@
    "maxLength": 40
   },
   "valeurs": {
+   "$ref": "#/$defs/valeurs"
+  },
+  "recommande": {
+   "type": "object"
+  },
+  "sorties": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "course",
+     "deck",
+     "mock-exam",
+     "practice",
+     "explore",
+     "notebooklm",
+     "video"
+    ]
+   }
+  },
+  "confirme": {
+   "type": "boolean"
+  },
+  "confirmeLe": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "maj": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "objets": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "The style of each output when they differ (the Atelier's Style zone): cours = the course PDF, interro = the mock exam and its key, cartes = the Anki cards (skin only: font and colours). Missing: every output takes valeurs.",
+   "properties": {
+    "cours": {
+     "type": "object",
+     "required": [
+      "valeurs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "valeurs": {
+       "$ref": "#/$defs/valeurs"
+      },
+      "base": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "style": {
+       "type": "string",
+       "maxLength": 60
+      }
+     }
+    },
+    "interro": {
+     "type": "object",
+     "required": [
+      "valeurs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "valeurs": {
+       "$ref": "#/$defs/valeurs"
+      },
+      "base": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "style": {
+       "type": "string",
+       "maxLength": 60
+      }
+     }
+    },
+    "cartes": {
+     "type": "object",
+     "required": [
+      "valeurs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "valeurs": {
+       "$ref": "#/$defs/valeurs"
+      },
+      "base": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "style": {
+       "type": "string",
+       "maxLength": 60
+      }
+     }
+    }
+   }
+  },
+  "lie": {
+   "type": "boolean",
+   "description": "true: one style for every output (the default)."
+  }
+ },
+ "$defs": {
+  "valeurs": {
    "type": "object",
    "required": [
     "skin",
@@ -37,8 +141,9 @@
      "enum": [
       "basic",
       "clean",
-      "lisible",
-      "encre"
+      "encre",
+      "encyclo",
+      "lisible"
      ]
     },
     "support": {
@@ -72,34 +177,6 @@
      ]
     }
    }
-  },
-  "recommande": {
-   "type": "object"
-  },
-  "sorties": {
-   "type": "array",
-   "items": {
-    "enum": [
-     "course",
-     "deck",
-     "mock-exam",
-     "practice",
-     "explore",
-     "notebooklm",
-     "video"
-    ]
-   }
-  },
-  "confirme": {
-   "type": "boolean"
-  },
-  "confirmeLe": {
-   "type": "string",
-   "maxLength": 40
-  },
-  "maj": {
-   "type": "string",
-   "maxLength": 40
   }
  }
 }

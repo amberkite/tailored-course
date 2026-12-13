@@ -188,11 +188,11 @@ one-page recap of `references/intake.md` §4 and wait for an explicit yes.
 the user says "you decide" for the rest, even when the brief already names a skin: show the four styles
 and wait for the answer. The renderer refuses a course whose header has neither `skin:` nor `profile:`
 (exit 2), so a skipped question stops the work at step 8. A style sets the skin and the four layout
-settings at once (`scripts/styles.py --list`): Classic, Large and airy, On a tablet, Ink saver. Run
+settings at once (`scripts/styles.py --list`): Standard, Airy, B&W condensed, Encyclopedia. Run
 `scripts/styles.py --recommend "<what the answers say>" --lang <fr|en>` (`references/intake.md` §3);
 it names the closest style, or "Custom, after <style>" with the settings that differ and one reason
-each (key `reasons`), since the recommendation is still `layout.py --recommend` (`eco`, 10.5 pt,
-compact, when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
+each (key `reasons`), since the recommendation is `layout.py --recommend`, named (Standard itself
+when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
 (question, names, descriptions; translate them faithfully for another language), the recommended
 style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
 `examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder

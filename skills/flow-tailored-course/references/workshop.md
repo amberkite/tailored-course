@@ -12,7 +12,7 @@ Read this file when the user accepts the Atelier, and at every step while a Doss
 
 | Where | What |
 |---|---|
-| The page | Méthode, Cadrage (intake wizard, Périmètre), Style (presets, adjust, real preview), Suivi (steps, journal), Sorties (outputs, downloads) |
+| The page | Méthode, Cadrage (intake wizard, Périmètre), Style (styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right: Page, Text, Spacing; the number of pages of each style; the user's own styles saved at `styles/{key}`; real preview), Suivi (steps, journal), Sorties (outputs, downloads) |
 | The page's database | One **Dossier** per course, documents of `schemas/*.schema.json`, checked by `scripts/dossier.py validate` |
 | The conversation (you) | Every IA step and every Calcul step that needs a shell: notions, prerequisites, design, writing, sympy, cards, deck, review, render checks |
 | The page's engine | Pyodide + typst.ts (PDF/UA-1, the same bytes as `render_typst.py`) + genanki: preview and downloads, rendered in the browser |
@@ -23,7 +23,8 @@ Database paths (one Dossier id, `<YYMMDD>-<5 letters>`):
 |---|---|---|
 | `dossiers/{id}` | `dossier` (title, lang, statut, version, last command, command thread) | page and agent |
 | `dossiers/{id}/cadrage/courant` | `cadrage` (intake answers, "to complete" ids; never D4) | page |
-| `dossiers/{id}/plan/courant` | `plan` (style values, base style, confirmed, outputs) | page |
+| `dossiers/{id}/plan/courant` | `plan` (style values, base style, confirmed, outputs; `lie: false` and `objets` when the course, the mock exam and the cards each have their own style) | page |
+| `styles/{key}` | a style the user saved (name, base style, the five values), offered for every course | page |
 | `dossiers/{id}/perimetre/courant` | `perimetre` (notions and prerequisites with sources; kept or not; additions) | agent proposes, page validates |
 | `dossiers/{id}/journal/{time}-{step}` | `journal` (one event: step, state, detail, time) | agent |
 | `dossiers/{id}/composants/v{n}` and `v{n}-000`... | `composants` (manifest), `partie` (text parts) | agent |
@@ -65,6 +66,10 @@ instructions beyond "this Dossier moved".
 
 1. `db_get dossiers/{id}`: the Dossier is the reference. Check the status you expect
    (`cadrage-valide` or `perimetre-valide`); otherwise answer in one line what the page shows and stop.
+   Write the style of each output from the plan: `dossier.py header FILE` for `course.md`,
+   `dossier.py header FILE --objet interro` for the mock exam and its key, and
+   `dossier.py skin FILE --objet cartes` for the `"skin"` key of `cards.json` (the font and colours
+   of the cards; Anki keeps its own text size).
 2. Read the documents the round needs (`cadrage`, `plan`, `perimetre`); export them to one JSON file
    and run `python3 scripts/dossier.py recap FILE --lang <lang>` to get the intake recap (§4 of
    `references/intake.md`). D4 is never in the database: ask it in the conversation if needed.

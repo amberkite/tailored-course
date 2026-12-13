@@ -135,10 +135,10 @@ elsewhere; `print.md` §0), named after the closest style: when it differs from 
 "custom, after <style>" with the settings that differ. Show the label, then each setting that differs
 with its reason (`reasons`, one sentence each, sourced in `print.md` §0 and §3 to §5); the user keeps
 it, picks another style, or adjusts a setting (skin, support, size, density, writing zones), which
-gives "custom, after <style>". Never propose `eco`, Ink saver or a size under 12 pt for a child or
+gives "custom, after <style>". Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or
 teenager who struggles, a dyslexic or low-vision reader, or with the skin `lisible`: the readability
 rules are required there (`print.md` §0), and the renderers advise against it, with a warning
-(`advice:`), but render it if the user keeps it. Ink saver has small writing zones, not none: the
+(`advice:`), but render it if the user keeps it. B&W condensed has small writing zones, not none: the
 engine has no "no lines" setting.
 
 The choice becomes the header lines of `styles.py --header <style> [--set size=12,...]` (`skin:`,
