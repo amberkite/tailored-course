@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/amberkite/tailored-course/compare/v0.4.0...v0.4.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **flow-tailored-course:** name GitHub for the DDD example in print.md, and check the release zips in CI ([#15](https://github.com/amberkite/tailored-course/issues/15)) ([68a04c6](https://github.com/amberkite/tailored-course/commit/68a04c6ad5b8ea97b9a19a455c328d75b3e46434))
+
 ## [0.4.0](https://github.com/amberkite/tailored-course/compare/v0.3.0...v0.4.0) (2026-12-13)
 
 
