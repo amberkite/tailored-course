@@ -8,6 +8,11 @@ before the course is written, the agent's progress step by step, and the downloa
   the recommended one marked, then "adjust a setting" (`scripts/styles.py`, labels in
   `templates/<lang>.json`, key `styles`). The recommendation is still `layout.py --recommend`
   (Standard itself when nothing points elsewhere).
+- **The Training page takes the Taste design** (`scripts/taste_kit.py`, `assets/taste-kit`): the kit of
+  Taste Skill v2.5.1 (MIT) built as one classic script with its fonts in base64, so the page still opens
+  from `file://` with no request; Taste's variety (palette, ground, radius, font pair) is dealt with a
+  seed, `"<title>|<date>"` by default, so the same course always gives the same bytes. `--design plain`
+  keeps the former look. The kit comes from the vault engine `taste-kit` (see `assets/taste-kit/README.md`).
 - **Links back from the secondary sections** (`scripts/autolinks.py`, `references/course-structure.md` §8):
   a target in the answer key, the Anki guide, the thesaurus or the annexes gets one line
   `↩ Linked from:` (`↩ Vient de :`) with a link to every place of the main path that calls it; never

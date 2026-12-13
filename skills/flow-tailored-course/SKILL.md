@@ -124,6 +124,9 @@ from the disk (`file://`, a Dropbox folder), offline, and makes **no request at 
 with its dynamic imports made static), no file loaded beside the page, no web fonts (embed them in
 base64). `page_guard.external()` refuses these in the markup and the CSS; the builder's test opens the
 page from `file://` in Chromium and counts the requests: zero.
+The Training page takes the **Taste design** by default (`scripts/taste_kit.py`, `assets/taste-kit`):
+the kit built as one classic script, its fonts embedded, and Taste's variety dealt with a seed
+(`<title>|<date>`), never with an unseeded random (`references/optional-outputs.md` §2).
 A page that is a **tool** (exercises, simulations) is not a showcase page with one section per screen:
 it uses an application frame, the notions on the left and one step at a time on the right. Above
 1280 px the frame fits the screen and its right pane scrolls inside, then hands the wheel back to the

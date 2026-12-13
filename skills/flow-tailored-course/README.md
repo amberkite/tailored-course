@@ -31,7 +31,7 @@ flowchart LR
 | 🃏 | `<YYMMDD>_<Subject>_Deck.apkg` | remember over time with Anki; stable identifiers, so an updated deck keeps progress |
 | 📝 | `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; separate answer key |
 | 🎧 | `notebooklm/` (option) | one source per section worth listening to (notions, answer key, thesaurus by default), without any learner profile |
-| ✍️ | `<YYMMDD>_<Subject>_Training.html` (option) | one offline page: exercises and guided simulations (predict, manipulate, explain) notion by notion, Anki-style ratings, "I can do it alone" boxes, a summary of what to review first |
+| ✍️ | `<YYMMDD>_<Subject>_Training.html` (option) | one offline page: exercises and guided simulations (predict, manipulate, explain) notion by notion, Anki-style ratings, "I can do it alone" boxes, a summary of what to review first; Taste design (MIT kit, embedded fonts, a palette dealt from the title and date) |
 | 🎬 | `video/` (option) | per notion, a storyboard (JSON, Markdown) and a playable HTML slideshow with subtitles |
 | 📦 | `Components/` and its zip | everything needed to rebuild or fix the course |
 

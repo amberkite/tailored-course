@@ -4,11 +4,11 @@ notion by notion, an Anki-like rating on each, "I can do it alone" boxes per not
 that ranks the notions by priority.
 
 Standalone script (standard library, `latex2mathml`, and from the same folder `build_practice_html.py`,
-`build_simulation_html.py`, `skins.py`, `page_guard.py`). It imports nothing from any other skill.
+`build_simulation_html.py`, `skins.py`, `page_guard.py`, `taste_kit.py`). It imports nothing from any other skill.
 
 Usage:
     build_training_html.py <practice.json> <out.html> [--sim <simulation.json>] [--training <training.json>]
-                           [--skin <name>]
+                           [--skin <name>] [--design taste|plain] [--seed <text>]
     build_training_html.py --autotest
 
 How it is made. The two builders of the skill write their pages as before (every exercise type,
@@ -21,6 +21,10 @@ inside and hands the wheel back to the page at its end, below the page alone scr
 stands alone (page_guard.external: opened from file://, offline, no request): every formula of the
 JSON files is MathML written at build time (latex2mathml), so the page works offline, on a tablet
 included. A formula made in the page (numbers of a generator) shows as readable text.
+
+Design: Taste by default (taste_kit.py: the kit of assets/taste-kit, a deal seeded by training.json
+"seed", else "<title>|<date>"; --seed overrides it), or --design plain (the former look, with the
+skin). Same input and seed, same bytes.
 
 training.json (optional; the notions of practice.json are the notions of the page)
 {
@@ -51,6 +55,7 @@ import build_practice_html as practice  # noqa: E402
 import build_simulation_html as simulation  # noqa: E402
 import page_guard  # noqa: E402
 import skins  # noqa: E402
+import taste_kit  # noqa: E402
 
 I18N = {
     "fr": {
@@ -218,7 +223,7 @@ def engine(page, scope, renames=()):
     return css, data, code
 
 
-def build_html(spec, sims=None, extra=None, skin=None):
+def build_html(spec, sims=None, extra=None, skin=None, design="taste", seed=None):
     lang = spec.get("lang", "en")
     T = I18N.get(lang, I18N["en"])
     extra = extra or {}
@@ -282,14 +287,27 @@ def build_html(spec, sims=None, extra=None, skin=None):
             .replace("__NOTIONS__", "\n".join(sections)).replace("__TOTAL__", str(len(data["items"]) + len(data["sims"])))
             .replace("__ENGINES__", "\n".join(f"<script>\n{c}</script>" for c in codes))
             .replace("__DATAS__", "\n".join(parts)).replace("__MATHML__", mblob).replace("__DATA__", blob)
-            .replace("__SKIN__", skins.html_override(skin) or ""))
+            .replace("__SKIN__", "" if design == "taste" else (skins.html_override(skin) or "")))
+    tk = taste_kit.parts(seed or default_seed(spec, extra)) if design == "taste" else None
+    page = (page.replace("__HTMLATTRS__", tk["attrs"] if tk else "").replace("__TASTE_HEAD__", tk["head"] if tk else "")
+            .replace("__TASTE_MAP__", tk["map"] if tk else "").replace("__TASTE_JS__", tk["script"] if tk else ""))
     for key, val in T.items():
         if isinstance(val, str):
             page = page.replace(f"__T_{key}__", html.escape(val.replace("{t}", title), quote=False))
     return page
 
 
-def build(practice_path, out_path, sim_path=None, training_path=None, skin=None):
+def default_seed(spec, extra):
+    """The seed of the Taste deal: training.json "seed", else "<title>|<date>" (training.json "date",
+    else practice.json "date", else the title alone). Never today's date: the same input, the same page."""
+    extra = extra or {}
+    if extra.get("seed"):
+        return str(extra["seed"])
+    date = extra.get("date") or spec.get("date") or ""
+    return f"{spec['title']}|{date}" if date else spec["title"]
+
+
+def build(practice_path, out_path, sim_path=None, training_path=None, skin=None, design="taste", seed=None):
     try:
         spec = json.loads(pathlib.Path(practice_path).read_text(encoding="utf-8"))
         sims = json.loads(pathlib.Path(sim_path).read_text(encoding="utf-8")) if sim_path else None
@@ -304,8 +322,10 @@ def build(practice_path, out_path, sim_path=None, training_path=None, skin=None)
         return 1, "invalid input:\n  - " + "\n  - ".join(errs)
     try:
         skin = skins.resolve(skin or spec.get("skin"))
-        page = build_html(spec, sims, extra, skin)
-    except (TrainingError, skins.SkinError) as e:
+        if design not in ("taste", "plain"):
+            raise TrainingError(f"design: taste or plain, not {design!r}")
+        page = build_html(spec, sims, extra, skin, design, seed)
+    except (TrainingError, skins.SkinError, taste_kit.KitError) as e:
         return 1, f"invalid input: {e}"
     guard = page_guard.problems(page) + page_guard.external(page)
     if guard:
@@ -319,12 +339,13 @@ def build(practice_path, out_path, sim_path=None, training_path=None, skin=None)
 
 
 SHELL = r"""<!DOCTYPE html>
-<html lang="__LANG__">
+<html lang="__LANG__"__HTMLATTRS__>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>__TITLE__ · __T_suffix__</title>
+__TASTE_HEAD__
 <style>
 __CSS__
 </style>
@@ -439,6 +460,7 @@ footer.shell{max-width:820px;margin:0 auto;padding:24px 20px 48px;color:var(--so
 @media (forced-colors:active){.dot,.prog .pbar i{forced-color-adjust:none}.rt input:checked+span{outline:3px solid Highlight}}
 @media print{.tbar,.totop,.tools,.rate2,.rail,.npf{display:none}.app.js .slot>*{display:block!important}.notion[hidden]{display:flex!important}.app{display:block;height:auto}}
 </style>
+__TASTE_MAP__
 __SKIN__
 </head>
 <body>
@@ -641,6 +663,7 @@ if (location.hash) reveal(decodeURIComponent(location.hash.slice(1)));
 refresh();
 })();
 </script>
+__TASTE_JS__
 </body>
 </html>
 """
@@ -671,8 +694,22 @@ def autotest():
             bad.append("not one section per notion")
         if "<script\n" in page:
             bad.append("a script tag was broken")
+        # the Taste design (default): the kit in the page, a seeded deal; another seed, another page;
+        # the plain design has no kit
+        if "data-tirage=" not in page or "@layer taste" not in page:
+            bad.append("the Taste design is missing from the default page")
+        other = pathlib.Path(tmp) / "t3.html"
+        build(ex / "practice.json", other, ex / "simulation.json", ex / "training.json", seed="another seed")
+        if re.search(r'data-tirage="[^"]*"', other.read_text(encoding="utf-8")).group(0) == re.search(r'data-tirage="[^"]*"', page).group(0):
+            bad.append("the seed does not reach the deal")
+        plain = pathlib.Path(tmp) / "t4.html"
+        code, msg = build(ex / "practice.json", plain, ex / "simulation.json", ex / "training.json", design="plain")
+        ptext = plain.read_text(encoding="utf-8") if not code else ""
+        if code or "data-tirage" in ptext or "@layer taste" in ptext or "__" + "TASTE" in ptext:
+            bad.append(f"the plain design: {msg if code else 'holds the kit'}")
         if not bad:
             bad += browser_check(out)
+            bad += [f"plain: {x}" for x in browser_check(plain)]
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
@@ -705,6 +742,10 @@ def browser_check(path):
         pg.on("request", lambda r: net.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
         pg.goto(path.as_uri())
         pg.wait_for_timeout(300)
+        ft = pg.evaluate("""async () => { await document.fonts.ready; return [!!document.documentElement.dataset.tirage,
+            getComputedStyle(document.body).fontFamily, getComputedStyle(document.querySelector('h1')).fontFamily]; }""")
+        if ft[0] and not (ft[1].startswith('"Funnel Sans"') and ft[2].startswith('"Funnel Display"')):
+            bad.append(f"Taste fonts not applied: {ft[1:]}")
         left = pg.evaluate("document.querySelectorAll('#items > *, #s-sims > *').length")
         placed = pg.evaluate("document.querySelectorAll('.slot .card').length")
         if left or not placed:
@@ -784,14 +825,15 @@ def main(argv):
     args, opts = [], {}
     it = iter(argv)
     for a in it:
-        if a in ("--sim", "--training", "--skin"):
+        if a in ("--sim", "--training", "--skin", "--design", "--seed"):
             opts[a[2:]] = next(it, None)
         else:
             args.append(a)
     if len(args) != 2:
         print(__doc__)
         return 2
-    code, msg = build(args[0], args[1], opts.get("sim"), opts.get("training"), opts.get("skin"))
+    code, msg = build(args[0], args[1], opts.get("sim"), opts.get("training"), opts.get("skin"),
+                      opts.get("design") or "taste", opts.get("seed"))
     print(msg)
     return code
 

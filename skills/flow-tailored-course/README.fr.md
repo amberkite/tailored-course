@@ -31,7 +31,7 @@ flowchart LR
 | 🃏 | `<AAMMJJ>_<Sujet>_Deck.apkg` | retenir dans la durée avec Anki ; identifiants stables, une mise à jour garde la progression |
 | 📝 | `<AAMMJJ>_<Sujet>_MockExam.pdf` et `_MockExam_Answers.pdf` | se mettre en conditions d'examen ; le corrigé à part |
 | 🎧 | `notebooklm/` (option) | une source par section à écouter (notions, correctif, thésaurus par défaut), sans aucun profil de l'apprenant |
-| ✍️ | `<AAMMJJ>_<Sujet>_Training.html` (option) | une page hors ligne : exercices et simulations guidées (prédire, manipuler, expliquer) notion par notion, notes façon Anki, cases « Je sais le faire seul », synthèse de ce qu'il faut revoir d'abord |
+| ✍️ | `<AAMMJJ>_<Sujet>_Training.html` (option) | une page hors ligne : exercices et simulations guidées (prédire, manipuler, expliquer) notion par notion, notes façon Anki, cases « Je sais le faire seul », synthèse de ce qu'il faut revoir d'abord ; design Taste (kit MIT, polices intégrées, palette tirée du titre et de la date) |
 | 🎬 | `video/` (option) | par notion, un scénario (JSON, Markdown) et un diaporama HTML jouable, sous-titré |
 | 📦 | `Components/` et son zip | tout ce qu'il faut pour refaire ou corriger le cours |
 

@@ -51,6 +51,14 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   end (`overscroll-behavior: auto`); below 1280 px the page alone scrolls. A link from the summary
   opens the notion and the step of its target. The open notion and step are kept with the answers.
   The summary below the frame has a free height.
+- **The Taste design, by default** (`--design taste`; `--design plain` for the former look): the page
+  carries the taste-kit (`assets/taste-kit`, Taste Skill v2.5.1, MIT): its style sheet in a cascade
+  layer (the page's own rules win), its script, its fonts in base64 (Funnel Display, Funnel Sans,
+  DM Mono, OFL), and a **seeded deal** of palette, ground, radius and font pair, so two courses look
+  different and the same course always looks the same. Seed: `training.json` `"seed"`, else
+  `"<title>|<date>"` (`"date"` in training.json or practice.json), else the title; `--seed` overrides it.
+  Never today's date. The colour scheme follows the dealt palette; the exercise cards stay white and
+  take the first dealt colour that reads on white (4.5:1). The PDF skin does not apply to this page.
 - On every exercise and every simulation: the four Anki ratings (Again, Hard, Good, Easy). In every
   simulation: a "done" box under Predict, Manipulate and Explain. At the end of every notion: the
   "Remember" box (folded) and three **"I can do it alone"** boxes.
