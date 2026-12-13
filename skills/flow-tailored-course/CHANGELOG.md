@@ -11,6 +11,11 @@ before the course is written, the agent's progress step by step, and the downloa
 - **Every internal link works both ways** (`scripts/autolinks.py`, `references/course-structure.md` §8):
   a target that a place links to, without linking back, gets one line `↩ Linked from:` (`↩ Vient de :`)
   with a link to each such place. On a 74-page real course: 190 links without return before, 0 after.
+- **The `→ answer` link closes the statement** (before the rating boxes, or after the exercise),
+  instead of standing right after the label.
+- **Boxes to tick for every self-assessment, tables included:** an empty cell under a "rating" /
+  "note" column gets four short boxes (a legend follows the table), under a header ending with "?"
+  yes/no boxes. New markers `<!-- rating: short -->` and `<!-- yesno -->`.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
   ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
 - Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes

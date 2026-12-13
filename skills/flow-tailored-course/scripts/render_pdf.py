@@ -175,6 +175,60 @@ def choice_guard(src, skin, options, defaults):
     return None
 
 
+RATING_SHORT = "<!-- rating: short -->"
+YESNO = "<!-- yesno -->"
+
+
+def _cells(row):
+    """The cells of a Markdown table row (no outer pipes); None when the line is no table row."""
+    r = row.strip()
+    if not r.startswith("|"):
+        return None
+    return [c.strip() for c in r.strip("|").split("|")]
+
+
+def fill_boxes(sections, labels):
+    """Every self-assessment gets boxes to tick, tables included (the rule of the course). In a table:
+    a `<!-- rating -->` becomes the short form `<!-- rating: short -->` (four small boxes with an
+    initial), an empty cell under a header holding a word of `boxes.rating_words` ("note", "rating")
+    gets it too, an empty cell under a header ending with "?" gets `<!-- yesno -->`; a table with short
+    boxes is followed by the legend of the initials (`boxes.legend`). Idempotent; code untouched."""
+    box = labels.get("boxes", {})
+    words = [w.lower() for w in box.get("rating_words", [])]
+    legend = f"*{box['legend']}*" if box.get("legend") else None
+    out = []
+    for title, function, content in sections:
+        lines, code = content.split("\n"), autolinks.line_states(content.split("\n"))
+        new, i = [], 0
+        while i < len(lines):
+            head = _cells(lines[i]) if not code[i] else None
+            sep = _cells(lines[i + 1]) if head and i + 1 < len(lines) else None
+            if not (head and sep and all(re.fullmatch(r":?-{3,}:?", c) for c in sep)):
+                new.append(lines[i])
+                i += 1
+                continue
+            kinds = [RATING_SHORT if any(w in h.lower() for w in words) else YESNO if h.endswith("?") else None
+                     for h in head]
+            new += lines[i:i + 2]
+            i += 2
+            short = False
+            while i < len(lines) and _cells(lines[i]) is not None and not code[i]:
+                cells = _cells(lines[i])
+                cells = [re.sub(r"<!--\s*(?:rating|note)\s*-->", RATING_SHORT, c) for c in cells]
+                cells = [kinds[k] if not c and k < len(kinds) and kinds[k] else c for k, c in enumerate(cells)]
+                short = short or any(RATING_SHORT in c for c in cells)
+                new.append("| " + " | ".join(cells) + " |")
+                i += 1
+            if short and legend:
+                j = i
+                while j < len(lines) and not lines[j].strip():
+                    j += 1
+                if j >= len(lines) or lines[j].strip() != legend:
+                    new += ["", legend]
+        out.append((title, function, "\n".join(new)))
+    return out
+
+
 def link_course(meta, sections):
     """(exit code, sections) after the automatic links of autolinks.py; the same sections when the
     header says `autolinks: no`. The `note:` lines (an item written twice, an answer without statement,
@@ -186,7 +240,7 @@ def link_course(meta, sections):
                                    BREAK_KEPT, notes)
         for note in notes + autolinks.anchor_notes(sections):  # never an error: the render goes on
             print(note, file=sys.stderr)
-        return 0, sections
+        return 0, fill_boxes(sections, load_labels(meta.get("lang", "en")))
     except autolinks.AutolinkUsageError as e:
         print(f"error: {e}")
         return 2, sections
@@ -239,6 +293,11 @@ def prepare(md, base, labels, lay=None, anchors=None):
     r = labels["ratings"]
     chips = (f'<span class="ratings"><span class="chip r">☐ {r["again"]}</span><span class="chip o">☐ {r["hard"]}</span>'
              f'<span class="chip g">☐ {r["good"]}</span><span class="chip b">☐ {r["easy"]}</span></span>')
+    rs, yn = labels.get("ratings_short", {}), labels.get("yesno", {})
+    short = (f'<span class="ratings short"><span class="chip r">☐ {rs.get("again", "")}</span><span class="chip o">☐ {rs.get("hard", "")}</span>'
+             f'<span class="chip g">☐ {rs.get("good", "")}</span><span class="chip b">☐ {rs.get("easy", "")}</span></span>')
+    md = re.sub(r"<!--\s*(?:rating|note):\s*short\s*-->", lambda m: short, md)
+    md = re.sub(r"<!--\s*yesno\s*-->", lambda m: f'<span class="yesno">☐ {yn.get("yes", "")} ☐ {yn.get("no", "")}</span>', md)
     md = re.sub(r"<!--\s*(?:rating|note)\s*-->", lambda m: chips, md)
     md = re.sub(r"<!--\s*(?:pagebreak|saut)\s*-->", '\n\n<div class="pagebreak"></div>\n\n', md)
     anchors = set() if anchors is None else anchors

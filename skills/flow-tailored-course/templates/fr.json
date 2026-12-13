@@ -10,6 +10,22 @@
    "good": "Correct",
    "easy": "Facile"
   },
+  "ratings_short": {
+   "again": "R",
+   "hard": "D",
+   "good": "C",
+   "easy": "F"
+  },
+  "yesno": {
+   "yes": "oui",
+   "no": "non"
+  },
+  "boxes": {
+   "rating_words": [
+    "note"
+   ],
+   "legend": "Cases : R = À revoir, D = Difficile, C = Correct, F = Facile."
+  },
   "callouts": {
    "tip": "Conseil",
    "question": "Question",

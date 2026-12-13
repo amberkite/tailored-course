@@ -195,6 +195,8 @@ class Builder:
 
     def inline(self, text):
         text = re.sub(r"_{4,}", "<tcblank>", text)
+        text = re.sub(r"<!--\s*(?:rating|note):\s*short\s*-->", "<tcratingsshort>", text)
+        text = re.sub(r"<!--\s*yesno\s*-->", "<tcyesno>", text)
         text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<tcratings>", text)
         text = re.sub(r"</?b>", "**", text)
         text = re.sub(r"</?i>", "*", text)
@@ -453,7 +455,8 @@ def source(meta, sections, base, labels, lay, skin):
     cfg.update(
         text_x=text_x,
         labels={"contents": labels["contents"], "section": labels["section"], "page": labels["page"],
-                "ratings": labels["ratings"]},
+                "ratings": labels["ratings"], "ratings_short": labels.get("ratings_short", {}),
+                "yesno": labels.get("yesno", {})},
         meta={"title": meta.get("title", ""), "subtitle": meta.get("subtitle", ""),
               "kicker": meta.get("kicker", ""), "reader": re.sub(r"</?b>", "**", meta.get("for", "")),
               "footer": own, "lang": meta.get("lang", "en"),
@@ -652,6 +655,13 @@ def autotest():
     import itertools
     import shutil
     bad = []
+    lab = render_pdf.load_labels("fr")
+    boxed = render_pdf.fill_boxes([("S", "", "| Question | Ma note avant | J'ai progressé ? | Notion |\n|---|---|---|---|\n"
+                                         "| Q1 | | | x |\n| Q2 | <!-- rating --> | non | |\n\nSuite")], lab)
+    want = ("| Q1 | <!-- rating: short --> | <!-- yesno --> | x |\n| Q2 | <!-- rating: short --> | non |  |\n\n"
+            f"*{lab['boxes']['legend']}*\n\nSuite")
+    if want not in boxed[0][2] or render_pdf.fill_boxes(boxed, lab) != boxed:
+        bad.append(f"boxes in tables: {boxed[0][2]!r}")
     try:
         typst = compiler()
     except UsageError as e:

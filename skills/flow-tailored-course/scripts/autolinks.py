@@ -21,7 +21,8 @@ then reach the engines untouched):
                  One-letter words (`Q`, `P`) count in capitals only.
     Answers      every section whose title matches render_pdf.BREAK_KEPT is an answer key. An item of
                  an answered kind found outside them (the statement, first occurrence) and inside one
-                 (the answer) gets `[→ answer](#...)` after its label or heading, and the answer
+                 (the answer) gets `[→ answer](#...)` at the end of its statement (before its rating
+                 boxes, else at the end of its text, else in a paragraph closing the block), and the answer
                  `[← statement](#...)` (labels `to_answer`, `to_statement`). A `**Quiz.**` answer links
                  back to the quiz heading (a heading holding a word of `render.autolinks.quiz`). An item
                  written twice outside the answer key, an answer without statement, numbered items
@@ -558,7 +559,7 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
                                            wrapped.get(i, ()))
 
     # 3. statement and answer, both ways; the quiz answers back to the quiz heading
-    after, before, label_nav = {}, {}, {}
+    after, before, label_nav, tail = {}, {}, {}, {}
     for key, ans in course.answer_of.items():
         if key == ("quiz",):
             quiz = course.statement.get(key)
@@ -569,7 +570,7 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
         if not st:
             continue
         a_anchor, s_anchor = course.anchor_of(ans, True), course.anchor_of(st)
-        nav(course, st, a_anchor, vocab.to_answer, after, label_nav)
+        nav_end(course, st, a_anchor, vocab.to_answer, tail)
         nav(course, ans, s_anchor, vocab.to_statement, after, label_nav)
     for o in course.occ:
         if o.get("marker") and o.get("marker") != course.hand_before(o):
@@ -587,6 +588,11 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
         line = lines[s][i]
         m = LABEL.match(line)
         lines[s][i] = line[:m.end("label")] + text + line[m.end("label"):]
+    for (s, j), (mode, link) in tail.items():
+        if mode == "rating":
+            lines[s][j] = RATING.sub(lambda r: f" {link} {r.group(0).strip()}", lines[s][j], count=1)
+        elif mode == "inline":
+            lines[s][j] = lines[s][j].rstrip() + " " + link
     out = []
     for s, (title, function, _) in enumerate(sections):
         new = []
@@ -596,6 +602,8 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
             new.append(line)
             if (s, i) in after:
                 new += [after[(s, i)], ""]
+            if tail.get((s, i), ("",))[0] == "para":
+                new += ["", tail[(s, i)][1]]
         text = sub_outside_code(LINKS_MARKER, lambda m: "", "\n".join(new))
         out.append((title, function, text))
     return back_links(out, vocab, course.answer)
@@ -649,12 +657,17 @@ def back_links(sections, vocab, answer):
                 for lk in LINK.finditer(line.split("↩")[0]):
                     ctx_of.append((lk.group(2), item, head, (f"s{s}", title), s, i))
 
+    codes = [line_states(ls) for ls in lines]
+
     def block(a):
         """(sec, first line, end line) of the block an anchor opens."""
         s, i, kind, _ = where[a]
         j = i + 1
         while j < len(lines[s]):
             ln = lines[s][j]
+            if codes[s][j]:
+                j += 1
+                continue
             if HEADING.match(ln) or ANCHOR.fullmatch(ln.strip()) or (kind == "label" and LABEL.match(ln) and LABEL.match(ln).group("name")):
                 break
             j += 1
@@ -691,6 +704,36 @@ def back_links(sections, vocab, answer):
         tail = [] if j < len(lines[s]) and not lines[s][j].strip() else [""]
         lines[s][j:j] = (["", text] + tail) if i >= 0 else [text] + tail
     return [(t, f, "\n".join(lines[s])) for s, (t, f, _) in enumerate(sections)]
+
+
+RATING = re.compile(r"[ ]?<!--\s*rating\s*-->")
+OWN_PARAGRAPH = re.compile(r"^\s*(?:[|!>*+-]|\d+[.)]\s|\$\$|<|```|~~~)")
+
+
+def nav_end(course, o, anchor, label, tail):
+    """Plan the link of a statement to its answer at the END of the statement, unless it is there:
+    before the `<!-- rating -->` boxes of a bold-label item, else at the end of its last line of
+    running text, else (a heading, or a block that ends with a list, a table, an image, a formula)
+    in its own paragraph after the last line of the block."""
+    s, i = o["sec"], o["line"]
+    lines, link = course.lines[s], f"[{label}](#{anchor})"
+    if any(f"]({'#' + anchor})" in lines[j] and f"[{label}]" in lines[j] for j in range(i, o["end"])):
+        return
+    last = None
+    for j in range(i, o["end"]):
+        text = re.sub(r"<!--.*?-->", "", lines[j]).strip()
+        if o["form"] == "label" and RATING.search(lines[j]):
+            tail[(s, j)] = ("rating", link)
+            return
+        if text and (j > i or o["form"] == "label"):
+            last = j
+    if last is None:
+        last = i
+    if o["form"] == "label" and not course.protected[s][last] and not OWN_PARAGRAPH.match(lines[last]) \
+            and (last == i or not lines[last].lstrip().startswith("**")):
+        tail[(s, last)] = ("inline", link)
+    else:
+        tail[(s, last)] = ("para", link)
 
 
 def nav(course, o, anchor, label, after, label_nav):
@@ -888,7 +931,7 @@ def edge_checks(en):
             ("markers in inline code", "`<!-- links: code = Exercise 9 -->` and `<!-- anchor: inline -->`"),
             ("markers in a code block", "```\n<!-- liens: block = Nowhere -->\n<!-- anchor: fenced -->\n```"),
             ("a mention still linked", "See [exercise 1](#exercise-1-real)."),
-            ("an answer in a second answer key", "### Exercise 2 (two)\n[→ answer](#tc-answer-exercise-2)"),
+            ("an answer in a second answer key", "```\n\n[→ answer](#tc-answer-exercise-2)\n\n### Exercise 1 - Again"),
             ("back from the second answer key", "**Exercise 2.** [← statement](#exercise-2-two)"),
             ("a target holding ' = '", "a [ratio](#ratio-a-b), the [idea](#notion-2-the-idea)."),
             ("a #slug and a #s<n> target", "The [idea](#notion-2-the-idea). The [whole](#s1)."),
@@ -939,17 +982,17 @@ def autotest():
     out = apply(meta, secs, en)
     body = "\n".join(c for _, _, c in out)
     want = [
-        ("statement -> answer (label)", "<!-- anchor: tc-question-1 -->**Q1.** [→ answer](#tc-answer-question-1) What"),
+        ("statement -> answer (label)", "<!-- anchor: tc-question-1 -->**Q1.** What is a [slope](#notion-1-the-slope)? [→ answer](#tc-answer-question-1) <!-- rating -->"),
         ("back to the sources (label)", "<!-- zone: 2 -->\n\n↩ Linked from: [Q3](#tc-question-3) · [Answer key](#s3)\n\n<!-- anchor: tc-question-2"),
         ("back to the sources (heading)", "## Notion 1 - The slope\n\n↩ Linked from: [Answer key](#s3) · [Q1 (answer)](#tc-answer-question-1)\n\nThe slope"),
         ("back to the sources (section)", "↩ Linked from: [Notion 1 - The slope](#notion-1-the-slope)\n\n## The quiz"),
-        ("back after the heading's own link", "### Exercise 1 (guided) - The walker\n[→ answer](#tc-answer-exercise-1)\n\n↩ Linked from: [Answer key](#s3)\n\nStatement"),
+        ("back under the heading", "### Exercise 1 (guided) - The walker\n\n↩ Linked from: [Answer key](#s3)\n\nStatement"),
         ("answer -> statement (label)", "<!-- anchor: tc-answer-question-1 -->**Q1.** [← statement](#tc-question-1) Rise"),
-        ("statement -> answer (heading)", "### Exercise 1 (guided) - The walker\n[→ answer](#tc-answer-exercise-1)\n"),
+        ("statement -> answer (heading)", "A rise there.\n\n[→ answer](#tc-answer-exercise-1)\n\n### Exercise 2"),
         ("answer -> heading statement", "**Exercise 1.** [← statement](#exercise-1-guided-the-walker)"),
         ("quiz answer -> quiz heading", "**Quiz.** [← statement](#the-quiz)"),
         ("mention list", "Same as [Q1](#tc-question-1) and [Q2](#tc-question-2), then Q9. Q3 stays plain here."),
-        ("mention after protected spans", "and [Q3](#tc-question-3). <!-- rating -->"),
+        ("mention after protected spans", "and [Q3](#tc-question-3). [→ answer](#tc-answer-question-2) <!-- rating -->"),
         ("anchor of a mentioned item", "<!-- anchor: tc-question-3 -->**Q3.**"),
         ("mention outside the item's block", "[Q1](#tc-question-1) does not"),
         ("mention of a notion", "as in [notion 1](#notion-1-the-slope)"),
@@ -1004,7 +1047,7 @@ def autotest():
     meta, secs = parse(FR)
     out = apply(meta, secs, fr)
     body = "\n".join(c for _, _, c in out)
-    for what, text in (("statement -> answer, hand anchor", "### Exercice 2\n[→ correctif](#ma-reponse)"),
+    for what, text in (("statement -> answer, hand anchor", "Suite.\n\n[→ correctif](#ma-reponse)"),
                        ("answer -> statement", "<!-- anchor: ma-reponse -->**Exercice 2.** [← énoncé](#exercice-2)"),
                        ("mention", "l'[exercice 1](#exercice-1-la-recette)"),
                        ("chain", "exercices 1 et [2](#exercice-2)"),

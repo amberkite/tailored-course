@@ -10,6 +10,22 @@
    "good": "Good",
    "easy": "Easy"
   },
+  "ratings_short": {
+   "again": "A",
+   "hard": "H",
+   "good": "G",
+   "easy": "E"
+  },
+  "yesno": {
+   "yes": "yes",
+   "no": "no"
+  },
+  "boxes": {
+   "rating_words": [
+    "rating"
+   ],
+   "legend": "Boxes: A = Again, H = Hard, G = Good, E = Easy."
+  },
   "callouts": {
    "tip": "Tip",
    "question": "Question",

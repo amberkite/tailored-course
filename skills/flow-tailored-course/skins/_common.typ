@@ -137,14 +137,23 @@
 
 #let blank() = box(width: theme.blank.width, height: 1.1em, baseline: 0.2em, stroke: (bottom: theme.blank.stroke))
 
-#let ratings() = {
+// The four Anki ratings as boxes to tick; `short`: initials only, for a table cell (a legend
+// under the table, added by render_pdf.fill_boxes, names them).
+#let ratings(short: false) = {
   let c = theme.chip
-  let chip(col, t) = box(stroke: c.stroke + col, radius: c.radius, inset: (x: c.pad, y: 1.5pt), fill: c.at("fill", default: none),
-    text(size: pt(c.size), weight: "bold", fill: col,
+  let chip(col, t) = box(stroke: c.stroke + col, radius: c.radius, inset: (x: if short { 2pt } else { c.pad }, y: 1.5pt),
+    fill: c.at("fill", default: none), text(size: pt(c.size), weight: "bold", fill: col,
       [#box(width: 0.65em, height: 0.65em, stroke: 0.6pt + col, baseline: 0.05em) #t]))
-  let r = cfg.labels.ratings
+  let r = if short { cfg.labels.ratings_short } else { cfg.labels.ratings }
   let (a, b, g, e) = c.colors
-  box(chip(a, r.again) + h(3pt) + chip(b, r.hard) + h(3pt) + chip(g, r.good) + h(3pt) + chip(e, r.easy))
+  let gap = if short { 1.5pt } else { 3pt }
+  box(chip(a, r.again) + h(gap) + chip(b, r.hard) + h(gap) + chip(g, r.good) + h(gap) + chip(e, r.easy))
+}
+
+// Yes or no, two boxes to tick (a table cell under a header ending with "?").
+#let yesno() = {
+  let b = box(width: 0.65em, height: 0.65em, stroke: 0.6pt, baseline: 0.05em)
+  box([#b #cfg.labels.yesno.yes #h(4pt) #b #cfg.labels.yesno.no])
 }
 
 // The anchor of a heading (`[text](#slug)`), set by render_typst.py with the slug of render_pdf.py;
@@ -157,6 +166,8 @@
   prefix-label-uses: false, raw-typst: false, html: (
     tcblank: ("void", a => blank()),
     tcratings: ("void", a => ratings()),
+    tcratingsshort: ("void", a => ratings(short: true)),
+    tcyesno: ("void", a => yesno()),
     tcanchor: ("void", a => if a.at("name", default: "") != "" { anchor(a.name) }),
     tclook: ("void", a => {
       let l = a.at("level", default: "")
