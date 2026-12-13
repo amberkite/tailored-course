@@ -120,7 +120,9 @@ def check_profile(name):
         return None
     n = str(name).strip().lower()
     if n not in PROFILES:
-        raise LayoutError(f"unknown profile '{name}'; admitted profiles: {', '.join(PROFILES)}")
+        hint = (" (an unfilled template placeholder: ask the user the style, intake F4, and the layout, F5)"
+                if "{{" in str(name) else "")
+        raise LayoutError(f"unknown profile '{name}'; admitted profiles: {', '.join(PROFILES)}{hint}")
     return n
 
 
@@ -464,8 +466,18 @@ def parse_learner(text):
         if "=" not in part:
             raise LayoutError(f"learner field without '=': {part}")
         k, v = (x.strip() for x in part.split("=", 1))
-        out[k.lower()] = v
+        k = LEARNER_ALIASES.get(k.lower().replace("-", "_"), k.lower().replace("-", "_"))
+        if k not in LEARNER_KEYS:
+            # a typo or an unknown key would silently drop a need (a low-vision reader at 10.5 pt)
+            raise LayoutError(f"unknown learner key '{k}'; admitted keys: {', '.join(sorted(LEARNER_KEYS))}"
+                              f" (low vision: dyslexia=yes)")
+        out[k] = v
     return out
+
+
+LEARNER_KEYS = {"age", "struggling", "dyslexia", "reading", "bw", "review"}
+LEARNER_ALIASES = {"low_vision": "dyslexia", "lowvision": "dyslexia", "visually_impaired": "dyslexia",
+                   "dys": "dyslexia", "black_and_white": "bw", "difficulty": "struggling"}
 
 
 def recommend(learner=None, lang="en"):

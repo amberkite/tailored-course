@@ -101,7 +101,7 @@ printed for a confident adult only: line height 1.2, about 68 characters per lin
 `references/print.md` §5) and `writing` (`small`, `normal`, `large`: answer zones x 0.75 / 1 / 1.5).
 **The default is the profile `eco`** (since 0.10.0, to spare paper, `references/print.md` §0): skin `basic`,
 A4, 10.5 pt, the text the full width between margins of 14 mm (16 mm at the bottom), compact, normal zones;
-DDD example: 40 pages before, 28 with `eco`. At 10 and 10.5 pt the text runs the full width; at 12 to 14 pt
+DDD example: 40 pages before, 28 with `eco` (Typst; Chromium 38 to 29). At 10 and 10.5 pt the text runs the full width; at 12 to 14 pt
 margins follow from the measure (45 to 70 characters), never set. The readability rules (12 pt at least,
 45 to 70 characters, line height 1.3 to 1.5) stay **required** for the profile `struggling-child`, a pupil
 who struggles, the skin `lisible` and any dyslexic or low-vision reader (a size under 12 pt is refused
