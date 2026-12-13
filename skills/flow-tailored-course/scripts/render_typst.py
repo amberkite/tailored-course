@@ -567,11 +567,13 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
         (n, sections[n][0], pages.count(n)) for n in range(len(sections))]
     info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"],
             "per_section": per, "skin": skin, "engine": "typst",
-            "layout": dict(lay["settings"], profile=lay["profile"])}
+            "layout": dict(lay["settings"], profile=lay["profile"]), "advice": list(lay["notes"])}
     print(f"written: {pdf_path.name} - {len(pages)} pages, {len(sections)} sections, "
           f"{report['links']} internal links (Typst {TYPST_VERSION})")
     for n, t, c in per:
         print(f"  {'S' + str(n) if n >= 0 else '--'} {t}: {c} page(s)")
+    for line in lay["notes"]:  # also in the output, next to the stderr line from layout.resolve()
+        print(line)
     return 0, info
 
 
@@ -787,12 +789,13 @@ def autotest():
                 tag = f"{name}/{sup}/{size}/{den}"
                 pdf = d / "grid.pdf"
                 opts = {"support": sup, "size": size, "density": den}
-                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
                     code, info = render(src, pdf, name, opts)
-                if name == "lisible" and float(size) < layout.READABLE_FLOOR:  # the readability rules
-                    if code != 2 or "print.md §3" not in out.getvalue():
-                        bad.append(f"layout {tag}: exit {code}, want 2 (under 12 pt with lisible)")
-                    continue
+                if name == "lisible" and float(size) < layout.READABLE_FLOOR:  # advice, never a refusal
+                    if code != 0 or "print.md §3" not in out.getvalue() or "advice:" not in err.getvalue() \
+                            or not info.get("advice"):
+                        bad.append(f"layout {tag}: exit {code}, want 0 with the advice (under 12 pt with lisible)")
+                        continue
                 if code != 0:
                     bad.append(f"layout {tag}: render failed with code {code}")
                     continue

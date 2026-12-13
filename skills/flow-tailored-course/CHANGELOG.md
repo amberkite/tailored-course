@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 - 2026-12-13
+**The skill never refuses a layout choice of the user; it advises.** A size under 12 pt used to stop the render (exit 2) for the profile `struggling-child`, the skin `lisible` and a struggling, dyslexic or low-vision learner. It is now rendered with the size chosen (exit 0) and one line on stderr and in the output: `advice: 10.5 pt is under the 12 pt recommended for <who>; print.md §3; keep it or choose 12, 13 or 14`.
+- `scripts/layout.py`: `resolve()` no longer raises for a size; the new `readability_advice()` feeds `lay["notes"]`. The advice lines (size, `dense`, a small size for a young reader) now start with `advice:` instead of `note:`; the renderers return them in `info["advice"]`. `layout.py --recommend` still proposes 12 pt and more for these readers.
+- The autotests of `render_pdf.py` (both engines) check that the render passes and that the advice is emitted, instead of an exit 2.
+- Unchanged: a header with neither `skin:` nor `profile:` stops the render (exit 2, `--defaults` is the way out), and an unknown profile, skin, learner key or size outside the axis is still an error: these are not choices refused. The layout explorer still greys out a size under 12 pt with `lisible` as a recommendation.
+- Docs: SKILL.md (rule in the Layout section), `references/print.md`, `references/intake.md`, README EN and FR say "advised against, with a warning" instead of "refused".
+
 ## 0.10.0 - 2026-12-13
 **The default layout is now `eco`: 10.5 pt, full width, small margins.** Courses printed under the 12 pt floor of 0.4.0 to 0.9.0 came out far too long. The maintainer decided to go back to the first course's standards, to spare paper: "think of the trees and the planet" (`references/print.md` §0, with the decision quoted).
 - New profile `eco`, the default: a course that names no profile gets it on every axis it does not set. Skin `basic`, A4, margins 14 mm at the top and sides and 16 mm at the bottom (the first prototype's sheet), 10.5 pt, the text the full width of the page body (no column of 45 to 70 characters), line height 1.3 with the sections following each other (density `compact`), writing zones `normal`. Tables, captions and notes keep their size (9 to 10 pt in `basic`); headings shrink with the text, never under it (`layout.scaled_size()`, the same rule in the stylesheets, the Typst skins and the layout explorer).

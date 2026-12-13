@@ -86,8 +86,8 @@ no network at run time besides the pinned KaTeX, and the same JSON always gives 
 between margins of 14 mm (16 mm at the bottom), line height 1.3, sections following each other. It is the
 first prototype's sheet, chosen again to spare paper: the DDD example goes from 40 pages to 28, the
 fractions example from 28 to 22 (Typst, measured on 2026-12-13, `references/print.md` §0). The readability
-rules (12 pt at least, 45 to 70 characters per line, line height 1.3 to 1.5) stay required for a struggling
-child, a dyslexic or low-vision reader and the `lisible` skin: a size under 12 pt is refused there.
+rules (12 pt at least, 45 to 70 characters per line, line height 1.3 to 1.5) stay the recommendation for a struggling
+child, a dyslexic or low-vision reader and the `lisible` skin: a size under 12 pt is advised against there, with a warning, and rendered all the same.
 
 Four settings, orthogonal to the skin, a few steps each (not too much, not too little); default in bold:
 

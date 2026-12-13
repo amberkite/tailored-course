@@ -11,7 +11,7 @@ The page holds:
   as data), with the answer zones marked with their number of lines;
 - the four skins (their stylesheets, fonts embedded) and, for each of the 432 admitted combinations
   of skin, support, size, density and writing (480, less the sizes under 12 pt with the `lisible`
-  skin, refused by layout.py), the lines layout.py adds (layout.rules), so the browser
+  skin, advised against by layout.py), the lines layout.py adds (layout.rules), so the browser
   rebuilds the very stylesheet render_pdf.py would use (the autotest checks it byte for byte);
 - the profiles, the recommendation, the advice and their sources (layout.py, templates/<lang>.json).
 In the browser, each change of profile, skin or setting rebuilds that stylesheet and paginates the
@@ -23,7 +23,7 @@ Shown: every page as a clickable thumbnail, the chosen page enlarged, "N pages (
 eco)" (the reference, computed once at loading, is the default profile eco in the recommended skin,
 or in basic when that skin is lisible), the advice of each setting, the recommended combination
 starred, and the lines to write in the course header (always `profile:` or `skin:`, which the
-renderers require). A setting the chosen skin refuses (under 12 pt with lisible) is greyed out.
+renderers require). A setting the chosen skin advises against (under 12 pt with lisible) is greyed out.
 Keyboard: Tab between groups, arrows inside a group.
 
 The page count is an estimate: Paged.js lays the pages out in the browser window, while the PDF
@@ -141,12 +141,13 @@ def recommendation(meta, learner, lang):
 
 def combos():
     """Every admitted combination (skin, support, size, density, writing): those layout.resolve()
-    refuses (a size under 12 pt with the lisible skin) are left out."""
+    advises against (a size under 12 pt with the lisible skin) are left out."""
     out = []
     for c in itertools.product(skins.available(), *(layout.AXES[a] for a in AXES)):
-        try:
-            layout.resolve({}, dict(zip(("skin",) + AXES, c)), quiet=True)
-        except layout.LayoutError:
+        opts = dict(zip(("skin",) + AXES, c))
+        # The explorer offers only what layout.py does not advise against (a size under 12 pt with lisible):
+        # the renderers still accept it, with an advice line.
+        if layout.readability_advice(layout.resolve({}, opts, quiet=True)):
             continue
         out.append(c)
     return out
@@ -154,7 +155,7 @@ def combos():
 
 def reference(skin):
     """The combination the page counts are compared with: the profile eco in this skin, or in basic
-    when this skin refuses it (lisible)."""
+    when this skin advises against it (lisible)."""
     eco = layout.PROFILES[layout.DEFAULT_PROFILE]
     c = (skin,) + tuple(eco[a] for a in AXES)
     return dict(zip(("skin",) + AXES, c if c in combos() else (eco["skin"],) + c[1:]))
@@ -465,7 +466,7 @@ function build() {
     $("axes").appendChild(el("p", {class: "advice", id: "adv-" + a}));
   });
 }
-// A choice the skin refuses (under 12 pt with lisible) is greyed out; choosing lisible lifts the size to 12 pt.
+// A choice the skin advises against (under 12 pt with lisible) is greyed out; choosing lisible lifts the size to 12 pt.
 function pick(a, v) {
   const next = Object.assign({}, st, {[a]: v});
   if (!allowed(next)) {

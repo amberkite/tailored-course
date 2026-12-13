@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.10.0'
+  version: '0.10.1'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -104,8 +104,9 @@ A4, 10.5 pt, the text the full width between margins of 14 mm (16 mm at the bott
 DDD example: 40 pages before, 28 with `eco` (Typst; Chromium 38 to 29). At 10 and 10.5 pt the text runs the full width; at 12 to 14 pt
 margins follow from the measure (45 to 70 characters), never set. The readability rules (12 pt at least,
 45 to 70 characters, line height 1.3 to 1.5) stay **required** for the profile `struggling-child`, a pupil
-who struggles, the skin `lisible` and any dyslexic or low-vision reader (a size under 12 pt is refused
-there, exit 2); elsewhere they are advice. Six profiles set everything, skin included: `eco` (the default),
+who struggles, the skin `lisible` and any dyslexic or low-vision reader (a size under 12 pt is advised
+against there, with a warning, and rendered all the same); elsewhere they are advice. **The skill never
+refuses a layout choice of the user; it advises.** Six profiles set everything, skin included: `eco` (the default),
 `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review` (`scripts/layout.py --list`).
 Header keys `profile:`, `support:`, `size:`, `density:`, `writing:`, or the same options at render time;
 priority: option > header > profile > default (`eco`; with the skin `lisible` and no profile, the skin's own
@@ -203,7 +204,8 @@ a black-and-white print or a struggling adult: `adult-paper`; a revision: `quick
 profiles, the recommended one marked, then each setting of the recommendation with its reason (key
 `reasons`, one sentence each); the user keeps it or changes a setting. Never propose `eco` or a size
 under 12 pt for a child or teenager who struggles, a dyslexic or low-vision reader, or with the skin
-`lisible` (`references/print.md` §0).
+`lisible` (`references/print.md` §0); if the user still chooses one, render it and let the `advice:` line
+of the renderer stand.
 
 English:
 > Which layout for the course? I suggest a profile, eco unless the learner needs more room to read, which you can adjust setting by setting.
