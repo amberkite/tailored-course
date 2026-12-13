@@ -373,7 +373,8 @@ function drawStyle() {
   $('#presets').innerHTML = cat.styles.map(s => {
     const on = exact?.key === s.key;
     const tag = rec && rec.base === s.key ? `<span class="tag">${rec.custom ? 'proche de la proposition' : 'proposé pour ce cours'}</span>` : '';
-    return `<button type="button" role="radio" class="preset" aria-checked="${on}" data-p="${esc(s.key)}">${thumb(s.values)}<span><b>${esc(s.name)}${tag}</b><small>${esc(s.description)}</small></span></button>`;
+    const pc = countText({ ...S, ...s.values });
+    return `<button type="button" role="radio" class="preset" aria-checked="${on}" data-p="${esc(s.key)}">${thumb(s.values)}<span><b>${esc(s.name)}${tag}</b><small>${esc(s.description)}</small><small class="pc" data-pc="${esc(s.key)}">${pc}</small></span></button>`;
   }).join('');
   const lab = cat.labels;
   $('#adjrows').innerHTML = Object.entries(cat.settings).map(([k, vals]) => `<div class="set"><b>${esc(lab.axes[k] || k)}</b><select data-a="${k}" aria-label="${esc(lab.axes[k] || k)}">${vals.map(v => `<option value="${esc(v)}" ${S[k] === v ? 'selected' : ''}>${esc(k === 'skin' ? v : (lab.values[k]?.[v] || v))}</option>`).join('')}</select></div>`).join('');
@@ -431,6 +432,33 @@ function schedulePreview() {
   if ($('#v-style').hidden) return;
   clearTimeout(pvTimer); pvTimer = setTimeout(preview, 250);
 }
+// Pages of each style, measured by the same engine on the same source (the course once written,
+// the example before): the exact effect of a choice on the number of pages.
+const pageCache = new Map();
+function pvSource() { return pvView === 'card' ? null : sourceDir() + (pvView === 'mock' ? '/mock-exam.md' : '/course.md'); }
+function pageKey(S) { const md = pvSource(); return md && md + '|' + JSON.stringify(renderOptions(S)); }
+function unit(S, n) { return S.support === 'tablet' ? `${n} écran${n > 1 ? 's' : ''}` : `${n} page${n > 1 ? 's' : ''}`; }
+function countText(S) { const n = pageCache.get(pageKey(S)); return n ? unit(S, n) : (pvSource() ? 'pages : calcul…' : ''); }
+function deltaText(S) {
+  const n = pageCache.get(pageKey(S)), b = STY[LANG].styles.find(x => x.key === baseKey()) || STY[LANG].styles[0];
+  const exact = STY[LANG].styles.find(x => Object.keys(x.values).every(k => x.values[k] === S[k]));
+  if (!n || exact) return '';
+  const m = pageCache.get(pageKey({ ...S, ...b.values })); if (!m) return '';
+  const d = n - m; return d === 0 ? ` · autant que ${b.name}` : ` · ${Math.abs(d)} de ${d > 0 ? 'plus' : 'moins'} que ${b.name} (${unit(b.values, m)})`;
+}
+async function countPresets(eng, token) {
+  const S = choice();
+  for (const st of STY[LANG].styles) {
+    const S2 = { ...S, ...st.values }, key = pageKey(S2);
+    if (!key || pageCache.has(key)) continue;
+    const r = await eng.render(pvSource(), ...renderOptions(S2));
+    if (token !== pvToken) return;
+    if (r.code === 0) pageCache.set(key, r.info.pages);
+    const el = document.querySelector(`[data-pc="${st.key}"]`); if (el) el.textContent = countText(S2);
+  }
+  $$('#presets [data-pc]').forEach(el => { const st = STY[LANG].styles.find(x => x.key === el.dataset.pc); el.textContent = countText({ ...S, ...st.values }); });
+  const d = $('#pvfactsd'); if (d) d.textContent = deltaText(S);
+}
 function renderOptions(S) { return [S.skin, { support: S.support, size: S.size, density: S.density, writing: S.writing }]; }
 async function preview() {
   const token = ++pvToken, eng = startEngine(), S = choice();
@@ -455,7 +483,10 @@ async function preview() {
   if (pvView === 'course' && pvPage === 1 && pv.count >= 3) pvPage = 3;  // the first notion page shows the style best
   await drawPage(token);
   const n = r.info.pages;
-  $('#pvfacts').textContent = `${styleLabelFor(S)} · ` + (S.support === 'tablet' ? `${n} écrans, à lire sur tablette` : `${n} pages A4, soit ${Math.ceil(n / 2)} feuilles en recto verso`) + (M ? '' : ' (exemple)');
+  pageCache.set(pageKey(S), n);
+  $('#pvfacts').innerHTML = esc(`${styleLabelFor(S)} · ` + (S.support === 'tablet' ? `${n} écrans, à lire sur tablette` : `${n} pages A4, soit ${Math.ceil(n / 2)} feuilles en recto verso`) + (M ? '' : ' (sur le cours d’exemple)')) + '<span id="pvfactsd"></span>';
+  $('#pvfactsd').textContent = deltaText(S);
+  countPresets(eng, token);
   const th = $('#thumbs'); th.innerHTML = '';
   for (let i = 1; i <= Math.min(pv.count, 60); i++) {
     const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.page = i; bt.setAttribute('aria-label', 'Page ' + i);
