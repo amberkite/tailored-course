@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.8.0'
+  version: '0.9.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -91,11 +91,13 @@ Every skin keeps every feature (zones, typed boxes, pagination per section, chea
 one page, cover, contents) and a text column of 45 to 70 characters per line (`references/print.md` §4).
 The practice, Explore and video pages take the skin's font and colours. Showcase: `examples/layout/`.
 
-**Layout (how much fits on a page).** Four settings, orthogonal to the skin, three steps at most each
+**Layout (how much fits on a page).** Four settings, orthogonal to the skin, three steps at most each, density four
 (Goldilocks: a recommendation and a few steps, never a cockpit; `references/print.md` §5):
 `support` (`paper` A4, default; `tablet`, a 180 x 240 mm screen page with thin margins), `size` (12, default;
 13; 14 pt, headings follow), `density` (`airy`, `standard` default, `compact`: line height 1.5 / 1.4 / 1.3; in
-compact the sections follow each other, except cover, cheat sheet and answer key) and `writing` (`small`,
+compact the sections follow each other, except cover, cheat sheet and answer key; `dense`, for a long course
+printed for a confident adult only: line height 1.2, about 68 characters per line, sections chained, about a
+fifth fewer pages, `references/print.md` §5) and `writing` (`small`,
 `normal` default, `large`: answer zones x 0.75 / 1 / 1.5). Margins follow from the measure, never set.
 Five profiles set everything, skin included: `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`,
 `quick-review` (`scripts/layout.py --list`). Header keys `profile:`, `support:`, `size:`, `density:`,
@@ -307,6 +309,11 @@ read the message, then rerun the same command with `--engine chromium`. Typst st
 it does not know (the message names it): rewrite the formula with a common command, or use Chromium.
 In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
 artifact): the bookmarks and the contents on the cover lead to each section.
+**Footer and figures.** The `footer:` text of the header stands at the left of the footer of every page, cover
+included (on one line, set smaller when too long), and "Section N - page i/Y" at the right; without the key
+the left shows "Section N · Title". One figure may take the full width of the text column: write
+`<!-- figure: wide -->` on the line just before it (`references/course-structure.md` §2); the others keep the
+skin's width.
 **Automatic links.** Both engines get the same links from `scripts/autolinks.py`: an exercise or quiz
 question and its answer in the answer key are linked both ways (write the answer under the same bold
 label, `**Exercise 3.**`, `**Q2.**`), a mention such as "exercise 3" or "Q2" links to the item, and the

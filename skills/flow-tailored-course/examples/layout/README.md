@@ -38,7 +38,7 @@ autotest measures it in every skin, support, size and density.
 
 Built for a fictional learner: 13 years old, no particular need, a printed course. The recommendation is
 then the `pupil` profile (basic, A4, 13 pt, standard, normal zones), marked with a star. The page holds the
-course as `render_pdf.py` builds it, the four skins and the layout of the 216 combinations, and nothing
+course as `render_pdf.py` builds it, the four skins and the layout of the 288 combinations, and nothing
 rendered: at each change of profile, skin or setting, the browser rebuilds the stylesheet and paginates
 the course again with Paged.js (300 ms after the last change; about 0.15 s on this course, about 2 s on an
 80-page course). Every page shows as a thumbnail; click one, or use the arrows, to enlarge it. Open it in a

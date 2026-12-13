@@ -82,13 +82,13 @@ no network at run time besides the pinned KaTeX, and the same JSON always gives 
 
 ## Layout: how much fits on a page
 
-Four settings, orthogonal to the skin, three steps at most each (not too much, not too little):
+Four settings, orthogonal to the skin, three steps at most each, four for density (not too much, not too little):
 
 | Setting | Values (default in bold) | What it changes |
 |---|---|---|
 | `support` | **`paper`** (A4), `tablet` | a 180 x 240 mm screen page (4:3 portrait), thin margins, links and contents unchanged |
 | `size` | **`12`**, `13`, `14` | point size of the running text; headings and notes follow |
-| `density` | `airy`, **`standard`**, `compact` | line height 1.5 / 1.4 / 1.3 and space between blocks; in compact the sections follow each other (cover, cheat sheet and answer key keep their page break) |
+| `density` | `airy`, **`standard`**, `compact`, `dense` | line height 1.5 / 1.4 / 1.3 / 1.2 and space between blocks; in compact and dense the sections follow each other (cover, cheat sheet and answer key keep their page break); dense also widens the line to about 68 characters, for a long course printed for a confident adult |
 | `writing` | `small`, **`normal`**, `large` | answer zones 0.75 / 1 / 1.5 times as high, with wider ruling |
 
 Margins are not a setting: the text column follows the size and the support so that a line holds 45

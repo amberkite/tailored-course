@@ -8,10 +8,14 @@ the look (font, colours, boxes), the four settings decide how much fits on a pag
     support   paper (A4, default) | tablet (a 4:3 portrait screen page, 180 x 240 mm, thin margins,
               no print margins; links and contents unchanged)
     size      12 (default) | 13 | 14   point size of the running text; headings and notes follow
-    density   airy | standard (default) | compact
-              line height 1.5 / 1.4 / 1.3 and the space between blocks; in compact the sections
-              follow each other instead of each opening a new page (the cover and contents, the
-              cheat sheet and the answer key keep their page break)
+    density   airy | standard (default) | compact | dense
+              line height 1.5 / 1.4 / 1.3 / 1.2 and the space between blocks; in compact and dense
+              the sections follow each other instead of each opening a new page (the cover and
+              contents, the cheat sheet and the answer key keep their page break); dense also
+              tightens the space between blocks further and widens the column to about 68
+              characters per line, for a long course printed for a confident adult reader (a
+              `note:` on stderr when it meets a young, struggling or dyslexic reader's profile,
+              the `lisible` skin or a learner under 16; the render goes on)
     writing   small | normal (default) | large
               answer zones (`<!-- zone: N -->`) 0.75 / 1 / 1.5 times as high, wider ruling
 
@@ -53,7 +57,7 @@ TEMPLATES = HERE.parent / "templates"
 AXES = {
     "support": ("paper", "tablet"),
     "size": ("12", "13", "14"),
-    "density": ("airy", "standard", "compact"),
+    "density": ("airy", "standard", "compact", "dense"),
     "writing": ("small", "normal", "large"),
 }
 DEFAULTS = {"support": "paper", "size": "12", "density": "standard", "writing": "normal"}
@@ -64,15 +68,18 @@ PROFILES = {
     "adult-tablet": {"skin": "clean", "support": "tablet", "size": "12", "density": "standard", "writing": "small"},
     "quick-review": {"skin": "basic", "support": "paper", "size": "12", "density": "compact", "writing": "small"},
 }
-LINE_HEIGHT = {"airy": 1.5, "standard": 1.4, "compact": 1.3}
+LINE_HEIGHT = {"airy": 1.5, "standard": 1.4, "compact": 1.3, "dense": 1.2}
 # Space between blocks: paragraph, list item, box, heading above (em of the running text).
-SPACING = {"airy": (0.75, 0.35, 1.1, 1.6), "standard": (0.45, 0.22, 0.8, 1.3), "compact": (0.22, 0.1, 0.5, 0.9)}
+SPACING = {"airy": (0.75, 0.35, 1.1, 1.6), "standard": (0.45, 0.22, 0.8, 1.3), "compact": (0.22, 0.1, 0.5, 0.9),
+           "dense": (0.15, 0.06, 0.4, 0.75)}
 ZONE_FACTOR = {"small": 0.75, "normal": 1.0, "large": 1.5}
 RULING = {"small": 7.0, "normal": 7.8, "large": 9.6}  # mm between two writing lines
 LEGACY_RULING = 7.8
 PAGE = {"paper": (210.0, 297.0), "tablet": (180.0, 240.0)}
 TABLET_MARGINS = (10.0, 10.0, 15.0)  # top, sides, bottom (the footer lives in the bottom one)
 TARGET_CHARS = 62  # references/print.md §4: 45 to 70, aim 60 to 65
+DENSE_CHARS = 68  # density dense: about 68 characters per line, the long end of the range, fewer lines
+CHAINED = ("compact", "dense")  # densities in which the sections follow each other
 SOURCES = ("option", "header", "profile", "default")
 
 
@@ -98,13 +105,45 @@ def check_profile(name):
     return n
 
 
-def resolve(meta=None, cli=None):
+# Profiles meant for a young, struggling or dyslexic reader: `dense` is not recommended with them.
+YOUNG_PROFILES = ("struggling-child", "pupil")
+
+
+def dense_notes(lay, learner=None):
+    """Why `density: dense` is not recommended for this layout and learner ([] when nothing speaks
+    against it): a young or struggling reader's profile, the `lisible` skin, a learner under 16,
+    struggling or dyslexic (references/print.md §5). One line naming every reason."""
+    if not is_dense(lay):
+        return []
+    why = []
+    if lay["profile"] in YOUNG_PROFILES:
+        why.append(f"the profile {lay['profile']} is meant for a young or struggling reader")
+    if lay["skin"] == "lisible":
+        why.append("the skin lisible is meant for struggling or dyslexic readers")
+    L = learner or {}
+    try:
+        age = int(float(str(L.get("age", "")).strip())) if str(L.get("age", "")).strip() else None
+    except ValueError:
+        age = None
+    if age is not None and age < 16:
+        why.append(f"the learner is {age}, under 16")
+    if _yes(L.get("struggling", "")) or _yes(L.get("dyslexia", "")):
+        why.append("the learner struggles with reading or is dyslexic")
+    if not why:
+        return []
+    return [f"density dense is not recommended here: {'; '.join(why)}. It is meant for a confident adult "
+            "reader (references/print.md §5); the render goes on"]
+
+
+def resolve(meta=None, cli=None, learner=None, quiet=False):
     """Settle the skin and the four settings, axis by axis.
 
     meta: the course header (dict); cli: the command-line choices (dict with any of profile, skin,
     support, size, density, writing). Returns {"profile", "skin", "settings", "source", "active"}:
     source[axis] is option, header, profile or default; `active` is False when nothing at all was
-    set, so the renderer leaves the skin untouched."""
+    set, so the renderer leaves the skin untouched. learner: what is known of the reader (age,
+    struggling, dyslexia, as in recommend()). `notes`: why `dense` is not recommended here
+    (dense_notes), each printed on stderr as a `note:` line unless quiet; they never stop the render."""
     meta, cli = meta or {}, {k: v for k, v in (cli or {}).items() if v not in (None, "")}
     profile = check_profile(cli.get("profile") or meta.get("profile"))
     prof = PROFILES.get(profile, {})
@@ -126,7 +165,12 @@ def resolve(meta=None, cli=None):
     else:
         skin, source["skin"] = skins.resolve(None), "default"
     active = any(source[a] != "default" for a in AXES)
-    return {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active}
+    lay = {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active}
+    lay["notes"] = dense_notes(lay, learner)
+    if not quiet:
+        for n in lay["notes"]:
+            print(f"note: {n}", file=sys.stderr)
+    return lay
 
 
 def pop_layout_args(argv):
@@ -182,9 +226,21 @@ def column_mm(lay):
     support = lay["settings"]["support"]
     side = TABLET_MARGINS[1] if support == "tablet" else f["margins"][1]
     avail = PAGE[support][0] - 2 * side
-    if lay["source"]["size"] == "default" and support == "paper":
+    dense = is_dense(lay)
+    if lay["source"]["size"] == "default" and support == "paper" and not dense:
         return f["width"], avail
-    return round(min(avail, TARGET_CHARS * f["char"] * text_size(lay)), 1), avail
+    target = DENSE_CHARS if dense else TARGET_CHARS
+    return round(min(avail, target * f["char"] * text_size(lay)), 1), avail
+
+
+def is_dense(lay):
+    """True when the density `dense` was chosen (by option, header or profile)."""
+    return bool(lay) and lay["source"]["density"] != "default" and lay["settings"]["density"] == "dense"
+
+
+def chained(lay):
+    """True when the sections follow each other (density compact or dense, chosen)."""
+    return bool(lay) and lay["source"]["density"] != "default" and lay["settings"]["density"] in CHAINED
 
 
 def zone_mm(lines, lay):
@@ -195,6 +251,17 @@ def zone_mm(lines, lay):
     pitch = RULING[w]
     n = max(1, round(int(lines) * ZONE_FACTOR[w] * LEGACY_RULING / pitch))
     return round(n * pitch, 2)
+
+
+def body_mm(lay):
+    """Height (mm) of the page body, between the top and bottom margins."""
+    f = _skin_facts(lay["skin"])
+    support = lay["settings"]["support"]
+    top, _, bottom = TABLET_MARGINS if support == "tablet" else f["margins"]
+    return PAGE[support][1] - top - bottom
+
+
+WIDE_FIGURE_HEIGHT = 0.85  # a wide figure (`<!-- figure: wide -->`) is at most this share of the body high
 
 
 def footer_inset(lay):
@@ -235,7 +302,9 @@ def rules(lay):
         out.append(f"@page {{ size: {w:g}mm {h:g}mm; margin: {top:g}mm {side:g}mm {bottom:g}mm; }}")
         out.append(f".cover {{ min-height: {h - top - bottom - 8:g}mm; }}")
         out.append(".cover img.hero { max-height: 52mm; } figure img { max-height: 70mm; }")
-    if src["size"] != "default" or src["support"] != "default":
+        # the browser's 8 px body margin would narrow a column as wide as the page body (Typst has none)
+        out.append("body { margin: 0; }")
+    if src["size"] != "default" or src["support"] != "default" or is_dense(lay):
         col, avail = column_mm(lay)
         ext = max(0.0, round((avail - col) / 2, 1))
         out.append(".sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {"
@@ -249,7 +318,7 @@ def rules(lay):
         out.append(f"body {{ line-height: {LINE_HEIGHT[d]}; }}")
         out.append(f"p {{ margin: {p * 0.5:g}em 0 {p:g}em; }} li {{ margin: {li:g}em 0; }}")
         out.append(f".callout {{ margin: {box:g}em 0; }} h2 {{ margin-top: {head:g}em; }} h3 {{ margin-top: {head * 0.75:g}em; }}")
-        if d == "compact":
+        if d in CHAINED:
             out.append("section.sec { break-before: auto; margin-top: 9mm; }"
                        " section.sec:first-of-type, section.sec.brk, section.sec.brk-after + section.sec"
                        " { break-before: page; margin-top: 0; }")
@@ -365,7 +434,7 @@ def autotest():
         bad.append("nothing set must leave the skin's stylesheet untouched")
     if resolve({"size": "13 pt"})["settings"]["size"] != "13":
         bad.append("size '13 pt' not accepted")
-    for meta, word in (({"size": "11"}, "12, 13, 14"), ({"density": "dense"}, "airy, standard, compact"),
+    for meta, word in (({"size": "11"}, "12, 13, 14"), ({"density": "tight"}, "airy, standard, compact, dense"),
                        ({"support": "phone"}, "paper, tablet"), ({"writing": "huge"}, "small, normal, large"),
                        ({"profile": "kid"}, "struggling-child")):
         try:
@@ -399,6 +468,42 @@ def autotest():
         bad.append("tablet page size or margins")
     if "break-before: auto" not in stylesheet(resolve({"density": "compact"})):
         bad.append("compact must chain the sections")
+    dense = resolve({"density": "dense"})
+    if "break-before: auto" not in stylesheet(dense) or "line-height: 1.2;" not in stylesheet(dense):
+        bad.append("dense must chain the sections, line height 1.2")
+    for skin in skins.available():
+        for sup in AXES["support"]:
+            for size in AXES["size"]:
+                d_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "dense"}, quiet=True))[0]
+                c_col = column_mm(resolve({"skin": skin, "support": sup, "size": size, "density": "compact"}))[0]
+                if not c_col <= d_col:
+                    bad.append(f"dense column {skin}/{sup}/{size}: {d_col} mm, narrower than compact {c_col}")
+    import contextlib
+    import io
+    guards = (({"profile": "struggling-child", "density": "dense"}, None, "struggling-child"),
+              ({"profile": "pupil", "density": "dense"}, None, "pupil"),
+              ({"skin": "lisible", "density": "dense"}, None, "lisible"),
+              ({"density": "dense"}, {"age": "12"}, "under 16"),
+              ({"density": "dense"}, {"dyslexia": "yes"}, "dyslexic"))
+    for meta, learner, word in guards:
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            got = resolve(meta, {}, learner)
+        lines = [x for x in err.getvalue().splitlines() if x.startswith("note: ")]
+        if len(lines) != 1 or word not in lines[0] or got["settings"]["density"] != "dense":
+            bad.append(f"dense guard {meta} {learner}: want one note naming {word}, got {err.getvalue()!r}")
+    for meta, learner in (({"density": "dense"}, {"age": "30"}), ({"skin": "lisible", "density": "compact"}, {"age": "9"}),
+                          ({"profile": "adult-paper", "density": "dense"}, None)):
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            resolve(meta, {}, learner)
+        if err.getvalue():
+            bad.append(f"dense guard {meta} {learner}: unexpected note {err.getvalue()!r}")
+    with contextlib.redirect_stderr(io.StringIO()) as err:
+        quiet = resolve({"skin": "lisible", "density": "dense"}, {}, None, quiet=True)
+    if err.getvalue() or not quiet["notes"]:
+        bad.append("quiet=True must keep the notes in the layout and print nothing")
+    if not (chained(resolve({"density": "compact"})) and chained(dense) and not chained(resolve({"density": "airy"}))
+            and not chained(none) and is_dense(dense) and not is_dense(resolve({"density": "compact"}))):
+        bad.append("chained() or is_dense()")
     big = stylesheet(resolve({"skin": "clean", "size": "14"}))
     if "font-size: 14.00pt" not in big or "font-size: 30.33pt" not in big:
         bad.append("size 14 must scale the running text and the headings")

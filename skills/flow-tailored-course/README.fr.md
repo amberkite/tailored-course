@@ -83,13 +83,13 @@ même page.
 
 ## Mise en page : combien tient sur une page
 
-Quatre réglages, indépendants de l'habillage, trois crans au plus chacun (ni trop, ni trop peu) :
+Quatre réglages, indépendants de l'habillage, trois crans au plus chacun, quatre pour la densité (ni trop, ni trop peu) :
 
 | Réglage | Valeurs (défaut en gras) | Ce qu'il change |
 |---|---|---|
 | `support` | **`paper`** (A4), `tablet` | une page écran de 180 x 240 mm (4:3 portrait), marges minces, liens et sommaire inchangés |
 | `size` | **`12`**, `13`, `14` | taille en points du texte courant ; titres et notes suivent |
-| `density` | `airy` (aérée), **`standard`**, `compact` | interligne 1,5 / 1,4 / 1,3 et espace entre les blocs ; en compact les sections s'enchaînent (couverture, aide-mémoire et corrigé gardent leur saut de page) |
+| `density` | `airy` (aérée), **`standard`**, `compact`, `dense` | interligne 1,5 / 1,4 / 1,3 / 1,2 et espace entre les blocs ; en compact et en dense les sections s'enchaînent (couverture, aide-mémoire et corrigé gardent leur saut de page) ; dense allonge aussi la ligne à environ 68 caractères, pour un long cours imprimé par un adulte à l'aise |
 | `writing` | `small`, **`normal`**, `large` | zones de réponse 0,75 / 1 / 1,5 fois plus hautes, lignes plus espacées |
 
 Les marges ne sont pas un réglage : la colonne de texte suit la taille et le support pour qu'une ligne

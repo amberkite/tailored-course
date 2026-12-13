@@ -13,7 +13,7 @@ nothing from any other skill or project. PyMuPDF is used by the autotest only.
 
 Usage:
     python3 render_typst.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
-        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact]
+        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact|dense]
         [--writing small|normal|large] [--offline-assets <folder>]
     python3 render_typst.py --autotest
     python3 render_typst.py --parity      (Typst against Chromium, every skin; needs Playwright)
@@ -267,7 +267,12 @@ class Builder:
             elif FIGURE.match(line):
                 flush()
                 m = FIGURE.match(line)
-                nodes.append(("figure", m.group(1), self.path(m.group(2))))
+                nodes.append(("figure", m.group(1), self.path(m.group(2)), False))
+            elif render_pdf.WIDE_FIGURE.match(line) and i + 1 < len(lines) and FIGURE.match(lines[i + 1]):
+                flush()  # `<!-- figure: wide -->` just before a figure: it takes the full text width
+                m = FIGURE.match(lines[i + 1])
+                nodes.append(("figure", m.group(1), self.path(m.group(2)), True))
+                i += 1
             else:
                 buf.append(line)
             i += 1
@@ -289,7 +294,8 @@ class Builder:
             elif kind == "callout":
                 out.append(f"callout({tstr(node[1])}, {tstr(node[2])}, {{ {self.emit(node[3], False)} }})")
             elif kind == "figure":
-                out.append(f"fig({tstr(node[2].as_posix())}, {tstr(node[1])})")
+                wide = ", wide: true" if node[3] else ""
+                out.append(f"fig({tstr(node[2].as_posix())}, {tstr(node[1])}{wide})")
             elif kind == "pagebreak":
                 if top:  # a page break inside a box or a kept group cannot be honoured
                     out.append("pagebreak(weak: true)")
@@ -386,7 +392,7 @@ def settings(lay, skin):
         "page": {"width": w, "height": h, "top": top, "side": side, "bottom": bottom + 4, "fill": t["page-bg"]},
         "size": size, "ratio": size / f["size"], "line": {"top": round(ASCENT + (lh - 1) / 2, 3), "bottom": round(1 - ASCENT + (lh - 1) / 2, 3)},
         "gap": {"par": par, "li": li, "box": box, "head": head},
-        "col": col, "compact": s["density"] == "compact" and src["density"] != "default",
+        "col": col, "compact": layout.chained(lay), "figwide": round(layout.body_mm(lay) * layout.WIDE_FIGURE_HEIGHT, 2),
         "pitch": layout.RULING[s["writing"]] if src["writing"] != "default" else layout.LEGACY_RULING,
         "foot": {"accent": hex_colour(t["footer-accent"]), "text": hex_colour(t["footer-text"]),
                  "rule": hex_colour(t["footer-rule"]),
@@ -441,13 +447,15 @@ def source(meta, sections, base, labels, lay, skin):
     code = "\n".join(body)
     for p in files:  # absolute paths were written while segmenting; make them root-relative
         code = code.replace(tstr(p.as_posix()), tstr(rel(p)))
+    own, own_size = render_pdf.footer_fit(meta, skin, lay, labels, cfg["foot"]["size"])
+    cfg["foot"].update(own=own_size, chain=[n for n, _ in render_pdf.footer_chain(skin)])
     cfg.update(
         text_x=text_x,
         labels={"contents": labels["contents"], "section": labels["section"], "page": labels["page"],
                 "ratings": labels["ratings"]},
         meta={"title": meta.get("title", ""), "subtitle": meta.get("subtitle", ""),
               "kicker": meta.get("kicker", ""), "reader": re.sub(r"</?b>", "**", meta.get("for", "")),
-              "footer": meta.get("footer", ""), "lang": meta.get("lang", "en"),
+              "footer": own, "lang": meta.get("lang", "en"),
               "hero": rel(hero) if hero else None},
         toc=[{"n": n, "title": t, "function": f} for n, (t, f, _) in enumerate(sections)],
         cheat=int(cheat) if cheat and cheat.isdigit() else -1,
@@ -455,6 +463,28 @@ def source(meta, sections, base, labels, lay, skin):
     doc = (PREAMBLE + f"#let cfg = {tval(cfg)}\n" + template(skin) + "\n#show: course\n"
            f"#set page(margin: (x: {side}mm))\n#cover()\n" + code + "\n#report()\n")
     return doc, root
+
+
+def footer_fit(text, skin, lay, labels, size):
+    """(text, size) of the course's footer text: render_pdf.fit_footer, with the widths Typst measures
+    in the footer's font chain (one query). Both engines call it, so both print the same text at the
+    same size."""
+    typst = compiler()
+    E = render_pdf.ELLIPSIS
+    right = f"{labels['section']} 99 - {labels['page']} 99/99"
+    probes = list(dict.fromkeys([text, right, labels["back_to_contents"]]
+                                + [text[:k].rstrip() + E for k in range(len(text) + 1)]))
+    chain = [n for n, _ in render_pdf.footer_chain(skin)]
+    doc = (f"#set text(font: {tval(chain)}, fallback: false, size: 10pt, tracking: 0pt, spacing: 100%)\n"
+           f"#let probes = {tval(probes)}\n"
+           "#context [#metadata(probes.map(t => measure(text(t)).width.pt())) <w>]\n")
+    widths = json.loads(typst.query(doc.encode("utf-8"), "<w>", field="value", one=True,
+                                    font_paths=[str(FONTS_DIR)], ignore_system_fonts=True))
+    at10 = dict(zip(probes, widths))
+
+    def width(t, s):
+        return at10[t] * s / 10
+    return render_pdf.fit_footer(text, render_pdf.footer_room(lay, labels, size, width), size, width)
 
 
 def compile_pdf(doc, root, pdf_path):
@@ -690,6 +720,7 @@ def autotest():
                 bad.append(f"skins course, {name}: {measure:.0f} characters per line, outside 45-70")
         # The automatic links: their count and targets, `autolinks: no`; the arrows in every skin's font.
         bad += render_pdf.autolinks_checks(render, d, "typst")
+        bad += render_pdf.print_checks(render, d, "typst")[0]
         (d / "autolinks.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")
         for name in sorted(skins.available()):
             with contextlib.redirect_stdout(io.StringIO()):
@@ -753,7 +784,7 @@ def autotest():
             for sup, size, den in itertools.product(layout.AXES["support"], layout.AXES["size"], layout.AXES["density"]):
                 tag = f"{name}/{sup}/{size}/{den}"
                 pdf = d / "grid.pdf"
-                with contextlib.redirect_stdout(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     code, info = render(src, pdf, name, {"support": sup, "size": size, "density": den})
                 if code != 0:
                     bad.append(f"layout {tag}: render failed with code {code}")
@@ -772,6 +803,9 @@ def autotest():
             airy, compact = pages.get(("paper", "12", "airy")), pages.get(("paper", "12", "compact"))
             if airy and compact and not compact < airy:
                 bad.append(f"layout {name}: compact ({compact} pages) not shorter than airy ({airy})")
+            dense = pages.get(("paper", "12", "dense"))
+            if dense and compact and dense > compact:
+                bad.append(f"layout {name}: dense ({dense} pages) longer than compact ({compact})")
         # The public examples, in their own skin.
         for example in sorted(SKILL.glob("examples/*/Components/course.md")):
             tag = f"example {example.parent.parent.name}"

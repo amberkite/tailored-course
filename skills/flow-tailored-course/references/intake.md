@@ -109,7 +109,9 @@ over the profile.
 The choice becomes `profile: <name>` (and each setting changed: `skin:`, `support:`, `size:`,
 `density:`, `writing:`) in the header of `course.md` and of the mock-exam sources (or the options
 `--profile`, `--skin`, `--size`... at render time), and the `"skin"` key of `practice.json` and
-`simulation.json`. For a long course, offer the layout explorer before printing (SKILL.md step 8).
+`simulation.json`. For a long course, offer the layout explorer before printing (SKILL.md step 8). For a
+long course printed for a confident adult, offer `density: dense` (about a fifth fewer pages; never for a
+child, a struggling or a dyslexic reader; `print.md` §5).
 
 Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if unclear.
 
