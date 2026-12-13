@@ -110,7 +110,8 @@
    "density": {
     "airy": "Airy",
     "standard": "Standard",
-    "compact": "Compact"
+    "compact": "Compact",
+    "dense": "Dense"
    },
    "writing": {
     "small": "Small",
@@ -131,7 +132,8 @@
    "density": {
     "airy": "Line height 1.5, space between blocks.",
     "standard": "Line height 1.4.",
-    "compact": "Line height 1.3; sections follow each other without a page break (except cover, cheat sheet, answer key)."
+    "compact": "Line height 1.3; sections follow each other without a page break (except cover, cheat sheet, answer key).",
+    "dense": "Line height 1.2, about 68 characters per line, little space between blocks; sections follow each other as in compact."
    },
    "writing": {
     "small": "Zones 0.75 times as high, closer lines: little to write, or answers written elsewhere.",
@@ -152,6 +154,7 @@
    "density_airy": "Airy: line height 1.5, what the BDA guide asks for dyslexic readers (references/print.md §4).",
    "density_standard": "Standard: line height 1.4, the middle of the 1.3-1.5 range (references/print.md §4).",
    "density_compact": "Compact: line height 1.3, the low end of the range, for a confident reader; fewer pages (references/print.md §4).",
+   "density_dense": "Dense: line height 1.2 and about 68 characters per line, the low and long ends of the typographic ranges, for a confident adult reader of a long printed course; never for a struggling or dyslexic reader (references/print.md §4, §5).",
    "writing_small": "Small zones: an adult writes small, or answers elsewhere; a design choice, no study cited.",
    "writing_normal": "Normal zones: the height the course planned for each answer.",
    "writing_large": "Large zones: a child writes larger; a design choice, no study cited."

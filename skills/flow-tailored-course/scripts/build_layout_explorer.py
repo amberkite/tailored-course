@@ -9,7 +9,7 @@ The page holds:
 - the HTML of the course exactly as render_pdf.py builds it (its page_html function: cover and
   contents, typed boxes, answer zones, question blocks, cheat sheet, KaTeX maths, figures embedded
   as data), with the answer zones marked with their number of lines;
-- the four skins (their stylesheets, fonts embedded) and, for each of the 216 combinations of skin,
+- the four skins (their stylesheets, fonts embedded) and, for each of the 288 combinations of skin,
   support, size, density and writing, the lines layout.py adds (layout.rules), so the browser
   rebuilds the very stylesheet render_pdf.py would use (the autotest checks it byte for byte);
 - the profiles, the recommendation, the advice and their sources (layout.py, templates/<lang>.json).
@@ -607,8 +607,8 @@ def autotest():
             if cdn_assets.check_page_sri(html) or "file://" in page_guard.strip_pinned(html) or "data:image/svg+xml;base64," not in html:
                 bad.append("CDN tag without integrity, a local address left, or the figure not embedded")
             data = json.loads(html.split('type="application/json">', 1)[1].split("</script>", 1)[0].replace("<\\/", "</"))
-            if len(data["rules"]) != 4 * 54 or data["zoneMm"]["normal"] != {"3": 23.4}:
-                bad.append("the page needs the 216 combinations and the zone heights")
+            if len(data["rules"]) != 4 * 72 or data["zoneMm"]["normal"] != {"3": 23.4}:
+                bad.append("the page needs the 288 combinations and the zone heights")
             if 'data-lines=\\"3\\"' not in data["src"] or "pagedjs@" + cdn_assets.PAGED_VERSION not in data["libs"]["paged.js"]:
                 bad.append("zones not marked, or Paged.js not pinned")
         with contextlib.redirect_stdout(io.StringIO()):

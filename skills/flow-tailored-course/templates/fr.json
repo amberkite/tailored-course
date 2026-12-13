@@ -110,7 +110,8 @@
    "density": {
     "airy": "Aérée",
     "standard": "Standard",
-    "compact": "Compacte"
+    "compact": "Compacte",
+    "dense": "Dense"
    },
    "writing": {
     "small": "Petites",
@@ -131,7 +132,8 @@
    "density": {
     "airy": "Interligne 1,5, de l'espace entre les blocs.",
     "standard": "Interligne 1,4.",
-    "compact": "Interligne 1,3 ; les sections s'enchaînent sans saut de page (sauf couverture, aide-mémoire, corrigé)."
+    "compact": "Interligne 1,3 ; les sections s'enchaînent sans saut de page (sauf couverture, aide-mémoire, corrigé).",
+    "dense": "Interligne 1,2, environ 68 caractères par ligne, peu d'espace entre les blocs ; les sections s'enchaînent comme en compacte."
    },
    "writing": {
     "small": "Zones 0,75 fois moins hautes, lignes serrées : on écrit peu, ou sur un autre support.",
@@ -152,6 +154,7 @@
    "density_airy": "Aérée : interligne 1,5, celui que le guide BDA demande pour les lecteurs dyslexiques (references/print.md §4).",
    "density_standard": "Standard : interligne 1,4, au milieu de la fourchette 1,3-1,5 (references/print.md §4).",
    "density_compact": "Compacte : interligne 1,3, le bas de la fourchette, pour un lecteur à l'aise ; moins de pages (references/print.md §4).",
+   "density_dense": "Dense : interligne 1,2 et environ 68 caractères par ligne, le bas et le long des fourchettes typographiques, pour un adulte à l'aise qui imprime un long cours ; jamais pour un lecteur en difficulté ou dyslexique (references/print.md §4, §5).",
    "writing_small": "Petites zones : un adulte écrit petit, ou répond ailleurs ; choix de conception, sans étude citée.",
    "writing_normal": "Zones normales : la hauteur que le cours a prévue pour chaque réponse.",
    "writing_large": "Grandes zones : un enfant écrit plus grand ; choix de conception, sans étude citée."

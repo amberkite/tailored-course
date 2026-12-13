@@ -9,7 +9,9 @@
 //
 // cfg keys: page (width, height, top, side, bottom, fill, in mm), size (pt), ratio (scale of the
 // skin's point sizes), line (top, bottom: the CSS line box around the baseline, em), gap (par, li, box, head, in em), col (mm, text column),
-// compact, pitch (mm between writing lines), foot (accent, text, rule, size, inset), labels, meta,
+// compact, figwide (mm, the most a wide figure may be high), pitch (mm between writing lines),
+// foot (accent, text, rule, size, inset), labels, meta (its footer, when not empty, stands at the
+// left of every page's footer),
 // toc, cheat, text_x.
 //
 // theme sizes are the point sizes of the skin's stylesheet (skins/<name>.css), scaled by cfg.ratio.
@@ -49,11 +51,17 @@
   // The footer spans the same width on every page, whatever the text column.
   let margin = if n < 0 or n == cfg.cheat { cfg.page.side } else { cfg.text_x }
   set text(size: f.size * 1pt, fill: rgb(f.text), tracking: 0pt, spacing: 100%)
+  // The course's own footer text, when given, stands at the left of every page, on one line (set
+  // smaller when too long); else the section number and title. Text only: a page artifact.
+  let own = cfg.meta.footer != ""
   pad(x: -(margin - f.inset) * 1mm, {
   line(length: 100%, stroke: 0.5pt + rgb(f.rule))
   v(-0.4em)
-  grid(columns: (1fr, 1fr),
-    align(left, if n < 0 { cfg.meta.footer } else { cfg.labels.section + " " + str(n) + " · " + cfg.toc.at(n).title }),
+  grid(columns: if own { (1fr, auto) } else { (1fr, 1fr) }, column-gutter: if own { 14pt } else { 0pt },
+    align(left, if own { layout(room => {
+        let w = measure(cfg.meta.footer).width
+        if w > room.width { text(size: f.size * 1pt * (room.width / w), cfg.meta.footer) } else { cfg.meta.footer }
+      }) } else if n < 0 { cfg.meta.footer } else { cfg.labels.section + " " + str(n) + " · " + cfg.toc.at(n).title }),
     align(right, text(fill: rgb(f.accent),
       if n < 0 { cfg.labels.page + " " + str(j) + "/" + str(mine.len()) }
       else { cfg.labels.section + " " + str(n) + " - " + cfg.labels.page + " " + str(j) + "/" + str(mine.len()) })),
@@ -207,10 +215,13 @@
 // Sub-questions "(a) ...": a list without bullets.
 #let subq(body) = { set list(marker: none, indent: 0pt, body-indent: 0pt, spacing: 1.1em); body }
 
-#let fig(path, caption) = align(center, nobreak(layout(size => {
+// A figure at the skin's width; `wide` (the marker `<!-- figure: wide -->` before it) fills the
+// text column, at most cfg.figwide mm high.
+#let fig(path, caption, wide: false) = align(center, nobreak(layout(size => {
   let img = image(path, alt: caption)
   let s = measure(img)
-  let k = calc.min(1.0, theme.fig.width * size.width / s.width, theme.fig.height / s.height)
+  let k = if wide { calc.min(size.width / s.width, cfg.figwide * 1mm / s.height) }
+    else { calc.min(1.0, theme.fig.width * size.width / s.width, theme.fig.height / s.height) }
   block(above: 0.5em, below: 0.9em, {
     image(path, alt: caption, width: s.width * k)
     if caption != "" { v(-0.3em); text(size: pt(theme.fig.caption), fill: theme.muted, caption) }

@@ -57,19 +57,46 @@ Researched 2026-12-12. Each rule gives what to do, why, the sources and the leve
 
 ## 5. The layout settings: Goldilocks, not a cockpit
 
-**Do:** offer four settings, three steps at most each, and a recommended profile with one reason per
-setting; never a free slider. Larger is not better past the critical print size (§3), and every step up
+**Do:** offer four settings, three steps at most each (density has a fourth, `dense`, kept for a long
+printed course, see below), and a recommended profile with one reason per setting; never a free slider. Larger is not better past the critical print size (§3), and every step up
 adds pages. Show the user the effect (every page and the page count, paginated live in the browser; an
 estimate, the PDF is the reference) before printing a long course: `scripts/build_layout_explorer.py`.
 
 | Setting | Steps | Rule it applies | Evidence |
 |---|---|---|---|
 | `size` | 12 / 13 / 14 pt | §3: 12 pt minimum, 13-14 for young, struggling, dyslexic or low-vision readers, no larger | **B** (Legge and Bigelow 2011), **C** (BDA) |
-| `density` | line height 1.5 / 1.4 / 1.3 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact also lets sections follow each other | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016) |
+| `density` | line height 1.5 / 1.4 / 1.3 / 1.2 | §4: 1.3 to 1.5; 1.5 for dyslexic readers (airy); compact also lets sections follow each other; dense (below) goes to 1.2 and about 68 characters per line | **C** (Butterick, BDA); line spacing matters little except at extremes, **B** (Rello et al. 2016) |
 | `support` | A4 paper / tablet page 180 x 240 mm | the measure of §4 holds on both: the column is computed from size and support | design choice of the skill, no study cited |
 | `writing` | zones x 0.75 / 1 / 1.5 | larger zones and ruling for a child's handwriting, smaller for an adult who writes little | design choice of the skill, no study cited |
 
-Margins are not a setting: they follow from the measure (45 to 70 characters, aiming at 62).
+Margins are not a setting: they follow from the measure (45 to 70 characters, aiming at 62; about 68 in
+`dense`).
+
+### A long course printed for a confident adult: `density: dense`
+
+**Do:** for a long course (more than about 30 pages) printed for an adult at ease with reading, write
+`density: dense` in the header (any skin, size 12). Never for a child, a struggling or a dyslexic reader:
+keep `airy` or `standard` there. A course with many answer zones and figures gains less: they keep their
+height.
+
+**Why:** `dense` sets the line height at 1.2, the low end of Butterick's range (120-145 %) and under this
+skill's 1.3, and widens the column to about 68 characters per line, the long end of §4, still under 70. It
+also tightens the space between blocks and chains the sections as `compact` does. Line spacing matters
+little except at extremes (Rello et al. 2016, **B**, a screen study); 1.2 is not an extreme for a fluent
+reader. The size stays at 12 pt at least (§3): the sizes under 12 pt of some legacy course renderers are
+not offered.
+
+**Measured** (Typst, 2026-12-13, `examples/ddd-en`, 676 lines of source; pages, then characters per line):
+
+| Skin | Default | 12 compact | 12 dense | 13 dense | 14 dense |
+|---|---|---|---|---|---|
+| `clean` (the course's skin) | 40, 65 | 35 (-13 %), 60 | 32 (-20 %), 66 | 34 (-15 %), 66 | 38 (-5 %), 66 |
+| `basic` (the default skin) | 36, 66 | 32 (-11 %), 60 | 30 (-17 %), 66 | 31 (-14 %), 66 | 32 (-11 %), 67 |
+
+No combination of the first three densities shortens this course by a quarter (best: 12 pt compact, -11 to
+-13 %); `dense` reaches -17 to -20 % in the two skins, -25 % in `lisible` (48 to 36 pages, because its own
+size is 13 pt). The fractions example, full of answer zones, goes from 28 to 24 pages in `compact` and in
+`dense` alike. The Chromium engine follows (`clean`, DDD: 38 pages by default, 32 in `dense`).
 `scripts/layout.py` holds the profiles, the priority of the settings and `recommend()`; its reasons,
 in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
 

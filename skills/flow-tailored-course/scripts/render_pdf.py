@@ -8,7 +8,7 @@ It imports nothing from any other skill or project.
 
 Usage:
     python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
-        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact]
+        [--support paper|tablet] [--size 12|13|14] [--density airy|standard|compact|dense]
         [--writing small|normal|large] [--offline-assets <folder>] [--engine chromium|typst]
     python3 render_pdf.py --autotest
 
@@ -35,7 +35,8 @@ embedded: they never need the network.
 
 Source format:
     A header of `key: value` lines up to the first `---` line, then one section per `# ` title.
-    Header keys: title, subtitle, kicker, for, footer, hero, lang (fr|en, default en),
+    Header keys: title, subtitle, kicker, for, footer (a text shown at the left of the footer of
+    every page, cover included; without it, the section number and title stand there), hero, lang (fr|en, default en),
     cheat (index of the section laid out in two columns), skin (see --skin), profile, support,
     size, density, writing (see --profile), autolinks (`no` turns the automatic links off).
     The first italic line of a section is its function (shown under the title).
@@ -52,6 +53,8 @@ Markers:
                          key terms linked to a heading or an item (autolinks.py; alias `liens`)
     ____                 blank to fill in
     ![caption](figures/x.svg)   figure with caption
+    <!-- figure: wide -->  on the line just before a figure: that figure takes the full width
+                         of the text column (the others keep the skin's width)
     French aliases from the prototype are accepted: `note` (rating), `saut` (pagebreak),
     `parent` (companion).
 
@@ -197,9 +200,25 @@ def prepare(md, base, labels, lay=None, anchors=None):
     md = autolinks.sub_outside_code(autolinks.ANCHOR, anchor, md)
     # [ \t]*, not \s*: \s* ate the blank line after a figure, so the next paragraph fell
     # into the figure's HTML block and printed raw ** (independent review, 2026-12-12).
-    md = re.sub(r"(?m)^!\[([^\]]*)\]\(([^)]+)\)[ \t]*$",
-                lambda m: f'\n<figure><img alt="{m.group(1)}" src="{(base / m.group(2)).resolve().as_uri()}"><figcaption>{m.group(1)}</figcaption></figure>\n', md)
+    md = re.sub(r"(?m)^(" + WIDE_FIGURE.pattern + r"[ \t]*\n)?!\[([^\]]*)\]\(([^)]+)\)[ \t]*$",
+                lambda m: figure_html(m.group(2), (base / m.group(3)).resolve().as_uri(), bool(m.group(1)), lay), md)
     return md, maths
+
+
+# `<!-- figure: wide -->` on the line just before a figure: that figure takes the full text width.
+WIDE_FIGURE = re.compile(r"^[ \t]*<!--\s*figure:\s*wide\s*-->")
+
+
+def figure_html(caption, uri, wide=False, lay=None):
+    """A figure and its caption; a wide one fills the text column, at most 85 % of the page body high
+    (scaled as a whole, never stretched)."""
+    if not wide:
+        return f'\n<figure><img alt="{caption}" src="{uri}"><figcaption>{caption}</figcaption></figure>\n'
+    high = layout.body_mm(lay or layout.resolve({}, {})) * layout.WIDE_FIGURE_HEIGHT
+    style = (f"width: 100%; max-width: 100%; max-height: {high:.1f}mm; object-fit: contain;"
+             " box-sizing: border-box")
+    return (f'\n<figure class="wide"><img alt="{caption}" src="{uri}" style="{style}">'
+            f'<figcaption>{caption}</figcaption></figure>\n')
 
 
 BREAK_KEPT = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)
@@ -377,18 +396,30 @@ def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
             x0 = layout.footer_inset(lay)
             if foot["page"] != (1.0, 1.0, 1.0):  # tinted sheet: fill the margins too, under the content
                 page.draw_rect(page.rect, color=None, fill=foot["page"], overlay=False)
-            left = meta.get("footer", "") if n < 0 else f"{word} {n} · {title}"
+            # The course's own footer text, when given, stands at the left of every page; else the
+            # section number and title (the contents page keeps the empty text).
+            text = meta.get("footer", "")
+            left = text if (text or n < 0) else f"{word} {n} · {title}"
             right = f"{word} {n} - {page_word} {j + 1}/{b - a}" if n >= 0 else f"{page_word} {j + 1}/{b - a}"
             page.draw_line((x0, h - 40), (w - x0, h - 38), color=rule, width=0.5)
-            page.insert_text((x0, h - 27), left, fontsize=fs, fontname="helv", color=grey)
             tw = fitz.get_text_length(right, fontname="helv", fontsize=fs)
             page.insert_text((w - x0 - tw, h - 26), right, fontsize=fs, fontname="helv", color=blue)
+            end = w - x0 - tw  # where the text at the left must stop
             if n >= 0:
                 back = labels["back_to_contents"]
                 bw = fitz.get_text_length(back, fontname="helv", fontsize=fs)
-                x = w / 2 - bw / 2 + 25
+                # with a footer text, the link sits just left of the page number, leaving the room to it
+                x = (end - 14 - bw) if text else (w / 2 - bw / 2 + 25)
+                end = x
                 page.insert_text((x, h - 26), back, fontsize=fs, fontname="helv", color=blue)
                 page.insert_link({"kind": fitz.LINK_GOTO, "page": 0, "from": fitz.Rect(x - 2, h - 35, x + bw + 2, h - 22)})
+            lfs = fs
+            if text:  # a footer text too long for its room is set smaller, never over the rest
+                lw = fitz.get_text_length(left, fontname="helv", fontsize=fs)
+                room = end - 14 - x0
+                if lw > room > 0:
+                    lfs = fs * room / lw
+            page.insert_text((x0, h - 27), left, fontsize=lfs, fontname="helv", color=grey)
     doc.set_toc(toc)
     # Neutral, reproducible metadata: no browser build, no operating system, no creation time.
     doc.set_metadata({"title": meta.get("title", ""), "author": "", "subject": "", "keywords": "",
@@ -672,6 +703,99 @@ def autolinks_checks(render_fn, d, engine):
     return bad
 
 
+# The print options: a footer text on every page, a wide figure (both engines, print_checks).
+PRINT_COURSE = """title: Print options
+lang: en
+footer: FOOTER_TEXT
+---
+# First section
+*Function of the section*
+
+A figure at the skin's width:
+
+![A square](figures/square.svg)
+
+<!-- pagebreak -->
+
+The same figure across the text column:
+
+<!-- figure: wide -->
+![A wide square](figures/square.svg)
+
+<!-- figure: wide -->
+A marker that no figure follows changes nothing.
+
+# Second section
+*Another function*
+
+Back to [section 0](#s0).
+"""
+PRINT_FOOTER = "Course footer on every page"
+SQUARE = (0x4E / 255, 0x79 / 255, 0xA7 / 255)  # the fill of figures/square.svg
+
+
+def square_widths(pdf_path):
+    """{page: [width in mm of each drawn square]}: the figures of PRINT_COURSE, read back as vector shapes."""
+    import fitz
+    out = {}
+    with fitz.open(pdf_path) as doc:
+        for i, page in enumerate(doc):
+            for dr in page.get_drawings():
+                if dr.get("fill") and all(abs(a - b) < 0.02 for a, b in zip(dr["fill"], SQUARE)):
+                    out.setdefault(i, []).append(round(dr["rect"].width / 72 * 25.4, 1))
+    return out
+
+
+def print_checks(render_fn, d, engine):
+    """Both engines: the `footer:` text on every page (on one line, even when too long, smaller
+    then), none without the key, the section title back in its place; a figure after
+    `<!-- figure: wide -->` fills the text column, the other keeps the skin's width."""
+    import contextlib
+    import io
+    import fitz
+    bad = []
+    (d / "figures").mkdir(exist_ok=True)
+    (d / "figures" / "square.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#4e79a7"/></svg>',
+        encoding="utf-8")
+    long_footer = PRINT_FOOTER + ", " + "with a very long tail of words that cannot fit beside the page number " * 2
+    cases = (("footer", PRINT_FOOTER, {}), ("long footer, tablet", long_footer.strip(), {"support": "tablet"}),
+             ("no footer", None, {}))
+    for tag, footer, opts in cases:
+        text = PRINT_COURSE.replace("FOOTER_TEXT", footer) if footer else PRINT_COURSE.replace("footer: FOOTER_TEXT\n", "")
+        src, pdf = d / "print.md", d / "print.pdf"
+        src.write_text(text, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code, info = render_fn(src, pdf, None, opts)
+        tag = f"{engine}, {tag}"
+        if code != 0:
+            bad.append(f"{tag}: render failed with code {code} ({out.getvalue().strip()[-160:]})")
+            continue
+        with fitz.open(pdf) as doc:
+            pages = [[l.strip() for l in pg.get_text().splitlines()] for pg in doc]
+        labels = load_labels("en")
+        for i, lines in enumerate(pages):
+            if footer and footer not in lines:
+                bad.append(f"{tag}: page {i + 1} has not the footer text on one line")
+            if not footer and any(PRINT_FOOTER in l for l in lines):
+                bad.append(f"{tag}: page {i + 1} shows a footer text the course has not")
+        full = "\n".join("\n".join(x) for x in pages)
+        for n, title, count in info["per_section"]:
+            if n >= 0 and f"{labels['section']} {n} - {labels['page']} 1/{count}" not in full:
+                bad.append(f"{tag}: the page label of section {n} is missing")
+            if n >= 0 and not footer and f"{labels['section']} {n} · {title}" not in full:
+                bad.append(f"{tag}: without footer text, the section title left the footer")
+        if "figure: wide" in full:
+            bad.append(f"{tag}: the wide marker printed as text")
+        if tag.endswith(", footer"):
+            squares = square_widths(pdf)
+            col = layout.column_mm(layout.resolve({}, {}))[0]
+            normal, wide = squares.get(1, [0])[0], max(squares.get(2, [0]))
+            if not (0.97 * col <= wide <= 1.01 * col) or not normal < 0.5 * wide:
+                bad.append(f"{tag}: wide figure {wide} mm (text column {col} mm), normal one {normal} mm ({squares})")
+    return bad
+
+
 # One course that uses every feature, rendered in every skin by the autotest.
 SKINS_COURSE = """title: Skins
 subtitle: Every feature, every skin
@@ -801,7 +925,7 @@ def layout_checks(d, src):
             want = {"support": "paper", "size": "14", "density": "compact", "writing": "normal", "profile": "pupil"}
             if code != 0 or info.get("layout") != want or info.get("skin") != "basic":
                 bad.append(f"layout priority: got {info.get('layout')} in {info.get('skin')}")
-            for meta_line, opt in (("density: dense", {}), ("", {"size": "11"}), ("profile: kid", {})):
+            for meta_line, opt in (("density: tight", {}), ("", {"size": "11"}), ("profile: kid", {})):
                 wrong = d / "wrong.md"
                 wrong.write_text(src.read_text(encoding="utf-8").replace("lang: en", "lang: en\n" + meta_line, 1),
                                  encoding="utf-8")
@@ -815,6 +939,9 @@ def layout_checks(d, src):
         airy, compact = pages.get((skin, "paper", "12", "airy")), pages.get((skin, "paper", "12", "compact"))
         if airy and compact and not compact < airy:
             bad.append(f"layout {skin}: compact ({compact} pages) not shorter than airy ({airy})")
+        dense = pages.get((skin, "paper", "12", "dense"))
+        if dense and compact and dense > compact:
+            bad.append(f"layout {skin}: dense ({dense} pages) longer than compact ({compact})")
     return bad
 
 
@@ -898,6 +1025,7 @@ def autotest():
         if code != 2:
             bad.append("an unknown skin did not stop with exit code 2")
         bad += autolinks_checks(render, d, "chromium")
+        bad += print_checks(render, d, "chromium")
         bad += layout_checks(d, src)
     for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
         if pop_engine_arg(argv)[0] != want:

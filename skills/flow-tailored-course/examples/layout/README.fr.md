@@ -38,7 +38,7 @@ rendu la mesure dans chaque habillage, support, taille et densité.
 
 Construit pour un apprenant fictif : 13 ans, sans besoin particulier, un cours imprimé. La recommandation est alors le
 profil `pupil` (basic, A4, 13 pt, standard, zones normales), marqué d'une étoile. La page contient le cours tel que
-`render_pdf.py` le construit, les quatre habillages et la mise en page des 216 combinaisons, et rien de déjà rendu : à
+`render_pdf.py` le construit, les quatre habillages et la mise en page des 288 combinaisons, et rien de déjà rendu : à
 chaque changement de profil, d'habillage ou de réglage, le navigateur refait la feuille de style et remet le cours en
 pages avec Paged.js (300 ms après le dernier changement ; environ 0,15 s sur ce cours, environ 2 s sur un cours de 80
 pages). Chaque page s'affiche en vignette ; cliquer sur l'une d'elles, ou utiliser les flèches, pour l'agrandir. L'ouvrir
