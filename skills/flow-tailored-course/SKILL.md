@@ -118,6 +118,16 @@ without a key and without network at run time (only the pinned KaTeX from the CD
 or `--offline-assets`); no randomness: generated numbers come from a seeded generator, so the same JSON
 gives the same page, byte for byte, and the same page shows the same exercises at every opening. The
 builders refuse a page that breaks this (`scripts/page_guard.py`).
+A **delivered** page (the Training page, and any HTML handed to the learner) stands alone: it opens
+from the disk (`file://`, a Dropbox folder), offline, and makes **no request at all**. No
+`<script type="module">` (Chrome refuses ES modules from `file://`: bundle a kit as one classic script,
+with its dynamic imports made static), no file loaded beside the page, no web fonts (embed them in
+base64). `page_guard.external()` refuses these in the markup and the CSS; the builder's test opens the
+page from `file://` in Chromium and counts the requests: zero.
+A page that is a **tool** (exercises, simulations) is not a showcase page with one section per screen:
+it uses an application frame, the notions on the left and one step at a time on the right. Above
+1280 px the frame fits the screen and its right pane scrolls inside, then hands the wheel back to the
+page at its end; below, the page alone scrolls (tested with the wheel at both widths).
 
 **Where the code runs.** Everything is rendered on your machine: the PDF by Typst (Chrome driven by Playwright only for the
 fallback `--engine chromium`), the HTML pages in your browser. The course

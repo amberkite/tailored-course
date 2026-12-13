@@ -15,9 +15,12 @@ How it is made. The two builders of the skill write their pages as before (every
 generators, the ten simulation widgets); this script takes their engines and styles, scopes each
 style under its own class, and lays the cards they draw into the notions of one page. A short
 script of its own adds the rating of each simulation, the "I can do it alone" boxes, the summary,
-the notion bar and the progress. The page loads nothing: every formula of the JSON files is
-MathML written at build time (latex2mathml), so the page works offline, on a tablet included. A
-formula made in the page (numbers of a generator) shows as readable text.
+the progress and the frame: an application frame (the notions on the left, one step at a time on
+the right, a step = a card, the last one = the "I can" boxes); above 1280 px its right pane scrolls
+inside and hands the wheel back to the page at its end, below the page alone scrolls. The page
+stands alone (page_guard.external: opened from file://, offline, no request): every formula of the
+JSON files is MathML written at build time (latex2mathml), so the page works offline, on a tablet
+included. A formula made in the page (numbers of a generator) shows as readable text.
 
 training.json (optional; the notions of practice.json are the notions of the page)
 {
@@ -79,6 +82,7 @@ I18N = {
                   ["Coche ce que tu sais faire", "À la fin de chaque notion, coche seulement ce que tu saurais refaire seul, demain, sans regarder."],
                   ["Lis ta synthèse", "En bas de la page, tes notions sont classées : d'abord celles à revoir, ensuite celles à consolider."]],
         "more": "Pour explorer", "step_done": "J'ai fait cette étape",
+        "prev": "Précédent", "next": "Suivant", "step": "Étape {k} / {n}", "to_ex": "Exercices", "steps_l": "Étapes de la notion",
     },
     "en": {
         "suffix": "training", "skip": "Go to the exercises", "notions": "Notions", "rated": "rated",
@@ -109,6 +113,7 @@ I18N = {
                   ["Tick what you can do", "At the end of each notion, tick only what you could do again alone, tomorrow, without looking."],
                   ["Read your summary", "At the bottom of the page, your notions are ranked: first those to review, then those to consolidate."]],
         "more": "To explore", "step_done": "I did this step",
+        "prev": "Previous", "next": "Next", "step": "Step {k} / {n}", "to_ex": "Exercises", "steps_l": "Steps of the notion",
     },
 }
 
@@ -254,16 +259,18 @@ def build_html(spec, sims=None, extra=None, skin=None):
                     if sais else "")
         sections.append(f'''<section class="notion" id="n-{n["id"]}" aria-labelledby="h-{n["id"]}" data-nid="{n["id"]}">
   <header class="nh"><p class="nk">{T["notion"]} {k}</p><h2 id="h-{n["id"]}">{rich(n["label"], table)}</h2>{retenir}</header>
-  <div class="slot" data-slot="{n["id"]}"></div>
-  {sais_box}
+  <div class="np__body"><div class="slot" data-slot="{n["id"]}">{sais_box}</div></div>
+  <div class="npf"><button type="button" class="b" data-prev>← {T["prev"]}</button>
+    <ol class="sdots" data-dots aria-label="{T["steps_l"]}"></ol><span class="where" data-where aria-live="polite"></span>
+    <button type="button" class="b" data-next>{T["next"]} →</button></div>
 </section>''')
-        nav.append(f'<li><a href="#n-{n["id"]}" data-nav="{n["id"]}"><span class="dot" aria-hidden="true"></span>{k}. '
-                   f'{html.escape(re.sub(r"[$*]", "", n["label"]))}<span class="sr" data-navstate="{n["id"]}"></span></a></li>')
+        nav.append(f'<li><button type="button" data-open="{n["id"]}" data-nav="{n["id"]}" aria-controls="n-{n["id"]}"><span class="dot" aria-hidden="true"></span>'
+                   f'<span class="rl">{k}. {html.escape(re.sub(r"[$*]", "", n["label"]))}</span><span class="sr" data-navstate="{n["id"]}"></span></button></li>')
     steps = extra.get("intro_steps") or [{"t": a, "p": b} for a, b in T["steps"]]
     steps_html = "".join(f'<li class="istep"><span class="sn" aria-hidden="true">{i}</span><div><h3>{html.escape(s["t"])}</h3>'
                          f'<p>{html.escape(s["p"])}</p></div></li>' for i, s in enumerate(steps, 1))
     data = {"slug": practice.slugify(title), "lang": lang, "T": {k: T[k] for k in ("bands", "meta", "pts", "reread", "redo", "saved",
-                                                                                   "up", "ratings", "sim_rate", "step_done", "empty", "copied", "nocopy", "wipe", "wipe2", "notion")},
+                                                                                   "up", "ratings", "sim_rate", "step_done", "empty", "copied", "nocopy", "wipe", "wipe2", "notion", "step")},
             "notions": [{"id": n["id"], "label": re.sub(r"[$*]", "", n["label"]), "hint": n.get("anchor_hint", ""),
                          "sais": len(extra.get("notions", {}).get(n["id"], {}).get("sais", []))} for n in notions],
             "items": [{"id": it["id"], "n": it["notion"]} for it in spec["items"]],
@@ -300,7 +307,7 @@ def build(practice_path, out_path, sim_path=None, training_path=None, skin=None)
         page = build_html(spec, sims, extra, skin)
     except (TrainingError, skins.SkinError) as e:
         return 1, f"invalid input: {e}"
-    guard = page_guard.problems(page)
+    guard = page_guard.problems(page) + page_guard.external(page)
     if guard:
         return 1, "page refused:\n  - " + "\n  - ".join(guard)
     try:
@@ -324,7 +331,7 @@ __CSS__
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121317);--raise:light-dark(#f4f5f7,#1b1d23);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#4f5560,#aab0bb);--rule:light-dark(#d5d9e0,#33363f);--accent:light-dark(#1d5bd8,#8fb0ff);--accent-ink:light-dark(#ffffff,#0d1220);--tint:light-dark(#e9f0fe,#1a2544);--ok:light-dark(#137a49,#7fe0ad);--ok-bg:light-dark(#e6f4ec,#12301f);--err:light-dark(#b42318,#ff8f84);--err-bg:light-dark(#fdecea,#3a1512);--warn:light-dark(#8a5300,#ffc36b);--warn-bg:light-dark(#fff4e0,#352610);--r:10px;--ease:cubic-bezier(.16,1,.3,1);--nav:56px}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:calc(var(--nav) + 64px);-webkit-text-size-adjust:100%}
+html{scroll-padding-top:calc(var(--nav) + 16px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 .shell h1,.shell h2,.shell h3{line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
 .shell p{margin:0;text-wrap:pretty}
@@ -335,20 +342,17 @@ math{font-size:1.08em}
 .skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:6px;z-index:50}
 .skip:focus{top:8px}
 .tbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--rule)}
-.tbar .in{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;min-height:var(--nav)}
+.tbar .in{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:12px 16px;min-height:var(--nav);flex-wrap:wrap}
 .brand{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--soft);font-variant-numeric:tabular-nums}
 .prog .pbar{width:120px;height:8px;border-radius:4px;background:var(--raise);border:1px solid var(--rule);overflow:hidden}
 .prog .pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s var(--ease)}
-.tabs{max-width:1120px;margin:0 auto;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
-.tabs ol{display:flex;gap:4px;list-style:none;margin:0;padding:0}
-.tabs li{flex:none}
-.tabs a{position:relative;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 10px;border-radius:999px;color:var(--soft);text-decoration:none;font-size:.88rem;border:1px solid transparent}
+.tabs{display:flex;gap:4px}
+.tabs a{display:flex;align-items:center;white-space:nowrap;padding:6px 10px;border-radius:999px;color:var(--soft);text-decoration:none;font-size:.88rem;border:1px solid transparent}
 .tabs a:hover{color:var(--ink);background:var(--raise)}
-.tabs a[aria-current=true]{color:var(--ink);background:var(--raise);border-color:var(--rule)}
 .dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--rule);flex:none}
 .dot[data-s=p1]{background:var(--err);border-color:var(--err)}.dot[data-s=p2]{background:var(--warn);border-color:var(--warn)}.dot[data-s=ok]{background:var(--ok);border-color:var(--ok)}
-@media (max-width:560px){.brand{display:none}.prog{margin-left:0}.prog .pbar{width:80px}}
+@media (max-width:560px){.brand{display:none}.prog .pbar{width:60px}}
 main.shell{max-width:820px;margin:0 auto;padding:0 20px 96px}
 .hero{padding:56px 0 24px}
 .hero h1{font-size:clamp(2rem,1.4rem + 3vw,3.25rem);font-weight:750}
@@ -360,7 +364,34 @@ main.shell{max-width:820px;margin:0 auto;padding:0 20px 96px}
 .istep h3{font-size:1.05rem;margin-bottom:4px}.istep p{color:var(--soft)}
 @media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.istep{animation:rise both var(--ease);animation-timeline:view();animation-range:entry 10% cover 32%}@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}}}
 .privacy{margin-top:16px;font-size:.9rem;color:var(--soft)}
-.notion{padding-top:48px;margin-top:24px;border-top:1px solid var(--rule)}
+/* the frame of a tool (not a showcase page): the notions on the left, one step at a time on the
+   right; above 1280 px the frame fits the screen and its right pane scrolls inside, then hands the
+   wheel back to the page at its end (overscroll-behavior:auto); below, the page alone scrolls */
+.ex{margin-top:32px;width:min(1180px,calc(100vw - 40px));margin-inline:calc(50% - min(590px,50vw - 20px))}
+.app{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);border:1px solid var(--rule);border-radius:14px;background:var(--bg);box-shadow:0 24px 60px -36px rgba(0,0,0,.35)}
+.rail{border-right:1px solid var(--rule);padding:12px;background:var(--raise);border-radius:14px 0 0 14px}
+.rail ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rail button{position:relative;display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid transparent;background:none;color:var(--soft);font:inherit;font-size:.95rem;line-height:1.35;cursor:pointer}
+.rail button:hover{color:var(--ink);background:var(--bg)}
+.rail button[aria-current=true]{color:var(--ink);background:var(--bg);border-color:var(--rule);font-weight:650}
+.rail .dot{margin-top:.4em}
+.notion{display:flex;flex-direction:column;min-height:0;padding:22px 26px}
+.notion[hidden]{display:none}
+.np__body{flex:1;min-height:0;margin-top:4px}
+.app.js .slot>*:not(.on){display:none}
+.npf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.npf .b:disabled{opacity:.45;cursor:default}
+.npf [data-next]{margin-left:auto}
+.sdots{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.sdots button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--rule);background:var(--bg);color:var(--soft);font:inherit;font-size:.85rem;font-variant-numeric:tabular-nums;cursor:pointer}
+.sdots button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.where{font-size:.9rem;color:var(--soft);font-variant-numeric:tabular-nums}
+@media (min-width:761px) and (max-width:1279.98px){.rail ol{position:sticky;top:calc(var(--nav) + 12px)}}
+@media (min-width:1280px){.app{height:calc(100dvh - var(--nav) - 24px);min-height:520px}.rail{overflow:auto}.panes{height:100%;min-height:0}.notion{height:100%;min-height:0}
+  .np__body{overflow:auto;overscroll-behavior:auto;padding-right:6px}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.rail{border-right:0;border-bottom:1px solid var(--rule);border-radius:14px 14px 0 0;padding:8px}
+  .rail ol{display:flex;overflow-x:auto;scrollbar-width:thin}.rail li{flex:none}.rail button{white-space:nowrap;max-width:15rem}.rail .rl{overflow:hidden;text-overflow:ellipsis}
+  .notion{padding:16px 14px}.where{display:none}}
 .nk{font-size:.9rem;font-weight:700;color:var(--accent);margin-bottom:4px}
 .nh h2{font-size:1.6rem}
 .retenir{margin-top:14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--tint)}
@@ -406,7 +437,7 @@ main.shell{max-width:820px;margin:0 auto;padding:0 20px 96px}
 footer.shell{max-width:820px;margin:0 auto;padding:24px 20px 48px;color:var(--soft);font-size:.88rem;border-top:1px solid var(--rule)}
 .totop{position:fixed;right:16px;bottom:16px;z-index:10;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1.5px solid var(--rule);color:var(--ink);text-decoration:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.35)}
 @media (forced-colors:active){.dot,.prog .pbar i{forced-color-adjust:none}.rt input:checked+span{outline:3px solid Highlight}}
-@media print{.tbar,.totop,.tools,.rate2{display:none}}
+@media print{.tbar,.totop,.tools,.rate2,.rail,.npf{display:none}.app.js .slot>*{display:block!important}.notion[hidden]{display:flex!important}.app{display:block;height:auto}}
 </style>
 __SKIN__
 </head>
@@ -414,8 +445,8 @@ __SKIN__
 <a class="skip" href="#main">__T_skip__</a>
 <header class="tbar">
   <div class="in"><span class="brand">__TITLE__</span>
+    <nav class="tabs" aria-label="__T_suffix__"><a href="#exercices">__T_to_ex__</a><a href="#synthese">__T_synth_nav__</a></nav>
     <div class="prog" aria-live="polite"><span><b data-done>0</b> / __TOTAL__ __T_rated__</span><span class="pbar" aria-hidden="true"><i data-bar></i></span></div></div>
-  <nav class="tabs" aria-label="__T_notions__"><ol>__NAV__<li><a href="#synthese" data-nav="synthese">__T_synth_nav__</a></li></ol></nav>
 </header>
 <main id="main" class="shell">
   <section class="hero" aria-labelledby="titre">
@@ -424,7 +455,14 @@ __SKIN__
     <ol class="isteps">__STEPS__</ol>
     <p class="privacy">__T_privacy__</p>
   </section>
+  <section class="ex" id="exercices" aria-label="__T_notions__">
+    <div class="app">
+      <nav class="rail" aria-label="__T_notions__"><ol>__NAV__</ol></nav>
+      <div class="panes">
 __NOTIONS__
+      </div>
+    </div>
+  </section>
   <section class="synth" id="synthese" aria-labelledby="h-synth">
     <h2 id="h-synth">__T_synth_h__</h2>
     <p class="lede">__T_synth_p__</p>
@@ -450,8 +488,8 @@ __ENGINES__
 var D = JSON.parse(document.getElementById("tc-data").textContent), T = D.T;
 var KEY = "training-v1:" + D.slug, PKEY = "practice-v1:" + D.slug;
 var W = {again: 3, hard: 2, good: 1, easy: 0}, BY = ["", "again", "hard", "good", "easy"];
-var S = {r: {}, c: {}};
-try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); S.r = o.r || {}; S.c = o.c || {}; } } catch (e) {}
+var S = {r: {}, c: {}, o: null, p: {}};
+try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); S.r = o.r || {}; S.c = o.c || {}; S.o = o.o || null; S.p = o.p || {}; } } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -471,9 +509,48 @@ function place() {
       l.innerHTML = '<input type="checkbox" data-check="' + esc(id) + "-e" + (k + 1) + '"><span>' + esc(T.step_done) + "</span>";
       st.appendChild(l); bind($("input", l));
     });
-    c.appendChild(rateBox(id)); slot(n).appendChild(w);
+    c.appendChild(rateBox(id)); slot(n).insertBefore(w, $(".sais", slot(n)));
   });
+  show(S.o, S.p[S.o]);
 }
+/* the frame: one notion, one step at a time (a step = a card, the last one = "I can do it alone") */
+function stepsOf(n) { var s = slot(n); return s ? Array.prototype.slice.call(s.children) : []; }
+function stepTitle(e) { var h = $("h2, h3", e); return h ? h.textContent.trim() : ""; }
+function show(n, k) {
+  if (!n || !$("#n-" + n)) n = D.notions[0].id;
+  var st = stepsOf(n); k = Math.max(0, Math.min(st.length - 1, k | 0));
+  $$(".notion").forEach(function (p) { p.hidden = p.dataset.nid !== n; });
+  st.forEach(function (e, i) { e.classList.toggle("on", i === k); });
+  var pane = $("#n-" + n), lab = function (i) { return T.step.replace("{k}", i + 1).replace("{n}", st.length); };
+  $("[data-dots]", pane).innerHTML = st.map(function (e, i) { return '<li><button type="button" data-go="' + i + '"' + (i === k ? ' aria-current="step"' : "") +
+    ' aria-label="' + esc(lab(i) + " : " + stepTitle(e)) + '">' + (i + 1) + "</button></li>"; }).join("");
+  $("[data-where]", pane).textContent = st.length ? lab(k) : "";
+  $("[data-prev]", pane).disabled = k <= 0; $("[data-next]", pane).disabled = k >= st.length - 1;
+  $$(".rail [data-open]").forEach(function (b) { if (b.dataset.open === n) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  var body = $(".np__body", pane); if (body.scrollTop) body.scrollTop = 0;
+  S.o = n; S.p[n] = k; save();
+}
+/* a link to a notion, an exercise or a simulation opens its step first; the browser then goes to it */
+function reveal(id) {
+  var el = id && document.getElementById(id), p = el && el.closest(".notion"); if (!p) return;
+  var st = el.closest(".slot > *"), n = p.dataset.nid;
+  show(n, st ? stepsOf(n).indexOf(st) : S.p[n]);
+}
+$(".app").classList.add("js");
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-open], [data-go], [data-prev], [data-next]");
+  if (b) {
+    if (b.dataset.open) { show(b.dataset.open, S.p[b.dataset.open]); return; }
+    var n = b.closest(".notion").dataset.nid, k = S.p[n] || 0, dot = b.hasAttribute("data-go");
+    k = dot ? +b.dataset.go : b.hasAttribute("data-prev") ? k - 1 : k + 1;
+    show(n, k);
+    if (dot) { var f = $('#n-' + n + ' [data-go="' + S.p[n] + '"]'); if (f) f.focus({preventScroll: true}); }
+    else if (b.disabled) { var o = $("#n-" + n + (b.hasAttribute("data-prev") ? " [data-next]" : " [data-prev]")); if (o) o.focus({preventScroll: true}); }
+    return;
+  }
+  var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) reveal(a.getAttribute("href").slice(1));
+}, true);
+window.addEventListener("hashchange", function () { reveal(decodeURIComponent(location.hash.slice(1))); });
 function bind(c) { var k = c.dataset.check; c.checked = !!S.c[k]; c.addEventListener("change", function () { S.c[k] = c.checked; save(); refresh(); }); }
 function rateBox(id) {
   var fs = document.createElement("fieldset"); fs.className = "rate2";
@@ -560,11 +637,7 @@ wipe.addEventListener("click", function () {
 });
 document.addEventListener("click", function () { setTimeout(refresh, 0); });
 document.addEventListener("change", function () { setTimeout(refresh, 0); });
-if ("IntersectionObserver" in window) {
-  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; $$(".tabs a").forEach(function (a) { a.removeAttribute("aria-current"); });
-    var id = e.target.id === "synthese" ? "synthese" : e.target.dataset.nid, a = $('[data-nav="' + id + '"]'); if (a) a.setAttribute("aria-current", "true"); }); }, {rootMargin: "-40% 0px -55% 0px"});
-  $$(".notion, .synth").forEach(function (s) { io.observe(s); });
-}
+if (location.hash) reveal(decodeURIComponent(location.hash.slice(1)));
 refresh();
 })();
 </script>
@@ -591,7 +664,7 @@ def autotest():
             bad.append("the page loads something from the network")
         if "<math" not in page:
             bad.append("no MathML in the page")
-        guard = page_guard.problems(page_guard.strip_pinned(page) if hasattr(page_guard, "strip_pinned") else page)
+        guard = page_guard.problems(page_guard.strip_pinned(page)) + page_guard.external(page)
         if guard:
             bad.append(f"page guard: {guard}")
         if page.count('class="notion"') != len(json.loads((ex / "practice.json").read_text(encoding="utf-8"))["notions"]):
@@ -636,7 +709,13 @@ def browser_check(path):
         placed = pg.evaluate("document.querySelectorAll('.slot .card').length")
         if left or not placed:
             bad.append(f"{left} cards not placed, {placed} placed")
-        pg.locator(".slot .rt-again").first.click()
+        # a link opens the step that holds its target (the frame shows one step at a time)
+        sim = pg.evaluate("document.querySelector('.slot .tp-s').id")
+        pg.evaluate(f"location.hash = '#{sim}'")
+        pg.wait_for_timeout(100)
+        if not pg.locator(f"#{sim}").is_visible():
+            bad.append("a link to a simulation did not open its step")
+        pg.locator(f"#{sim} .rt-again").first.click()
         pg.wait_for_timeout(100)
         if not pg.locator(".band .pill.b-p1").count():
             bad.append("an Again rating of a simulation did not put a notion in priority 1")
@@ -647,22 +726,28 @@ def browser_check(path):
         pg.wait_for_timeout(300)
         if pg.locator(".band .pill.b-p1").count() < 1 or pg.evaluate("document.querySelector('[data-done]').textContent") != "2":
             bad.append("an exercise checked wrong and not rated is not counted as Again")
-        # the wheel: the page moves by exactly the wheel step, never back (a scroll call during the
-        # scroll would pull it back at each notion crossed)
-        pg.evaluate("window.scrollTo(0, 0)")
+        # the wheel, below 1280 px: the page alone scrolls, by exactly the wheel step, never back (a
+        # scroll call during the scroll would pull it back)
+        pg.set_viewport_size({"width": 1100, "height": 800})
+        pg.evaluate(f"location.hash = '#{sim}'")
         pg.wait_for_timeout(100)
-        moves = []
-        top = pg.evaluate("document.documentElement.scrollHeight - innerHeight")
-        for _ in range(25):
-            y0 = pg.evaluate("window.scrollY")
-            pg.mouse.wheel(0, 300)
-            pg.wait_for_timeout(120)
-            y1 = pg.evaluate("window.scrollY")
-            moves.append(y1 - y0)
-            if y1 >= top - 1:
-                break
+        if pg.evaluate("getComputedStyle(document.querySelector('.notion:not([hidden]) .np__body')).overflowY") != "visible":
+            bad.append("the frame scrolls inside below 1280 px")
+        moves = wheel(pg, 640, 400)
         if any(m != 300 for m in moves[:-1]) or moves[-1] < 0:
-            bad.append(f"wheel steps of 300 px moved the page by {moves}")
+            bad.append(f"below 1280 px, wheel steps of 300 px moved the page by {moves}")
+        # above 1280 px: the right pane scrolls inside, then hands the wheel back to the page
+        pg.set_viewport_size({"width": 1400, "height": 560})
+        pg.evaluate(f"location.hash = '#{sim}'")
+        pg.wait_for_timeout(100)
+        body = "document.querySelector('.notion:not([hidden]) .np__body')"
+        if pg.evaluate(f"{body}.scrollHeight <= {body}.clientHeight + 20"):
+            bad.append("test case: the simulation step fits in the frame, the inner scroll is not exercised")
+        else:
+            moves = wheel(pg, 900, 420, inner=body, start="document.querySelector('.app').getBoundingClientRect().top + scrollY - 60")
+            end = pg.evaluate(f"[window.scrollY, document.documentElement.scrollHeight - innerHeight, {body}.scrollTop]")
+            if min(moves) < 0 or 0 in moves[:-1] or end[0] < end[1] - 1 or not end[2]:
+                bad.append(f"above 1280 px, the frame did not scroll inside then hand back to the page: moves {moves}, end {end}")
         pg.set_viewport_size({"width": 320, "height": 800})
         if pg.evaluate("document.documentElement.scrollWidth") > 330:
             bad.append("horizontal scrolling at 320 px")
@@ -670,6 +755,27 @@ def browser_check(path):
             bad.append(f"errors {errs[:3]}, network {net[:3]}")
         b.close()
     return bad
+
+
+def wheel(pg, x, y, inner=None, steps=60, start="0"):
+    """Wheel steps of 300 px from `start` (a script: the page's scroll position), the mouse at (x, y):
+    the moves of the page (plus the inner scroll of `inner`), until the bottom of the page. The pause
+    before the first step ends any earlier scroll gesture (Chrome keeps a gesture on its first scroller)."""
+    pos = f"window.scrollY + ({inner} ? {inner}.scrollTop : 0)" if inner else "window.scrollY"
+    pg.evaluate(f"window.scrollTo(0, {start})")
+    if inner:
+        pg.evaluate(f"{inner}.scrollTop = 0")
+    pg.mouse.move(x, y)
+    pg.wait_for_timeout(600)
+    moves, top = [], pg.evaluate("document.documentElement.scrollHeight - innerHeight")
+    for _ in range(steps):
+        y0 = pg.evaluate(pos)
+        pg.mouse.wheel(0, 300)
+        pg.wait_for_timeout(120)
+        moves.append(pg.evaluate(pos) - y0)
+        if pg.evaluate("window.scrollY") >= top - 1:
+            break
+    return moves
 
 
 def main(argv):

@@ -4,10 +4,10 @@
 **The Atelier: an optional claude.ai page over the same steps** (`references/workshop.md`, ADR 0003).
 The conversation stays complete; the page adds a step-by-step intake, the style seen on a sample page
 before the course is written, the agent's progress step by step, and the downloads.
-- One question for the style (F4 and F5 together): Classic, Large and airy, On a tablet, Ink saver,
+- One question for the style (F4 and F5 together): Standard, Airy, B&W condensed, Encyclopedia,
   the recommended one marked, then "adjust a setting" (`scripts/styles.py`, labels in
   `templates/<lang>.json`, key `styles`). The recommendation is still `layout.py --recommend`
-  (`eco` when nothing points elsewhere, shown as "Custom, after Classic").
+  (Standard itself when nothing points elsewhere).
 - **Links back from the secondary sections** (`scripts/autolinks.py`, `references/course-structure.md` §8):
   a target in the answer key, the Anki guide, the thesaurus or the annexes gets one line
   `↩ Linked from:` (`↩ Vient de :`) with a link to every place of the main path that calls it; never
@@ -42,6 +42,12 @@ before the course is written, the agent's progress step by step, and the downloa
   cartes`); the user's own styles saved and offered for every course; the number of pages of each
   style, measured by the same engine. The cards take the font and colours of their style
   (`"skin"` in cards.json).
+- **A delivered page stands alone** (`page_guard.external()`): opened from `file://`, offline, no
+  request; no module script, no file beside the page, no web font. The Training test counts zero
+  requests from `file://`.
+- **The Training page is an application frame:** the notions on the left, one step at a time on the
+  right (Previous / Next, numbered steps); above 1280 px the right pane scrolls inside and hands the
+  wheel back to the page at its end; the wheel is tested at 1100 and 1400 px.
 - **Pages: no scroll call.** `page_guard.py` refuses `scrollIntoView` (from a sticky bar it pulled the
   Training page back at each notion); the Training autotest checks each wheel step.
 - Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and

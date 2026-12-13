@@ -44,6 +44,13 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   `python3 "$SKILL_DIR/scripts/build_training_html.py" Components/practice.json "<YYMMDD>_<Subject>_Training.html" --sim Components/simulation.json --training Components/training.json`
   (`--sim` only when the course has simulations). It holds the exercises of §2 and the simulations of §3,
   **each in its notion**, in the course order.
+- **An application frame, not a long page:** the notions on the left (a row you swipe on a phone),
+  the open notion on the right, **one step at a time** (a step = one exercise or one simulation; the
+  last one = "I can do it alone"), with Previous / Next and numbered steps. Above 1280 px the frame
+  fits the screen and its right pane scrolls inside, then hands the wheel back to the page at its
+  end (`overscroll-behavior: auto`); below 1280 px the page alone scrolls. A link from the summary
+  opens the notion and the step of its target. The open notion and step are kept with the answers.
+  The summary below the frame has a free height.
 - On every exercise and every simulation: the four Anki ratings (Again, Hard, Good, Easy). In every
   simulation: a "done" box under Predict, Manipulate and Explain. At the end of every notion: the
   "Remember" box (folded) and three **"I can do it alone"** boxes.
@@ -55,7 +62,9 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   points; an exercise checked wrong and not rated counts 3; per notion the mean, plus 1 when fewer
   than half of the "I can" boxes are ticked; priority 1 from 2 points, priority 2 from 1 point; equal
   points keep the course order. A "Copy my summary" button; "Erase everything" asks a second click.
-- Works offline: formulas are MathML made at build time (`latex2mathml`); a formula made in the page
+- Stands alone: opened from the disk (`file://`), offline, no request at all (no module script, no
+  file beside the page, no web font; checked by `page_guard.external()` and by a 0-request test in
+  Chromium). Formulas are MathML made at build time (`latex2mathml`); a formula made in the page
   by a number generator shows as text. Light and dark (the exercise cards stay light), readable from
   320 px wide, skip link, landmarks, one scroll-driven animation (off with reduced motion).
 - The answers, ratings and boxes stay in the browser (local storage), never sent.
