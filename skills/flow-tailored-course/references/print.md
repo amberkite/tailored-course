@@ -103,7 +103,7 @@ Margins are not a setting: at 12 to 14 pt they follow from the measure (45 to 70
 
 **Why:** `dense` sets the line height at 1.2, the low end of Butterick's range (120-145 %, **C**) and under this skill's 1.3 (§4), and widens the column to about 68 characters per line (measured on the DDD example: median 66, 90th percentile 70 to 71 characters on full lines). It also tightens the space between blocks and chains the sections as `compact` does. Rello et al. (2016) found that line spacing matters little except at extremes, but they measured reading on screens; that 1.2 is no extreme on paper for a fluent reader is this skill's own inference, not a finding of the study.
 
-**Measured** (Typst, 2026-12-13, before 0.10.0, `examples/ddd-en`; 676 lines of source; pages, then mean characters per full line):
+**Measured** (Typst, 2026-12-13, before 0.10.0, `examples/ddd-en` in the GitHub repository, not shipped in the zip; 676 lines of source; pages, then mean characters per full line):
 
 | Skin | Skin's own (12 pt) | 12 compact | 12 dense | 13 dense | 14 dense |
 |---|---|---|---|---|---|
