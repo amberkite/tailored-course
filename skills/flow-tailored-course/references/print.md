@@ -86,7 +86,7 @@ little except at extremes (Rello et al. 2016, **B**, a screen study); 1.2 is not
 reader. The size stays at 12 pt at least (§3): the sizes under 12 pt of some legacy course renderers are
 not offered.
 
-**Measured** (Typst, 2026-12-13, `examples/ddd-en`, 676 lines of source; pages, then characters per line):
+**Measured** (Typst, 2026-12-13, `examples/ddd-en`, on GitHub when the skill comes from a release zip; 676 lines of source; pages, then characters per line):
 
 | Skin | Default | 12 compact | 12 dense | 13 dense | 14 dense |
 |---|---|---|---|---|---|
