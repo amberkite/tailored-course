@@ -3,6 +3,7 @@
 ## [1.5.0] - 2026-12-14
 - **A corrected card no longer makes a duplicate.** A card may carry an `id` (and the file a `deck_id`): its note guid is then `guid_for(deck_id, id)`, so re-importing a corrected deck replaces the card and keeps its review history. Without an id nothing changes (the guid still depends on the text). Duplicate ids are refused. The autotest rebuilds a deck with a changed answer and checks the guid.
 - **New `scripts/apkg_core.py`**, the generic part of writing an `.apkg`: stable ids, guids, writing with sorted media and fixed zip dates, reading back. It is the source of truth: `flow-tailored-course` keeps a pinned copy of it (one way to write a package, two skills).
+- **markitdown measured, not adopted** for PDF: on a real 75-page course it lost every page break (the `Page::pNNN` tags need them), merged table columns and was about 20 times slower than PyMuPDF. The reasons are in the header of `extract_content.py`.
 
 ## [1.4.2] - 2026-12-14
 - **The Bloom mix is sourced, or called a choice**: `references/bloom-by-subject.md` no longer says "cognitive-science research converges" without a source. It cites Agarwal (2019, one study: a mix of fact and higher-order retrieval questions helped on both kinds of final test) and calls the other two reasons (more ways back into memory, less monotony) design choices. A repository check (`scripts/check_claims.py`, in CI) now refuses a claim of research without an author and year or a DOI nearby.
