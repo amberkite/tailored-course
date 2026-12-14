@@ -203,8 +203,6 @@ def small_notes(lay, learner=None):
     if not full_width(lay):
         return []
     why = []
-    if lay["profile"] == "pupil":
-        why.append("the profile pupil is meant for a young reader")
     L = learner or {}
     try:
         age = int(float(str(L.get("age", "")).strip())) if str(L.get("age", "")).strip() else None
@@ -212,6 +210,9 @@ def small_notes(lay, learner=None):
         age = None
     if age is not None and age < 16:
         why.append(f"the learner is {age}, under 16")
+    elif age is None and lay["profile"] == "pupil":
+        # the profile name alone does not say who reads: name the reader it was chosen for (first real test)
+        why.append("the profile pupil was chosen for a reader under 16")
     if not why:
         return []
     return [f"advice: size {lay['settings']['size']} pt is not recommended here: {'; '.join(why)}. 12 pt at least "
@@ -539,8 +540,12 @@ def recommend(learner=None, lang="en"):
     # reasons
     reasons["skin"] = lab["skin_" + base["skin"]]
     reasons["support"] = lab["support_" + base["support"]]
-    reasons["size"] = lab["size_" + base["size"]]
-    reasons["density"] = lab["density_" + base["density"]]
+    # a learner who only finds the subject hard is not described as dyslexic or low-vision (first real test)
+    only_hard = struggling and not dys
+    reasons["size"] = lab.get(f"size_{base['size']}_struggling") if only_hard and base["size"] == "14" else None
+    reasons["size"] = reasons["size"] or lab["size_" + base["size"]]
+    reasons["density"] = lab.get("density_airy_struggling") if only_hard and base["density"] == "airy" else None
+    reasons["density"] = reasons["density"] or lab["density_" + base["density"]]
     reasons["writing"] = lab["writing_" + base["writing"]]
     settings = {a: base[a] for a in AXES}
     return {"profile": profile, "skin": base["skin"], "settings": settings, "reasons": reasons}

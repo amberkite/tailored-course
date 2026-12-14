@@ -164,7 +164,12 @@ The learner makes the sheet (`principles.md` §4, cheat sheets). The guided vers
    where to look** (a link to the notion, the figure or the box).
 4. A drawing box (`feynman`) when the subject allows a picture.
 Then `<!-- pagebreak -->` and `## Corrected version` with the same boxes filled in, and the
-figure. Each version fits on one A4 page.
+figure. Each version fits on one sheet of A4: the boxes on the front; the drawing box, when the front
+is full, on the back (`<!-- pagebreak -->` then `## On the back: the drawing`). A drawing zone of
+10 lines does not fit beside 7 notions in airy or standard density: tighter line spacing alone does
+not save it (measured on the first real test), so plan the back from the start rather than shrink
+the zones. Read the render's page count for the section (`S8 ...: n page(s)`): 3 pages = front,
+back, corrected version; 4 or more = cut a box or shorten a zone.
 
 ## 8. Internal links
 
