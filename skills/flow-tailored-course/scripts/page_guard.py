@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Output check for the HTML pages of the skill: self-contained and deterministic.
 
-Self-contained helper (standard library and cdn_assets.py), imported by build_practice_html.py,
+Thin adapter over the pinned copy `assets/page-guard/page_guard.py` (the shared page-guard engine,
+copied byte for byte; its sha256 is PINNED below and checked by the autotest), standard library and
+cdn_assets.py. Imported by build_practice_html.py,
 build_simulation_html.py and build_layout_explorer.py. A page built by the skill runs without AI,
 without a key and without network at run time (the pinned libraries from the CDN with an integrity
 hash stay allowed: KaTeX, marked, Paged.js; or their offline copies), and the same input always
@@ -37,73 +39,38 @@ Usage:
 
 Exit codes: 0 clean, 1 forbidden construct found or failed autotest, 2 usage error.
 """
+import hashlib
+import importlib.util
 import pathlib
-import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cdn_assets  # noqa: E402  (the pinned hashes)
 
-SCRIPT = re.compile(r"(<script\b[^>]*>)(.*?)(</script\s*>)", re.S | re.I)
+CORE_PATH = HERE.parent / "assets" / "page-guard" / "page_guard.py"
+# sha256 of the pinned copy; to update it, copy the new engine file and its README line, then this value
+PINNED = "3fb257fee0c9380e7cbb7ccc6f536246d9580fe30c07adb347c550da38034ebb"
+
+_spec = importlib.util.spec_from_file_location("page_guard_core", CORE_PATH)
+core = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(core)
+
+SCRIPT, FORBIDDEN, EXTERNAL = core.SCRIPT, core.FORBIDDEN, core.EXTERNAL
 
 
 def strip_pinned(html):
-    """The page without the inline copies of the pinned libraries (see the module docstring)."""
-    pinned = {h for _, h, _ in cdn_assets.LIBS.values()}
-
-    def drop(m):
-        text = m.group(2).replace("<\\/script", "</script")
-        if text and cdn_assets.sri(text.encode("utf-8")) in pinned:
-            return m.group(1) + m.group(3)
-        return m.group(0)
-    return SCRIPT.sub(drop, html)
-
-FORBIDDEN = (
-    ("Math.random", re.compile(r"\bMath\s*\.\s*random\b")),
-    ("crypto.getRandomValues", re.compile(r"\bgetRandomValues\b")),
-    ("fetch(", re.compile(r"\bfetch\s*\(")),
-    ("XMLHttpRequest", re.compile(r"\bXMLHttpRequest\b")),
-    ("WebSocket", re.compile(r"\bWebSocket\b")),
-    ("sendBeacon", re.compile(r"\bsendBeacon\b")),
-    ("EventSource", re.compile(r"\bEventSource\b")),
-    ("dynamic import(", re.compile(r"\bimport\s*\(")),
-    # it scrolls the whole document from inside a sticky bar, and a page then jumps back while the
-    # reader scrolls (bug of the Training prototype, 2026-12-13): scroll a bar with scrollLeft instead
-    ("scrollIntoView", re.compile(r"\bscrollIntoView\b")),
-    ("anthropic", re.compile(r"anthropic", re.I)),
-    ("openai", re.compile(r"openai", re.I)),
-    ("claude.complete", re.compile(r"\bclaude\s*\.\s*complete\b", re.I)),
-    ("window.claude", re.compile(r"\bwindow\s*\.\s*claude\b", re.I)),
-)
-
-
-EXTERNAL = (
-    ("module script", re.compile(r"<script\b[^>]*\btype\s*=\s*[\"']?module", re.I)),
-    ("loaded file", re.compile(r"<(?:script|img|iframe|audio|video|source|embed)\b[^>]*\bsrc\s*=\s*[\"']?(?!data:|#)[^\s\"'>]", re.I)),
-    ("loaded file", re.compile(r"<link\b(?=[^>]*\brel\s*=\s*[\"']?(?:stylesheet|preload|modulepreload|icon|manifest|prefetch|preconnect))[^>]*\bhref\s*=\s*[\"']?(?!data:)[^\s\"'>]", re.I)),
-    ("loaded file", re.compile(r"@import\b", re.I)),
-    ("loaded file", re.compile(r"\burl\(\s*[\"']?(?!data:|#)[a-z/.]", re.I)),
-    ("web fonts", re.compile(r"fonts\.(?:googleapis|gstatic)\.com", re.I)),
-)
+    """The page without the inline copies of the libraries pinned in cdn_assets.py (see the docstring)."""
+    return core.strip_pinned(html, {h for _, h, _ in cdn_assets.LIBS.values()})
 
 
 def external(html):
     """One message per way a delivered page would reach outside itself (see the module docstring)."""
-    # the markup and the CSS are read, the text of the scripts is not: a string of a script ("<img src=..>"
-    # in a template) loads nothing, and what a script loads is caught by the 0-request test in a browser
-    page = SCRIPT.sub(lambda m: m.group(1) + m.group(3), html)
-    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)  # comments load nothing
-    page = re.sub(r"(<style\b[^>]*>)(.*?)(</style\s*>)",
-                  lambda m: m.group(1) + re.sub(r"/\*.*?\*/", "", m.group(2), flags=re.S) + m.group(3), page, flags=re.S | re.I)
-    seen, out = set(), []
-    for name, rx in EXTERNAL:
-        m = rx.search(page)
-        if m and name not in seen:
-            seen.add(name)
-            out.append(f"the page does not stand alone: {name} ({m.group(0)[:60]!r}); a delivered page "
-                       "opens from the disk (file://), offline, with no request")
-    return out
+    # the engine's messages are in French; the skill speaks English
+    return [m.replace("la page ne tient pas seule : ", "the page does not stand alone: ", 1)
+             .replace(" ; une page livrée s'ouvre depuis le disque (file://), hors ligne, sans aucune requête",
+                      "; a delivered page opens from the disk (file://), offline, with no request")
+            for m in core.external(html)]
 
 
 def problems(code):
@@ -114,18 +81,16 @@ def problems(code):
 
 def autotest():
     bad = []
-    clean = 'var r = rng(seed); document.title = "ok";'
-    if problems(clean):
+    got = hashlib.sha256(CORE_PATH.read_bytes()).hexdigest()
+    if got != PINNED:
+        bad.append(f"assets/page-guard/page_guard.py is not the pinned copy (sha256 {got[:12]}..., pinned {PINNED[:12]}...)")
+    if core.autotest() != 0:
+        bad.append("the engine's own autotest failed")
+    if problems('var r = rng(seed); document.title = "ok";'):
         bad.append("a clean script was refused")
-    for name, _ in FORBIDDEN:
-        trap = {"Math.random": "x = Math.random();", "crypto.getRandomValues": "crypto.getRandomValues(a);",
-                "fetch(": "fetch('/x')", "XMLHttpRequest": "new XMLHttpRequest()", "WebSocket": "new WebSocket(u)",
-                "sendBeacon": "navigator.sendBeacon(u)", "EventSource": "new EventSource(u)",
-                "dynamic import(": "import('./m.js')", "anthropic": "Anthropic()", "openai": "OpenAI()",
-                "claude.complete": "claude.complete(p)", "window.claude": "window.claude.x", "scrollIntoView": "tab.scrollIntoView({block: 'nearest'})"}[name]
-        if not problems(trap):
-            bad.append(f"trap not caught: {name}")
-    # a pinned library is left out; one byte changed and it is checked again
+    if not problems("tab.scrollIntoView()") or not problems("x = Math.random();"):
+        bad.append("a forbidden construct was not caught")
+    # a library pinned in cdn_assets.py is left out; one byte changed and it is checked again
     lib = "var u = Math.random(); new XMLHttpRequest();"
     cdn_assets.LIBS["_test.js"] = ("x", cdn_assets.sri(lib.encode("utf-8")), "x.js")
     try:
@@ -133,26 +98,11 @@ def autotest():
             bad.append("an inline pinned library was not left out")
         if not problems(strip_pinned(f"<script>{lib} </script>")):
             bad.append("an altered copy of a pinned library was left out")
-        if not problems(strip_pinned(f'<script type="text/plain">{lib}</script><script>fetch("/x")</script>')):
-            bad.append("the page's own code was left out with the library")
     finally:
         del cdn_assets.LIBS["_test.js"]
-    # a delivered page stands alone
-    alone = ('<style>a{background:url(data:image/png;base64,AA)}</style><script>var x=1;</script>'
-             '<a href="https://example.org/">source</a><img src="data:image/svg+xml;base64,AA" alt="">'
-             '<script type="application/json">{"u": "https://example.org/x.css", "c": "url(http://x)"}</script>'
-             '<script>el.innerHTML = \'<img src="..">\';</script><!-- <img src="a.png"> -->'
-             '<style>/* <img src=".."> url(x.png) */ p{color:red}</style>')
-    if external(alone):
-        bad.append(f"a page that stands alone was refused: {external(alone)}")
-    for trap in ('<script type="module">import "./a.js";</script>', '<script src="kit.js"></script>',
-                 '<script src="https://cdn.jsdelivr.net/x.js"></script>', '<link rel="stylesheet" href="a.css">',
-                 '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">',
-                 "<style>@import 'a.css';</style>", "<style>@font-face{src:url(f.woff2)}</style>",
-                 "<style>b{background:url('https://x.org/i.png')}</style>", '<img src="fig.png" alt="">',
-                 '<script type="module" src="data:text/javascript,1"></script>'):
-        if not external(trap):
-            bad.append(f"external trap not caught: {trap}")
+    msg = external('<script src="kit.js"></script>')
+    if len(msg) != 1 or not msg[0].startswith("the page does not stand alone: loaded file") or "livrée" in msg[0]:
+        bad.append(f"external() message not in English: {msg}")
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
