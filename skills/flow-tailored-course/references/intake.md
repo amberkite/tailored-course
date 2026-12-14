@@ -73,6 +73,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 | B2 | If no document: country, school system and track, school year? (school) | Sans document : pays, système et filière, année ? (scolaire) | free text; "to complete" |
 | B3 | If no document: framework, body, edition, certification targeted? (professional) | Sans document : référentiel, organisme, édition, certification visée ? (pro) | e.g. the CEFR B2 descriptors and the exam body; a first-aid certificate syllabus; the driving theory test; a cloud certification exam guide; a method's founding book |
 | B4 | (after step 1) Here is the list of notions I found, with sources. Keep, remove, add? | Voici la liste des notions trouvée, avec ses sources. On garde, on retire, on ajoute ? | **keep as is**; edit |
+| B4 bis | (only when more than 7 notions) The list holds <N> notions; a course works best with 3 to 7. What do we do? | La liste compte <N> notions ; un cours marche mieux avec 3 à 7. Que fait-on ? | split into <k> courses of 3 to 7 notions; group close notions into 7 at most; one longer course (less depth, more pages); "I don't know". Recommend from C2 and C3 (SKILL.md step 1) |
 | B5 | (after step 1b) Here are the prerequisites from earlier years or levels, with sources. The course will test them first and add a catch-up page and cards for each. Keep, remove, add? | Voici les prérequis des années ou niveaux antérieurs, avec leurs sources. Le cours les teste d'abord et ajoute pour chacun une page de rattrapage et des cartes. On garde, on retire, on ajoute ? | **keep as is**; edit; none (the learner masters them) |
 
 ### C. Why, by when
@@ -151,7 +152,7 @@ the `"skin"` key of `practice.json` and `simulation.json`. For a long course, of
 before printing (SKILL.md step 8). For a long course printed for a confident adult who wants to keep
 12 pt, offer `density: dense` (never for a child, a struggling or a dyslexic reader; `print.md` §5).
 
-Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if unclear.
+Course size: deduced from C3 and the notion list (3 to 7 notions); more than 7: B4 bis.
 
 ## 4. The recap (one page, then wait for "yes")
 
