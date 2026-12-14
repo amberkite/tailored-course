@@ -420,6 +420,7 @@ main.shell{max-width:820px;margin:0 auto;padding:0 20px 96px}
 .slot>.tp-p,.slot>.tp-s{margin-top:20px}
 .slot .tp-p>.card>.tag:first-child,.slot .tp-s>.card>.tag:first-child{display:none}
 .slot .tp-p,.slot .tp-s{color-scheme:light}
+.slot table{display:block;max-width:100%;overflow-x:auto}
 .rate2{border:0;padding:16px 0 0;margin:12px 0 0;border-top:1px dashed var(--rule)}
 .rate2 legend{font-weight:700;padding:0;margin-bottom:8px}
 .rts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
