@@ -2,7 +2,7 @@
 
 # 0002. Pas d'application de bureau autonome pour l'instant
 
-- Statut : accepté
+- Statut : accepté ; complété par [0003](0003-atelier-claude-ai-page.fr.md) (2026-12-13)
 - Date : 2026-12-12
 
 ## Contexte
@@ -23,3 +23,4 @@ Pas d'application autonome pour l'instant. Les skills restent le produit : l'age
 - Ni signature de code, ni notarisation, ni installateur Windows, ni mise à jour automatique, ni stockage de clé API à maintenir.
 - Les scripts de rendu restent déterministes et indépendants de l'agent : une application pourra les reprendre tels quels.
 - À revoir si des utilisateurs le demandent. Une future application serait hybride : rendu déterministe hors ligne, choix entre clé API et modèle local pour l'écriture, et modèle local proposé d'office quand l'apprenant est mineur.
+- 2026-12-13 : la page pour l'utilisateur que cet ADR laissait ouverte n'est ni une application de bureau ni une application web sur GitHub Pages, mais une page claude.ai facultative, l'Atelier ([0003](0003-atelier-claude-ai-page.fr.md)). Cette décision reste valable pour une application autonome.
