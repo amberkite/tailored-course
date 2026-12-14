@@ -377,7 +377,7 @@ td input[type=number] { width:4.5em; font:inherit; padding:3px 5px; border:1px s
 .mfallback { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.95em; }
 .swatch { display:inline-block; width:14px; height:4px; margin-right:6px; vertical-align:middle; border-radius:2px; }
 .changed { background:#fff3c4; }
-.runs { margin:12px 0 0; border-top:1px solid var(--line); padding-top:8px; }
+.runs { margin:12px 0 0; border-top:1px solid var(--line); padding-top:8px; overflow-x:auto; }  /* a wide table of runs scrolls in its box, never the page at 320 px */
 .runs .delta ul { margin:4px 0 6px; padding-left:20px; }
 .runs .delta li, .runs td { font-variant-numeric:tabular-nums; }
 .runs caption { text-align:left; font-weight:600; padding:4px 0; }
