@@ -8,7 +8,7 @@
       "name": "tailored-learning",
       "source": "./",
       "description": "Agent skills to build tailored courses, Anki decks and mock exams for one learner.",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "license": "MIT"
     }
   ]

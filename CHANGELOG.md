@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/amberkite/tailored-course/compare/v0.4.1...v0.5.0) (2026-12-14)
+
+
+### Features
+
+* **flow-tailored-course:** wire the optional Atelier page to the skill ([#17](https://github.com/amberkite/tailored-course/issues/17)) ([65385ae](https://github.com/amberkite/tailored-course/commit/65385aebf2a454c639cac04172200e26d16329e9))
+
 ## [0.4.1](https://github.com/amberkite/tailored-course/compare/v0.4.0...v0.4.1) (2026-12-13)
 
 
