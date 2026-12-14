@@ -8,6 +8,11 @@ offer it, never require it, and when it is unavailable carry on in the conversat
 
 Read this file when the user accepts the Atelier, and at every step while a Dossier is open.
 
+**Outside claude.ai** (another agent, Claude Code, a terminal): there is no Atelier and none is
+offered. The conversation runs the same steps; the style is shown with `build_layout_explorer.py`
+or one rendered sample page, and the outputs are files in the folder of step 10. The Atelier holds
+no rule of its own: a rule that exists only in the page is a defect (ADR 0003).
+
 ## 1. What lives where
 
 | Where | What |
