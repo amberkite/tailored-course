@@ -86,5 +86,8 @@ et joint les zips et `SHA256SUMS` à la release. Ce qu'en font les utilisateurs 
 - `SKILL.md` et les dossiers `references/` restent en anglais seulement : c'est l'agent qui les lit.
 - Les images vivent dans `docs/assets/`, sont rendues depuis les exemples du dépôt, et pèsent moins
   de 200 Ko chacune.
+- Une phrase qui dit que la recherche soutient quelque chose (« la recherche montre », « les études
+  montrent ») nomme sa source juste à côté : un auteur et une année, ou un DOI. Sinon, l'écrire comme
+  un choix de conception. `python3 scripts/check_claims.py` le vérifie en CI.
 
 </details>

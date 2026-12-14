@@ -6,10 +6,16 @@ Guide for generating cards by the 3 cognitive levels retained for flashcards: **
 
 A deck made only of `Bloom::Remember` cards (pure memorisation) works for vocabulary and facts, but is **not enough for deep understanding and transfer** (applying knowledge in a new situation).
 
-Cognitive-science research converges: **alternating Bloom levels within a deck** improves:
-- **Long-term anchoring** (each card reinforces the others through context)
-- **Transfer** to new contexts (understanding beats mechanical repetition)
-- **Engagement** (cognitive variety means less boredom)
+**What the evidence says, and what it does not.** One line of research supports mixing levels in
+retrieval practice. Agarwal (2019, *Journal of Educational Psychology*; two college laboratory
+experiments and one 6th-grade classroom) found that fact questions improved a final fact test,
+higher-order questions improved a higher-order test, and a mix of both helped on both kinds of test
+(experiments 2 and 3). Checked on 2026-12-14 on the author's summary (retrievalpractice.org/blooms);
+the article itself, its effect sizes and its DOI were not read: treat it as one study, not a consensus.
+
+Two other reasons given for the mix are **design choices of this skill**, not research findings:
+- cards of several levels on one notion give the same fact more than one way back into memory;
+- variety keeps a daily review less monotonous.
 
 This is what a good teacher does: alternate recall, questioning and exercise. The skill reproduces that rhythm.
 

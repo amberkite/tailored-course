@@ -18,7 +18,7 @@ compatibility: >-
   with image input.
 metadata:
   author: 'build-anki-deck contributors'
-  version: '1.4.1'
+  version: '1.4.2'
   status: 'stable'
   scope: 'transverse'
   lang: 'en, fr'

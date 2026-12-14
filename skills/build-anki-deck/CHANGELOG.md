@@ -1,5 +1,8 @@
 # Changelog - build-anki-deck
 
+## [1.4.2] - 2026-12-14
+- **The Bloom mix is sourced, or called a choice**: `references/bloom-by-subject.md` no longer says "cognitive-science research converges" without a source. It cites Agarwal (2019, one study: a mix of fact and higher-order retrieval questions helped on both kinds of final test) and calls the other two reasons (more ways back into memory, less monotony) design choices. A repository check (`scripts/check_claims.py`, in CI) now refuses a claim of research without an author and year or a DOI nearby.
+
 ## [1.4.1] - 2026-12-12
 - **Header conforms to Agent Skills**: `metadata.requires-python` becomes `metadata.python-packages` (items separated by `; `, since some contain commas); `requirements.txt` stays the source of truth. A repository script (`scripts/check_frontmatter.py`, run in CI) checks the six specification fields, the name, the lengths and the string values.
 - **Any agent**: without image input, no Image Occlusion is offered at all (levels 1 and 2 both read the image). `SKILL.md` is under 500 lines: the Cloze, Reversed, Image Occlusion and mnemonics doctrines moved to `references/card-doctrines.md`.
