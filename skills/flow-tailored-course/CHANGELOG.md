@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0 - 2026-12-14
+**What the first real test taught, part 2: formula PDFs, scope, Typst layout.**
+- **New `scripts/read_source.py`** (PyMuPDF): marks each page of a source PDF as text or render (maths
+  fonts, private-use characters, little text beside drawings) and renders the second kind as 150 dpi
+  images, with `pages.json`. Step 1 runs it: on the first real syllabus the text layer had lost the
+  formulas on 35 pages of 35.
+- **Scope rules in step 1:** a document narrower than its programme, many exercises (the kept selection
+  is listed in `design.md`), an official text not found online, and more than 7 notions (a
+  multiple-choice question, B4 bis, asks the user what to keep).
+- **Typst:** a formula in a box title is read as Markdown with its maths; spaces inside `$…$` around
+  an operator are removed; a decimal comma (`2,5`, `{,}`) no longer prints a space; a label alone on its
+  line ("**Exercise 2.**") is kept with what follows and never ends a page.
+
 ## 0.12.0 - 2026-12-14
 **What the first real test taught, part 1: a shorter intake, no quiz leak.**
 - **New `scripts/quiz_leak.py`** (standard library): reports every worked example, exercise,
