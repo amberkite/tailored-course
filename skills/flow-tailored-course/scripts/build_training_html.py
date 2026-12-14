@@ -793,7 +793,10 @@ def browser_check(path):
                 bad.append(f"above 1280 px, the frame did not scroll inside then hand back to the page: moves {moves}, end {end}")
         pg.set_viewport_size({"width": 320, "height": 800})
         if pg.evaluate("document.documentElement.scrollWidth") > 330:
-            bad.append("horizontal scrolling at 320 px")
+            wide = pg.evaluate("""[...document.querySelectorAll('body *')].filter(e => {
+                for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o !== 'visible' && o !== 'clip') return false; }
+                return e.getBoundingClientRect().right > 330; }).slice(0, 4).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right))""")
+            bad.append(f"horizontal scrolling at 320 px ({pg.evaluate('document.documentElement.scrollWidth')} px: {wide})")
         if errs or net:
             bad.append(f"errors {errs[:3]}, network {net[:3]}")
         b.close()
