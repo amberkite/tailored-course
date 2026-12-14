@@ -20,7 +20,7 @@
 - **The intake shows the question and its options only:** the notes of `intake.md` are instructions to
   the agent and are never copied into a question (an agent had shown "never a diagnosis").
 - **F3 says how the cards reach a phone:** the deck is imported with Anki on a computer, then synced;
-  AnkiMobile (iPhone, iPad) is paid, Anki and AnkiDroid are free.
+  on iPhone or iPad the AnkiMobile app is paid and AnkiWeb in the browser is free; Anki and AnkiDroid are free.
 - **The recap states the cost** (time and tokens) before the user says yes; measured: a 75-page course
   with 5 helper agents, about 1.4 million tokens and 30 minutes.
 - **No label on the learner** on the cover or in the footer: never a level, grade, difficulty, delay
