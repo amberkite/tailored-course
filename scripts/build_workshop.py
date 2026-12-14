@@ -284,7 +284,7 @@ def autotest():
         ok(ref in html, f"index.html loads {ref}")
     st = json.loads(styles_json())
     ok(set(st) == {"fr", "en"} and len(st["fr"]["styles"]) == 4, "styles.json")
-    ok("|standard|" in st["fr"]["recommendations"], "styles.json: recommendation without answers")
+    ok("|pass|" in st["fr"]["recommendations"], "styles.json: recommendation without answers")
     intake = json.loads((SKILL / "templates" / "intake.json").read_text(encoding="utf-8"))
     ok(intake.get("steps") and intake.get("outputs"), "intake.json")
     steps = json.loads((SKILL / "templates" / "steps.json").read_text(encoding="utf-8"))

@@ -36,6 +36,12 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 The renderers refuse a header with neither `skin:` nor `profile:` (exit 2): the style and the layout are
 the user's choice, asked in the intake (F4, F5).
 
+**No label on the learner.** `title`, `subtitle`, `kicker`, `for` and `footer` are printed on the cover
+or on every page, and the course is left on a desk. They name the learner, the subject and what
+drives them (interests, goal); never a level, a grade, a difficulty, a delay or a diagnosis ("struggling
+since September", "failing", "dyslexic", "weak in maths"). A gap is said as a goal ("to master the
+sign of a trinomial"), inside the course, not on its cover. The reviewer checks it (step 9).
+
 The `for` line is the only place the profile appears in the course. `export_notebooklm.py`
 drops it.
 

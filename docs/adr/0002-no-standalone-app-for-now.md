@@ -2,7 +2,7 @@
 
 # 0002. No standalone desktop app for now
 
-- Status: accepted
+- Status: accepted; complemented by [0003](0003-atelier-claude-ai-page.md) (2026-12-13)
 - Date: 2026-12-12
 
 ## Context
@@ -23,3 +23,4 @@ No standalone app for now. The skills stay the product: the user's own agent doe
 - No code signing, notarisation, Windows installer, auto-update or API-key storage to maintain.
 - The rendering scripts stay deterministic and agent-agnostic, so an app can reuse them later unchanged.
 - Revisit when users ask for it. A future app would be hybrid: deterministic rendering offline, the choice of an API key or a local model for writing, and the local model offered by default when the learner is a minor.
+- 2026-12-13: the user-facing page this ADR left open is not a desktop app nor a web app on GitHub Pages, but an optional claude.ai page, the Atelier ([0003](0003-atelier-claude-ai-page.md)). This decision still holds for a standalone app.

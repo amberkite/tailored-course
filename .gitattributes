@@ -2,3 +2,4 @@
 skills/flow-tailored-course/skins/tokens/* text eol=lf
 # the vendored taste-kit build is checked byte for byte against its MANIFEST: never convert line ends
 skills/flow-tailored-course/assets/taste-kit/dist/** -text
+skills/flow-tailored-course/assets/page-guard/page_guard.py -text

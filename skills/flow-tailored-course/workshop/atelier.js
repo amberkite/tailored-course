@@ -27,7 +27,7 @@ let loaded = { C: false, P: false, PL: false };
 let M = null, compDir = null;            // the latest manifest of Components, and where it is unpacked
 let subs = [];
 let step = 0;                            // wizard step (0..steps, steps = check page, steps+1 = périmètre)
-let D4 = 'standard';                     // never stored: only the style it leads to is kept
+let D4 = 'pass';                     // never stored: only the style it leads to is kept
 const unknownIds = new Set();
 let answers = {};
 
@@ -354,7 +354,7 @@ $('#wsteps').addEventListener('click', e => { const b = e.target.closest('button
 // group by group (Page, Texte, Espacement) and may save the result as a style of their own, kept in
 // the database at styles/{key} and offered for every course.
 function recKey() { return `${answers.A2 || ''}|${D4}|${answers.F2 || ''}`; }
-function recommendation() { return STY?.[LANG]?.recommendations?.[recKey()] || STY?.[LANG]?.recommendations?.['|standard|'] || null; }
+function recommendation() { return STY?.[LANG]?.recommendations?.[recKey()] || STY?.[LANG]?.recommendations?.['|pass|'] || null; }
 let pvView = 'course', pvPage = 1, pv = null, pvToken = 0;
 const OBJ = { course: 'cours', mock: 'interro', card: 'cartes' };
 const OBJ_NAME = { cours: 'le cours', interro: 'l’interro blanche', cartes: 'les cartes' };

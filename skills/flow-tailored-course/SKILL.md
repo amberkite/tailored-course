@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.11.0'
+  version: '0.12.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -195,7 +195,8 @@ Run the dialogue of `references/intake.md`: six blocks (A for whom, B what, C wh
 when, D starting point, E who the learner is, F how), **at most 4 questions per turn**, each
 with options and a default. "I don't know" becomes a "to complete" field; never guess. In
 block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
-one-page recap of `references/intake.md` §4 and wait for an explicit yes.
+one-page recap of `references/intake.md` §4 and wait for an explicit yes. The recap states the
+cost (time and tokens) before that yes.
 
 **The style (F4 and F5 in one question) is never skipped.** Ask it in a turn of its own, even when
 the user says "you decide" for the rest, even when the brief already names a skin: show the four styles
@@ -220,6 +221,7 @@ English:
 > c) B&W condensed: black and white, 10 pt, compact, small writing lines; saves ink and paper
 > d) Encyclopedia: a Times face, large titles in small capitals, a dropped capital per section, 12 pt
 > Recommended for this learner: {label} ({reasons in one line}). Or adjust a setting.
+> A reading need (dyslexia, low vision)? Say it if you wish: the style takes it into account.
 
 French:
 > Quel style pour le cours ? Choisissez un style, puis ajustez ses réglages si besoin.
@@ -228,6 +230,7 @@ French:
 > c) N&B condensé : noir et blanc, 10 pt, compact, petites lignes pour écrire ; économise l'encre et le papier
 > d) Encyclopédie : police Times, grands titres en petites capitales, lettrine au début de chaque section, 12 pt
 > Recommandé pour cet apprenant : {label} ({raisons en une ligne}). Ou ajustez un réglage.
+> Un besoin de lecture (dyslexie, basse vision) ? Dites-le si vous le souhaitez : le style en tiendra compte.
 
 **With the Atelier** (optional, `references/workshop.md`): the same questions are asked in the page's
 step-by-step intake, and the style is seen on a sample page rendered by the same engine before the
@@ -278,7 +281,7 @@ and let them keep, remove or add.
 Turn the intake into a **learner sheet** (`Components/learner.md`, local only): known gaps
 mapped to notions, typical errors (they will feed the "Pitfall" boxes), what is already
 mastered, interests ranked by the user, goals and dreams, people who inspire the learner,
-humour yes or no, layout needs if the user chose to state them (never asked as a diagnosis).
+humour yes or no, the current level (D4), reading needs only if the user stated them (never asked).
 - **Done when**: each notion has a "why this learner needs it" line, and each interest is
   matched to at least one notion where it can carry the structure of a problem.
 
@@ -296,8 +299,15 @@ and cards; a **spaced and mixed review calendar** in Annex B. Then the thesaurus
 the cheat sheet boxes. Check the design against the principle -> component
 table of `references/principles.md` §6 and the presentation rules of
 `references/presentation.md`.
+**Fix the quiz before the writers start.** `design.md` holds the final text of every quiz question
+(Q) and prerequisite question (P), and the heading of every notion, exercise and annex (their anchors).
+Writer B writes the answers to these questions, writer A the questions themselves: without the text
+fixed here, the answer key does not match the quiz. Choose the cases of the worked examples, the
+exercises, the cheat sheet and the cards **different from the quiz**: an example of the source document
+used as a quiz question is never also a worked example (`scripts/quiz_leak.py`, step 4).
 - **Done when**: every notion has a figure with a declared role (explain, organise,
-  compare), every quiz question points to a notion, and no figure is decorative.
+  compare), every quiz question points to a notion, no figure is decorative, and the quiz and the
+  headings are written out in `design.md`.
 
 ### 4. Write, with two writers in parallel
 Fill the skeleton `templates/course-skeleton.<lang>.md` (format: `references/course-structure.md`)
@@ -326,7 +336,11 @@ other, each against its own check file; the verification below applies unchanged
   "verbatim" or "reformulated".
 - Quotes: list them all (`grep` the quote boxes); each is verbatim, from a sure author, with
   work and date. Remove doubtful attributions and duplicates between A and B.
-- **Done when**: both check files pass (exit 0, or every fact row sourced), every exercise
+- **No quiz leak:** after assembling, run
+  `python3 "$SKILL_DIR/scripts/quiz_leak.py" Components/course.md --cards Components/cards.json`
+  (once the cards exist, step 6, again). Each line is a worked example, an exercise, a cheat-sheet box or
+  a card that shares a formula or eight words with a quiz question: change the case outside the quiz.
+- **Done when**: `quiz_leak.py` exits 0, both check files pass (exit 0, or every fact row sourced), every exercise
   of the source document appears in section 3 and in section 5, and no quote is doubtful.
 
 ### 5. Draw the figures

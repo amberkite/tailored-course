@@ -22,7 +22,7 @@ Database paths (one Dossier id, `<YYMMDD>-<5 letters>`):
 | Path | Schema | Written by |
 |---|---|---|
 | `dossiers/{id}` | `dossier` (title, lang, statut, version, last command, command thread) | page and agent |
-| `dossiers/{id}/cadrage/courant` | `cadrage` (intake answers, "to complete" ids; never D4) | page |
+| `dossiers/{id}/cadrage/courant` | `cadrage` (intake answers, "to complete" ids; never D4, the current level) | page |
 | `dossiers/{id}/plan/courant` | `plan` (style values, base style, confirmed, outputs; `lie: false` and `objets` when the course, the mock exam and the cards each have their own style) | page |
 | `styles/{key}` | a style the user saved (name, base style, the five values), offered for every course | page |
 | `dossiers/{id}/perimetre/courant` | `perimetre` (notions and prerequisites with sources; kept or not; additions) | agent proposes, page validates |
@@ -113,7 +113,7 @@ version n+1, deposit it, write events for each step redone. The page always show
 ## 7. Never
 
 - Never write in the database what the user did not answer (no guess in `cadrage`).
-- Never store D4 (reading needs), a health detail or a full name: the style is enough.
+- Never store D4 (the current level), a reading need, a health detail or a full name: the style is enough.
 - Never set a status for the user (`cadrage-valide`, `perimetre-valide`, `relu`): the page does, when
   they validate.
 - Never share or publish the Atelier further: it stays private to its owner.

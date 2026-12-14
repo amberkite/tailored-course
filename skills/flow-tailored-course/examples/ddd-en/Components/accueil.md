@@ -24,7 +24,7 @@ sent to an outside service.
 | D1 | Known trouble? | "When the developers say 'bounded context', I nod and I am lost." Mixes "domain" and "department". |
 | D2 | Failed test or draft? | no |
 | D3 | Already mastered? | project scope, stakeholder maps, process diagrams |
-| D4 | Layout? | standard |
+| D4 | Current level? | it just passes |
 | E1 | Interests (ranked) | 1 board games; 2 cooking for friends; 3 running |
 | E2 | Goal or dream? | lead the rebuild without being "the person who needs a translator" |
 | E3 | Who inspires? | nobody in particular |

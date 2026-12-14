@@ -1,5 +1,5 @@
 {
- "about": "The intake questions of references/intake.md as data, for the Atelier page and scripts/dossier.py. Same ids, same options, same defaults; D4 (layout needs) is asked in the page and never stored: only the style it leads to is kept. A1 was removed and F1 (who accompanies) kept, on 2026-12-13: the course speaks to the learner, one box in section 0 to the companion. The subject (B) comes first. F4 and F5 are the style (scripts/styles.py), F6 the outputs. dossier.py --autotest checks that every id of intake.md is here.",
+ "about": "The intake questions of references/intake.md as data, for the Atelier page and scripts/dossier.py. Same ids, same options, same defaults; D4 (the current level) is asked in the page and never stored: only the style it leads to is kept. A1 was removed and F1 (who accompanies) kept, on 2026-12-13: the course speaks to the learner, one box in section 0 to the companion. The subject (B) comes first. F4 and F5 are the style (scripts/styles.py), F6 the outputs. dossier.py --autotest checks that every id of intake.md is here.",
  "steps": [
   {
    "key": "what",
@@ -382,30 +382,37 @@
      "type": "radio",
      "stored": false,
      "label": {
-      "fr": "Une mise en page plus grande et plus aérée aiderait-elle ?",
-      "en": "Would a larger, more spaced layout help?"
+      "fr": "Où en est l'apprenant aujourd'hui dans cette matière ?",
+      "en": "Where is the learner today in this subject?"
      },
      "hint": {
-      "fr": "Seulement si vous souhaitez le dire. Seul le style qui en découle est gardé, jamais la raison.",
-      "en": "Only if you wish to say. Only the style it leads to is kept, never the reason."
+      "fr": "Cela règle le style recommandé. Seul le style est gardé, jamais la réponse.",
+      "en": "It sets the recommended style. Only the style is kept, never the answer."
      },
      "options": [
       [
-       "standard",
+       "ease",
        {
-        "fr": "Non, standard",
-        "en": "No, standard"
+        "fr": "À l'aise",
+        "en": "At ease"
        }
       ],
       [
-       "larger",
+       "pass",
        {
-        "fr": "Oui, plus grand et plus d'espace",
-        "en": "Yes, larger and more space"
+        "fr": "Ça passe, juste",
+        "en": "It just passes"
+       }
+      ],
+      [
+       "struggling",
+       {
+        "fr": "En difficulté",
+        "en": "Struggling"
        }
       ]
      ],
-     "default": "standard"
+     "default": "pass"
     }
    ]
   },
@@ -627,22 +634,22 @@
       [
        "computer",
        {
-        "fr": "Ordinateur",
-        "en": "Computer"
+        "fr": "Ordinateur (Anki, gratuit)",
+        "en": "Computer (Anki, free)"
        }
       ],
       [
        "android",
        {
-        "fr": "Téléphone Android",
-        "en": "Android phone"
+        "fr": "Téléphone Android (AnkiDroid, gratuit)",
+        "en": "Android phone (AnkiDroid, free)"
        }
       ],
       [
        "ios",
        {
-        "fr": "iPhone ou iPad",
-        "en": "iPhone or iPad"
+        "fr": "iPhone ou iPad (application AnkiMobile payante, ou AnkiWeb gratuit dans le navigateur)",
+        "en": "iPhone or iPad (AnkiMobile app, paid, or AnkiWeb in the browser, free)"
        }
       ],
       [
@@ -653,7 +660,11 @@
        }
       ]
      ],
-     "default": "computer"
+     "default": "computer",
+     "hint": {
+      "fr": "Le fichier du paquet s'importe d'abord avec Anki sur ordinateur, puis se synchronise sur le téléphone.",
+      "en": "The deck file is imported with Anki on a computer first, then synced to the phone."
+     }
     }
    ]
   }
