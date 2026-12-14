@@ -12,4 +12,6 @@ output/
 *.log
 # Release zips (scripts/package.py) and the offline libraries they bundle
 dist/
+# the vendored taste-kit ships its built files
+!skills/flow-tailored-course/assets/taste-kit/dist/
 skills/*/assets/offline/

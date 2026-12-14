@@ -29,6 +29,7 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
 | `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |
+| `secondary` | the numbers of the secondary sections, which get the links back (§8): `5, 6, 7, 9`; `none`; absent, found from their titles |
 | `skin` | the style chosen in the intake (F4): `basic`, `clean`, `lisible` or `encre` |
 | `profile` | the layout chosen in the intake (F5): `eco` (the default), `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`; `size:`, `density:`, `support:`, `writing:` override one setting (`print.md` §5) |
 
@@ -55,7 +56,8 @@ instructions in one sentence, never one zone shared by several sub-questions.
 |---|---|
 | `> [!type] Title` | typed box (types in §3); continuation lines start with `>` |
 | `<!-- zone: N -->` | blank writing zone of N lines (2 to 10) |
-| `<!-- rating -->` | the four Anki ratings as tick boxes, after a quiz question |
+| `<!-- rating -->` | the four Anki ratings as tick boxes, after a quiz question; in a table cell, the short form (four boxes with an initial, a legend under the table) |
+| `<!-- yesno -->` | two boxes to tick, yes and no |
 | `<!-- pagebreak -->` | page break |
 | `____` | a blank to fill in the text |
 | `\boxed{\phantom{0}}` | a blank inside a formula |
@@ -208,6 +210,31 @@ says `autolinks: no`, and then the PDF is what it was without them):
   (`#its-slug`). Never inside the target's own block. A marker inside code is plain text and is
   ignored. A pair without `=` or an unknown target stops the renderer (exit 1) with the pair in the
   message.
+- **Answer link after the statement.** The `→ answer` link closes the statement: before the rating
+  boxes of a bold-label question, at the end of its running text, or in its own paragraph after the
+  last line of an exercise; the `← statement` link of the answer stays right after its label.
+- **Links back, from the secondary sections only.** The main path (how-to, self-assessments,
+  notions, practice, cheat sheet) sends the reader to secondary sections (answer key, Anki guide,
+  thesaurus, annexes) and must bring them back. A target in a secondary section that a main section
+  links to, without a link back already, gets one line `↩ Linked from: [A](#a) · ...` (French
+  `↩ Vient de :`, key `came_from`) with a link to every main place that calls it: under its heading,
+  after the first paragraph of its bold label, or at the top of its section for `#s<n>`. Never in a
+  main section, never from one secondary section to another. Secondary sections: the answer keys
+  and the titles holding a word of `render.autolinks.secondary` ("answer key", "Anki", "thesaurus",
+  "annex"...), or the header key `secondary: 5, 6, 7, 9`. A jump from main to main (gap map to a
+  notion) has no written way back: the PDF reader's back button covers it. Never write these lines
+  by hand.
+
+**Boxes to tick, always.** Every self-assessment has boxes to tick, never an empty cell. The
+renderers fill a table by themselves: in a column whose header holds "note" ("rating" in English),
+an empty cell gets the four short rating boxes; under a header ending with "?", it gets yes/no
+boxes; a legend of the initials follows the table. So the skeleton's empty cells (gap map,
+before/after table, review calendar) come out as boxes. With the Typst engine every box can be
+ticked on the screen too: `scripts/pdf_fields.py` lays a form field on it (one radio group per
+rating or yes/no, a second click unticks), tagged so the file stays PDF/UA-1 (a `Form` element per
+field, its description "Q3 · My rating before: Hard"). Each answer zone (`<!-- zone: N -->`) gets a
+multi-line text field the same way, to type the answer on a tablet, and the file opens on its
+bookmarks: the sections, then their `##` headings. The Chromium engine draws boxes and zones only.
 
 Still by hand: links to a section (`[section 6](#s6)`), to a notion from the gap map, the thesaurus
 or a cheat-sheet hint, to a catch-up page of Annex A, and any link whose target is not an item.

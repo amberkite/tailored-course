@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/partie.schema.json",
+ "title": "One part of a Components bundle (db path dossiers/{id}/composants/v{n}-{iii}); at most 180 000 bytes of text, under the 256 KiB cap of a db document",
+ "type": "object",
+ "required": [
+  "i",
+  "texte"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "i": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "texte": {
+   "type": "string"
+  }
+ }
+}

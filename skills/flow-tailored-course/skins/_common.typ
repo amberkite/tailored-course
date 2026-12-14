@@ -120,6 +120,8 @@
   set list(spacing: cfg.gap.li * 1em, indent: 0.4em, marker: theme.at("markers", default: ("\u{2022}", "\u{25E6}", "\u{2013}")))
   set enum(spacing: cfg.gap.li * 1em, indent: 0.4em)
   set heading(bookmarked: false, outlined: false)
+  // Bookmarks: the sections (level 1, set where they are made) and their level-2 headings.
+  show heading.where(level: 2): set heading(bookmarked: true)
   show heading: it => if it.level == 1 { it.body } else { context hstyle(look.get(), it) }
   show link: theme.link
   let t = theme.table
@@ -137,14 +139,39 @@
 
 #let blank() = box(width: theme.blank.width, height: 1.1em, baseline: 0.2em, stroke: (bottom: theme.blank.stroke))
 
-#let ratings() = {
-  let c = theme.chip
-  let chip(col, t) = box(stroke: c.stroke + col, radius: c.radius, inset: (x: c.pad, y: 1.5pt), fill: c.at("fill", default: none),
-    text(size: pt(c.size), weight: "bold", fill: col,
-      [#box(width: 0.65em, height: 0.65em, stroke: 0.6pt + col, baseline: 0.05em) #t]))
-  let r = cfg.labels.ratings
-  let (a, b, g, e) = c.colors
-  box(chip(a, r.again) + h(3pt) + chip(b, r.hard) + h(3pt) + chip(g, r.good) + h(3pt) + chip(e, r.easy))
+// The four Anki ratings as boxes to tick; `short`: initials only, for a table cell (a legend
+// under the table, added by render_pdf.fill_boxes, names them).
+// The place of every box to tick, for render_typst.py, which lays a form field on it (`<tc-box>`):
+// the group (one rating, one yes/no), the value, the page and the top-left corner, in pt.
+#let tc-group = counter("tc-group")
+#let tickbox(group, value, size, col, ctx: "") = box(width: size, height: size, stroke: 0.6pt + col, baseline: 0.05em,
+  place(top + left, context {
+    let p = here().position()
+    [#metadata((g: group, v: value, c: ctx, page: p.page, x: p.x.pt(), y: p.y.pt(), s: size.to-absolute().pt())) <tc-box>]
+  }))
+
+#let ratings(short: false, ctx: "") = {
+  tc-group.step()
+  context {
+    let g = tc-group.get().first()
+    let c = theme.chip
+    let r = if short { cfg.labels.ratings_short } else { cfg.labels.ratings }
+    let chip(col, key) = box(stroke: c.stroke + col, radius: c.radius, inset: (x: if short { 2pt } else { c.pad }, y: 1.5pt),
+      fill: c.at("fill", default: none), text(size: pt(c.size), weight: "bold", fill: col,
+        [#tickbox(g, key, 0.65em, col, ctx: ctx) #r.at(key)]))
+    let (a, b, gg, e) = c.colors
+    let gap = if short { 1.5pt } else { 3pt }
+    box(chip(a, "again") + h(gap) + chip(b, "hard") + h(gap) + chip(gg, "good") + h(gap) + chip(e, "easy"))
+  }
+}
+
+// Yes or no, two boxes to tick (a table cell under a header ending with "?").
+#let yesno(ctx: "") = {
+  tc-group.step()
+  context {
+    let g = tc-group.get().first()
+    box([#tickbox(g, "yes", 0.65em, black, ctx: ctx) #cfg.labels.yesno.yes #h(4pt) #tickbox(g, "no", 0.65em, black, ctx: ctx) #cfg.labels.yesno.no])
+  }
 }
 
 // The anchor of a heading (`[text](#slug)`), set by render_typst.py with the slug of render_pdf.py;
@@ -156,7 +183,9 @@
 #let md(s) = cmarker.render(s, math: mx, smart-punctuation: false, label-prefix: "cm-",
   prefix-label-uses: false, raw-typst: false, html: (
     tcblank: ("void", a => blank()),
-    tcratings: ("void", a => ratings()),
+    tcratings: ("void", a => ratings(ctx: a.at("ctx", default: ""))),
+    tcratingsshort: ("void", a => ratings(short: true, ctx: a.at("ctx", default: ""))),
+    tcyesno: ("void", a => yesno(ctx: a.at("ctx", default: ""))),
     tcanchor: ("void", a => if a.at("name", default: "") != "" { anchor(a.name) }),
     tclook: ("void", a => {
       let l = a.at("level", default: "")
@@ -172,10 +201,15 @@
   block(breakable: h > body-height * 0.95, width: 100%, body)
 })
 
-#let zone(h, inside: false) = {
+// An answer zone; its place goes to render_typst.py (`<tc-zone>`), which lays a text field on it.
+#let zone(h, inside: false, ctx: "") = {
   let z = theme.zone
   block(width: 100%, height: h * 1mm, above: 0.3em, below: 0.8em,
     stroke: z.stroke, radius: z.radius, fill: white, clip: true, breakable: false, {
+      place(top + left, layout(size => context {
+        let p = here().position()
+        [#metadata((c: ctx, page: p.page, x: p.x.pt(), y: p.y.pt(), w: size.width.pt(), h: size.height.pt())) <tc-zone>]
+      }))
       let n = calc.floor(h / cfg.pitch)
       for i in range(1, n + 1) {
         place(top + left, dy: (i * cfg.pitch - 0.3) * 1mm, line(length: 100%, stroke: 0.3mm + z.rule))
@@ -235,6 +269,18 @@
 
 // ---- cover and sections ------------------------------------------------------------------------
 
+// Small capitals where the skin asks for them (encyclo: the cover title and the section titles).
+#let caps(t, body) = if t.at("smallcaps", default: false) { smallcaps(body) } else { body }
+
+// The first paragraph of a section (render_typst.py splits it off): a dropped capital where the skin
+// sets `dropcap:` (droplet), the paragraph unchanged otherwise.
+#let lead(body) = {
+  let d = theme.at("dropcap", default: none)
+  if d == none { body } else {
+    dropcap(height: d.height, gap: d.gap, fill: d.fill, weight: "regular", body)
+  }
+}
+
 #let cover() = {
   let m = cfg.meta
   let c = theme.cover
@@ -243,7 +289,7 @@
   text(size: pt(c.kicker.size), fill: c.kicker.fill, weight: "bold", m.kicker)
   block(above: 4pt, below: 6pt, width: 100%, stroke: (bottom: c.title.at("rule", default: none)),
     inset: (bottom: if c.title.at("rule", default: none) != none { 6pt } else { 0pt }),
-    text(size: pt(c.title.size), fill: c.title.fill, weight: "bold", keep-dash(m.title)))
+    text(size: pt(c.title.size), fill: c.title.fill, weight: "bold", caps(c.title, keep-dash(m.title))))
   block(below: 12pt, text(size: pt(c.sub.size), fill: c.sub.fill, keep-dash(m.subtitle)))
   if m.reader != "" {
     block(width: calc.min(cfg.col, 182) * 1mm, below: 12pt, inset: (x: 12pt, y: 6pt), ..c.reader, md(m.reader))
@@ -276,7 +322,7 @@
     [#heading(level: 1, bookmarked: true, outlined: true, numbering: _ => str(n) + ".",
       block(width: 100%, above: 5pt, below: 6pt, stroke: (bottom: s.title.at("rule", default: none)),
         inset: (bottom: if s.title.at("rule", default: none) != none { 4pt } else { 0pt }),
-        text(size: pt(s.title.size), fill: s.title.fill, weight: "bold", title))) #label("s" + str(n))]
+        text(size: pt(s.title.size), fill: s.title.fill, weight: "bold", caps(s.title, title)))) #label("s" + str(n))]
     if function != "" {
       block(below: 12pt, width: 100%, stroke: (bottom: s.function.at("rule", default: none)),
         inset: (bottom: if s.function.at("rule", default: none) != none { 8pt } else { 0pt }),

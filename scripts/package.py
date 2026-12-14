@@ -76,6 +76,7 @@ TEXT_SUFFIXES = {".md", ".py", ".txt", ".json", ".css", ".html", ".svg", ".js", 
 # templates (one per skin and the shared module), the Typst packages it loads (with their licences)
 # and the fonts (text, box symbols) with their licences.
 TYPST_NEEDS = ("skins/_common.typ", "skins/basic.typ", "skins/clean.typ", "skins/encre.typ", "skins/lisible.typ",
+               "skins/encyclo.typ", "skins/tokens/encyclo.typ", "skins/tokens/encyclo.css",
                # the generated tokens of each skin: the .typ for Typst, the .css for the stylesheet (both engines)
                "skins/tokens/basic.typ", "skins/tokens/clean.typ", "skins/tokens/encre.typ", "skins/tokens/lisible.typ",
                "skins/tokens/basic.css", "skins/tokens/clean.css", "skins/tokens/encre.css", "skins/tokens/lisible.css",
@@ -83,6 +84,10 @@ TYPST_NEEDS = ("skins/_common.typ", "skins/basic.typ", "skins/clean.typ", "skins
                "assets/typst-packages/preview/cmarker/0.1.8/plugin.wasm",
                "assets/typst-packages/preview/mitex/0.2.8/LICENSE",
                "assets/typst-packages/preview/mitex/0.2.8/mitex.wasm",
+               "assets/typst-packages/preview/droplet/0.3.1/LICENSE",
+               "assets/typst-packages/preview/droplet/0.3.1/src/droplet.typ",
+               "assets/fonts/texgyretermes-regular.otf", "assets/fonts/texgyretermes-bold.otf",
+               "assets/fonts/texgyretermes-italic.otf", "assets/fonts/texgyretermes-bolditalic.otf",
                "assets/fonts/AtkinsonHyperlegible-Regular.ttf", "assets/fonts/OFL.txt",
                "assets/fonts/texgyreheros-regular.otf", "assets/fonts/texgyreheros-bold.otf",
                "assets/fonts/texgyreheros-italic.otf", "assets/fonts/texgyreheros-bolditalic.otf",
@@ -99,6 +104,7 @@ KEEP_EXAMPLES = {
     "flow-tailored-course": (
         "examples/fractions-fr/Components/practice.json",
         "examples/fractions-fr/Components/simulation.json",
+        "examples/fractions-fr/Components/training.json",
         "examples/simulation-fractions-fr.json",
         "examples/simulation-physics-en.json",
         "examples/layout/Skins_showcase.pdf",

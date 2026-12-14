@@ -1,0 +1,182 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/plan.schema.json",
+ "title": "Plan de sortie: the style and the outputs (db path dossiers/{id}/plan/courant)",
+ "type": "object",
+ "required": [
+  "schema",
+  "valeurs",
+  "sorties",
+  "confirme"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "plan/1"
+  },
+  "style": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "base": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "valeurs": {
+   "$ref": "#/$defs/valeurs"
+  },
+  "recommande": {
+   "type": "object"
+  },
+  "sorties": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "course",
+     "deck",
+     "mock-exam",
+     "practice",
+     "explore",
+     "notebooklm",
+     "video"
+    ]
+   }
+  },
+  "confirme": {
+   "type": "boolean"
+  },
+  "confirmeLe": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "maj": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "objets": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "The style of each output when they differ (the Atelier's Style zone): cours = the course PDF, interro = the mock exam and its key, cartes = the Anki cards (skin only: font and colours). Missing: every output takes valeurs.",
+   "properties": {
+    "cours": {
+     "type": "object",
+     "required": [
+      "valeurs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "valeurs": {
+       "$ref": "#/$defs/valeurs"
+      },
+      "base": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "style": {
+       "type": "string",
+       "maxLength": 60
+      }
+     }
+    },
+    "interro": {
+     "type": "object",
+     "required": [
+      "valeurs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "valeurs": {
+       "$ref": "#/$defs/valeurs"
+      },
+      "base": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "style": {
+       "type": "string",
+       "maxLength": 60
+      }
+     }
+    },
+    "cartes": {
+     "type": "object",
+     "required": [
+      "valeurs"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "valeurs": {
+       "$ref": "#/$defs/valeurs"
+      },
+      "base": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "style": {
+       "type": "string",
+       "maxLength": 60
+      }
+     }
+    }
+   }
+  },
+  "lie": {
+   "type": "boolean",
+   "description": "true: one style for every output (the default)."
+  }
+ },
+ "$defs": {
+  "valeurs": {
+   "type": "object",
+   "required": [
+    "skin",
+    "support",
+    "size",
+    "density",
+    "writing"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "skin": {
+     "enum": [
+      "basic",
+      "clean",
+      "encre",
+      "encyclo",
+      "lisible"
+     ]
+    },
+    "support": {
+     "enum": [
+      "paper",
+      "tablet"
+     ]
+    },
+    "size": {
+     "enum": [
+      "10",
+      "10.5",
+      "12",
+      "13",
+      "14"
+     ]
+    },
+    "density": {
+     "enum": [
+      "airy",
+      "standard",
+      "compact",
+      "dense"
+     ]
+    },
+    "writing": {
+     "enum": [
+      "small",
+      "normal",
+      "large"
+     ]
+    }
+   }
+  }
+ }
+}

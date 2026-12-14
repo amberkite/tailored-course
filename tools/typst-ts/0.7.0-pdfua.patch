@@ -1,0 +1,16 @@
+diff --git a/packages/compiler/src/lib.rs b/packages/compiler/src/lib.rs
+index b2008d1..f7abb8d 100644
+--- a/packages/compiler/src/lib.rs
++++ b/packages/compiler/src/lib.rs
+@@ -426,6 +426,11 @@ impl TypstCompileWorld {
+             0 => SvgModuleExport::run(&self.graph, &doc, &ExportWebSvgModuleTask::default())?,
+             #[cfg(feature = "pdf")]
+             1 => PdfExport::run(&self.graph, &doc, &ExportPdfTask::default())?,
++            #[cfg(feature = "pdf")]
++            3 => PdfExport::run(&self.graph, &doc, &ExportPdfTask {
++                pdf_standards: vec![serde_json::from_value(serde_json::Value::String("ua-1".into())).map_err(|e| error_once!("pdf standard", err: e.to_string()))?],
++                ..ExportPdfTask::default()
++            })?,
+             2 => Bytes::new([]),
+             _ => {
+                 let _ = doc;

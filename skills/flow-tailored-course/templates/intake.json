@@ -1,0 +1,759 @@
+{
+ "about": "The intake questions of references/intake.md as data, for the Atelier page and scripts/dossier.py. Same ids, same options, same defaults; D4 (layout needs) is asked in the page and never stored: only the style it leads to is kept. A1 was removed and F1 (who accompanies) kept, on 2026-12-13: the course speaks to the learner, one box in section 0 to the companion. The subject (B) comes first. F4 and F5 are the style (scripts/styles.py), F6 the outputs. dossier.py --autotest checks that every id of intake.md is here.",
+ "steps": [
+  {
+   "key": "what",
+   "block": "B",
+   "title": {
+    "fr": "Matière",
+    "en": "Subject"
+   },
+   "heading": {
+    "fr": "Quelle matière, et quel programme ?",
+    "en": "Which subject, and which programme?"
+   },
+   "why": {
+    "fr": "L'agent cherche le programme officiel et vous montrera la liste des notions, avec ses sources, avant d'écrire.",
+    "en": "The agent looks up the official programme and shows you the list of notions, with its sources, before writing."
+   },
+   "questions": [
+    {
+     "id": "B1",
+     "type": "radio",
+     "label": {
+      "fr": "Avez-vous un document de cours ?",
+      "en": "Do you have a course document?"
+     },
+     "hint": {
+      "fr": "Un cours, un syllabus, un référentiel. Déposez-le dans la conversation, pas ici : l'agent le lira.",
+      "en": "A course, a syllabus, a framework. Drop it in the conversation, not here: the agent reads it."
+     },
+     "options": [
+      [
+       "yes",
+       {
+        "fr": "Oui, je le dépose dans la conversation",
+        "en": "Yes, I drop it in the conversation"
+       }
+      ],
+      [
+       "no",
+       {
+        "fr": "Non, seulement le nom de la matière",
+        "en": "No, only the course name"
+       }
+      ]
+     ],
+     "default": "yes"
+    },
+    {
+     "id": "B2",
+     "type": "text",
+     "label": {
+      "fr": "Matière, niveau et pays (ou référentiel, organisme, édition)",
+      "en": "Subject, level and country (or framework, body, edition)"
+     },
+     "hint": {
+      "fr": "Par exemple : mathématiques, fractions, 4e, France ; ou : certificat de secourisme, édition 2025.",
+      "en": "For example: maths, fractions, Year 8, England; or: first-aid certificate, 2025 edition."
+     }
+    }
+   ]
+  },
+  {
+   "key": "for-whom",
+   "block": "A",
+   "title": {
+    "fr": "Pour qui",
+    "en": "For whom"
+   },
+   "heading": {
+    "fr": "Pour qui est ce cours ?",
+    "en": "Who is this course for?"
+   },
+   "why": {
+    "fr": "Le ton, la taille du texte et le niveau des exemples en dépendent.",
+    "en": "The tone, the text size and the level of the examples depend on it."
+   },
+   "questions": [
+    {
+     "id": "A2",
+     "type": "radio",
+     "label": {
+      "fr": "Quel âge a l'apprenant ?",
+      "en": "How old is the learner?"
+     },
+     "options": [
+      [
+       "8-11",
+       {
+        "fr": "8 à 11 ans",
+        "en": "8 to 11"
+       }
+      ],
+      [
+       "12-15",
+       {
+        "fr": "12 à 15 ans",
+        "en": "12 to 15"
+       }
+      ],
+      [
+       "16-18",
+       {
+        "fr": "16 à 18 ans",
+        "en": "16 to 18"
+       }
+      ],
+      [
+       "adult",
+       {
+        "fr": "Adulte",
+        "en": "Adult"
+       }
+      ]
+     ],
+     "default": "12-15"
+    },
+    {
+     "id": "A3",
+     "type": "text",
+     "optional": true,
+     "label": {
+      "fr": "Un prénom ou un pseudonyme pour le cours",
+      "en": "A first name or nickname for the course"
+     },
+     "hint": {
+      "fr": "Facultatif. Un pseudonyme convient très bien.",
+      "en": "Optional. A nickname is fine."
+     }
+    },
+    {
+     "id": "A4",
+     "type": "radio",
+     "label": {
+      "fr": "Langue du cours et adresse",
+      "en": "Course language and form of address"
+     },
+     "options": [
+      [
+       "fr-tu",
+       {
+        "fr": "Français, « tu »",
+        "en": "French, \"tu\""
+       }
+      ],
+      [
+       "fr-vous",
+       {
+        "fr": "Français, « vous »",
+        "en": "French, \"vous\""
+       }
+      ],
+      [
+       "en",
+       {
+        "fr": "Anglais",
+        "en": "English"
+       }
+      ]
+     ],
+     "default": "auto",
+     "hint": {
+      "fr": "Par défaut : « tu » pour un mineur, « vous » pour un adulte.",
+      "en": "Default: \"tu\" for a minor, \"vous\" for an adult."
+     }
+    }
+   ]
+  },
+  {
+   "key": "why",
+   "block": "C",
+   "title": {
+    "fr": "Objectif",
+    "en": "Goal"
+   },
+   "heading": {
+    "fr": "Pour quoi faire, et pour quand ?",
+    "en": "What for, and by when?"
+   },
+   "why": {
+    "fr": "La date fixe le calendrier de révision des cartes.",
+    "en": "The date sets the review calendar of the cards."
+   },
+   "questions": [
+    {
+     "id": "C1",
+     "type": "radio",
+     "label": {
+      "fr": "Quel est le but ?",
+      "en": "What is the goal?"
+     },
+     "options": [
+      [
+       "catch-up",
+       {
+        "fr": "Rattraper un retard",
+        "en": "Catch up"
+       }
+      ],
+      [
+       "test",
+       {
+        "fr": "Préparer une interro ou un examen",
+        "en": "Prepare a test or exam"
+       }
+      ],
+      [
+       "certification",
+       {
+        "fr": "Passer une certification",
+        "en": "Pass a certification"
+       }
+      ],
+      [
+       "work",
+       {
+        "fr": "Progresser au travail",
+        "en": "Grow at work"
+       }
+      ]
+     ],
+     "default": "test"
+    },
+    {
+     "id": "C2",
+     "type": "date",
+     "optional": true,
+     "label": {
+      "fr": "Date de l'interro ou de l'échéance",
+      "en": "Date of the test or deadline"
+     },
+     "hint": {
+      "fr": "Laissez vide s'il n'y en a pas.",
+      "en": "Leave empty if there is none."
+     }
+    },
+    {
+     "id": "C3",
+     "type": "radio",
+     "label": {
+      "fr": "Temps disponible par semaine",
+      "en": "Time available per week"
+     },
+     "options": [
+      [
+       "30min",
+       {
+        "fr": "30 minutes",
+        "en": "30 minutes"
+       }
+      ],
+      [
+       "1h",
+       {
+        "fr": "1 heure",
+        "en": "1 hour"
+       }
+      ],
+      [
+       "2h",
+       {
+        "fr": "2 heures",
+        "en": "2 hours"
+       }
+      ],
+      [
+       "more",
+       {
+        "fr": "Plus",
+        "en": "More"
+       }
+      ]
+     ],
+     "default": "1h"
+    }
+   ]
+  },
+  {
+   "key": "start",
+   "block": "D",
+   "title": {
+    "fr": "Point de départ",
+    "en": "Starting point"
+   },
+   "heading": {
+    "fr": "Où en est l'apprenant ?",
+    "en": "Where does the learner stand?"
+   },
+   "why": {
+    "fr": "Le cours insiste là où ça coince, et teste d'abord les bases des années précédentes.",
+    "en": "The course dwells where it is stuck, and tests the basics of earlier years first."
+   },
+   "questions": [
+    {
+     "id": "D1",
+     "type": "text",
+     "label": {
+      "fr": "Quelles notions ou quelles erreurs posent déjà problème ?",
+      "en": "Which notions or errors already cause trouble?"
+     },
+     "hint": {
+      "fr": "« Je ne sais pas » convient : le quiz d'entrée le montrera.",
+      "en": "\"I don't know\" is fine: the entry quiz will show."
+     }
+    },
+    {
+     "id": "D2",
+     "type": "radio",
+     "label": {
+      "fr": "Une interro ratée, un devoir ou un brouillon à partager ?",
+      "en": "A failed test, homework or draft to share?"
+     },
+     "hint": {
+      "fr": "Les erreurs réelles donnent les meilleurs exercices. Déposez-la dans la conversation.",
+      "en": "Real errors make the best exercises. Drop it in the conversation."
+     },
+     "options": [
+      [
+       "yes",
+       {
+        "fr": "Oui, je la dépose dans la conversation",
+        "en": "Yes, I drop it in the conversation"
+       }
+      ],
+      [
+       "no",
+       {
+        "fr": "Non",
+        "en": "No"
+       }
+      ]
+     ],
+     "default": "no"
+    },
+    {
+     "id": "D3",
+     "type": "text",
+     "optional": true,
+     "label": {
+      "fr": "Qu'est-ce qui est déjà maîtrisé ?",
+      "en": "What is already mastered?"
+     }
+    },
+    {
+     "id": "D5",
+     "type": "radio",
+     "label": {
+      "fr": "Y a-t-il eu des périodes sans cours ?",
+      "en": "Were there periods without lessons?"
+     },
+     "hint": {
+      "fr": "Grève, maladie, changement d'école. Les notions manquées deviennent des prérequis testés en premier ; l'agent vous demandera lesquelles.",
+      "en": "Strike, illness, change of school. The missed notions become prerequisites tested first; the agent will ask you which ones."
+     },
+     "options": [
+      [
+       "none",
+       {
+        "fr": "Aucune",
+        "en": "None"
+       }
+      ],
+      [
+       "weeks",
+       {
+        "fr": "Quelques semaines",
+        "en": "A few weeks"
+       }
+      ],
+      [
+       "term",
+       {
+        "fr": "Un trimestre ou plus",
+        "en": "A term or more"
+       }
+      ]
+     ],
+     "default": "none"
+    },
+    {
+     "id": "D4",
+     "type": "radio",
+     "stored": false,
+     "label": {
+      "fr": "Une mise en page plus grande et plus aérée aiderait-elle ?",
+      "en": "Would a larger, more spaced layout help?"
+     },
+     "hint": {
+      "fr": "Seulement si vous souhaitez le dire. Seul le style qui en découle est gardé, jamais la raison.",
+      "en": "Only if you wish to say. Only the style it leads to is kept, never the reason."
+     },
+     "options": [
+      [
+       "standard",
+       {
+        "fr": "Non, standard",
+        "en": "No, standard"
+       }
+      ],
+      [
+       "larger",
+       {
+        "fr": "Oui, plus grand et plus d'espace",
+        "en": "Yes, larger and more space"
+       }
+      ]
+     ],
+     "default": "standard"
+    }
+   ]
+  },
+  {
+   "key": "learner",
+   "block": "E",
+   "title": {
+    "fr": "Ce qu'il aime",
+    "en": "What they love"
+   },
+   "heading": {
+    "fr": "Qu'est-ce qui le fait avancer ?",
+    "en": "What makes them move forward?"
+   },
+   "why": {
+    "fr": "Les exercices partent de ses centres d'intérêt : ça aide à retenir (preuve modérée).",
+    "en": "The exercises start from their interests: it helps to remember (moderate evidence)."
+   },
+   "questions": [
+    {
+     "id": "E1",
+     "type": "text",
+     "label": {
+      "fr": "Ce qu'il aime (loisirs, sports, jeux, animaux, métiers, séries)",
+      "en": "What they love (hobbies, sports, games, animals, jobs, series)"
+     },
+     "hint": {
+      "fr": "Du plus au moins aimé.",
+      "en": "Most loved first."
+     },
+     "suggestions": {
+      "fr": [
+       "Sport",
+       "Jeux vidéo",
+       "Musique",
+       "Dessin",
+       "Animaux",
+       "Cuisine",
+       "Sciences",
+       "Lecture"
+      ],
+      "en": [
+       "Sport",
+       "Video games",
+       "Music",
+       "Drawing",
+       "Animals",
+       "Cooking",
+       "Science",
+       "Reading"
+      ]
+     }
+    },
+    {
+     "id": "E2",
+     "type": "text",
+     "optional": true,
+     "label": {
+      "fr": "Ce qu'il veut devenir ou réussir",
+      "en": "What they want to become or achieve"
+     },
+     "suggestions": {
+      "fr": [
+       "Réussir l'interro",
+       "Rattraper le retard",
+       "Reprendre confiance",
+       "Aller plus loin"
+      ],
+      "en": [
+       "Pass the test",
+       "Catch up",
+       "Regain confidence",
+       "Go further"
+      ]
+     }
+    },
+    {
+     "id": "E3",
+     "type": "text",
+     "optional": true,
+     "label": {
+      "fr": "Qui l'inspire (pour une citation)",
+      "en": "Who inspires them (for a quote)"
+     }
+    },
+    {
+     "id": "E4",
+     "type": "radio",
+     "label": {
+      "fr": "Un peu d'humour dans le cours ?",
+      "en": "A little humour in the course?"
+     },
+     "options": [
+      [
+       "yes",
+       {
+        "fr": "Oui, un peu",
+        "en": "Yes, a little"
+       }
+      ],
+      [
+       "no",
+       {
+        "fr": "Non",
+        "en": "No"
+       }
+      ]
+     ],
+     "default": "yes"
+    }
+   ]
+  },
+  {
+   "key": "how",
+   "block": "F",
+   "title": {
+    "fr": "Conditions",
+    "en": "Conditions"
+   },
+   "heading": {
+    "fr": "Comment va-t-il travailler ?",
+    "en": "How will they work?"
+   },
+   "why": {
+    "fr": "Le support décide du format : papier à annoter, écran, téléphone pour les cartes.",
+    "en": "The medium decides the format: paper to annotate, screen, phone for the cards."
+   },
+   "questions": [
+    {
+     "id": "F1",
+     "type": "radio",
+     "label": {
+      "fr": "Quelqu'un accompagne-t-il l'apprenant ?",
+      "en": "Does someone accompany the learner?"
+     },
+     "hint": {
+      "fr": "Cela ajoute un encadré pour cette personne en section 0. Le reste du cours parle à l'apprenant.",
+      "en": "It adds one box for that person in section 0. The rest of the course speaks to the learner."
+     },
+     "options": [
+      [
+       "nobody",
+       {
+        "fr": "Personne",
+        "en": "Nobody"
+       }
+      ],
+      [
+       "parent",
+       {
+        "fr": "Un parent ou un tuteur",
+        "en": "A parent or tutor"
+       }
+      ],
+      [
+       "trainer",
+       {
+        "fr": "Un formateur",
+        "en": "A trainer"
+       }
+      ],
+      [
+       "mentor",
+       {
+        "fr": "Un manager ou un mentor",
+        "en": "A manager or mentor"
+       }
+      ]
+     ],
+     "default": "nobody"
+    },
+    {
+     "id": "F2",
+     "type": "radio",
+     "label": {
+      "fr": "Sur papier ou à l'écran ?",
+      "en": "On paper or on screen?"
+     },
+     "options": [
+      [
+       "printed",
+       {
+        "fr": "Imprimé",
+        "en": "Printed"
+       }
+      ],
+      [
+       "printed-bw",
+       {
+        "fr": "Imprimé en noir et blanc",
+        "en": "Printed in black and white"
+       }
+      ],
+      [
+       "screen",
+       {
+        "fr": "À l'écran",
+        "en": "On screen"
+       }
+      ],
+      [
+       "both",
+       {
+        "fr": "Les deux",
+        "en": "Both"
+       }
+      ]
+     ],
+     "default": "printed"
+    },
+    {
+     "id": "F3",
+     "type": "radio",
+     "label": {
+      "fr": "Où réviser les cartes ?",
+      "en": "Where to review the cards?"
+     },
+     "options": [
+      [
+       "computer",
+       {
+        "fr": "Ordinateur",
+        "en": "Computer"
+       }
+      ],
+      [
+       "android",
+       {
+        "fr": "Téléphone Android",
+        "en": "Android phone"
+       }
+      ],
+      [
+       "ios",
+       {
+        "fr": "iPhone ou iPad",
+        "en": "iPhone or iPad"
+       }
+      ],
+      [
+       "paper",
+       {
+        "fr": "Sur papier (boîte de Leitner)",
+        "en": "On paper (Leitner box)"
+       }
+      ]
+     ],
+     "default": "computer"
+    }
+   ]
+  }
+ ],
+ "outputs": [
+  {
+   "key": "course",
+   "minimum": true,
+   "use": {
+    "fr": "Lire et travailler sur papier",
+    "en": "Read and work on paper"
+   },
+   "what": {
+    "fr": "Cours PDF",
+    "en": "Course PDF"
+   }
+  },
+  {
+   "key": "deck",
+   "minimum": true,
+   "use": {
+    "fr": "Réviser sur téléphone ou ordinateur",
+    "en": "Review on phone or computer"
+   },
+   "what": {
+    "fr": "Cartes Anki",
+    "en": "Anki cards"
+   }
+  },
+  {
+   "key": "mock-exam",
+   "minimum": true,
+   "use": {
+    "fr": "S'entraîner comme le jour J",
+    "en": "Rehearse exam conditions"
+   },
+   "what": {
+    "fr": "Interro blanche et corrigé",
+    "en": "Mock exam and answer key"
+   }
+  },
+  {
+   "key": "practice",
+   "use": {
+    "fr": "S'exercer à l'écran",
+    "en": "Practise on screen"
+   },
+   "what": {
+    "fr": "Page d'exercices interactive",
+    "en": "Interactive practice page"
+   },
+   "cost": {
+    "fr": "rédaction plus longue",
+    "en": "longer writing"
+   }
+  },
+  {
+   "key": "explore",
+   "use": {
+    "fr": "Manipuler une notion",
+    "en": "Explore a notion"
+   },
+   "what": {
+    "fr": "Simulation : prédire, manipuler, expliquer",
+    "en": "Simulation: predict, manipulate, explain"
+   },
+   "cost": {
+    "fr": "rédaction plus longue",
+    "en": "longer writing"
+   }
+  },
+  {
+   "key": "notebooklm",
+   "use": {
+    "fr": "Écouter le cours",
+    "en": "Listen to the course"
+   },
+   "what": {
+    "fr": "Sources pour NotebookLM",
+    "en": "Sources for NotebookLM"
+   }
+  },
+  {
+   "key": "video",
+   "use": {
+    "fr": "Voir une notion se dérouler",
+    "en": "See a notion unfold"
+   },
+   "what": {
+    "fr": "Storyboards et diaporamas",
+    "en": "Storyboards and slideshows"
+   },
+   "cost": {
+    "fr": "rédaction plus longue",
+    "en": "longer writing"
+   }
+  }
+ ],
+ "unknown": {
+  "fr": "à compléter",
+  "en": "to complete"
+ }
+}

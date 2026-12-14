@@ -1,0 +1,95 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/dossier.schema.json",
+ "title": "Dossier: one course in the Atelier (db path dossiers/{id})",
+ "type": "object",
+ "required": [
+  "schema",
+  "titre",
+  "lang",
+  "statut"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "dossier/1"
+  },
+  "titre": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "lang": {
+   "enum": [
+    "fr",
+    "en"
+   ]
+  },
+  "statut": {
+   "enum": [
+    "cadrage",
+    "cadrage-valide",
+    "perimetre",
+    "perimetre-valide",
+    "redaction",
+    "a-relire",
+    "relu",
+    "livre"
+   ]
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "message": {
+   "type": "string",
+   "maxLength": 2000
+  },
+  "cree": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "maj": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "par": {
+   "enum": [
+    "page",
+    "agent"
+   ]
+  },
+  "fil": {
+   "type": "string",
+   "maxLength": 200,
+   "description": "The comment thread where the page sends its commands to the agent (comments.sendToClaude), one per Dossier."
+  },
+  "commande": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "texte",
+    "le",
+    "envoi"
+   ],
+   "properties": {
+    "texte": {
+     "type": "string",
+     "maxLength": 4000
+    },
+    "le": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "envoi": {
+     "enum": [
+      "envoyee",
+      "a-copier"
+     ],
+     "description": "envoyee: sent to the agent by the page; a-copier: the user must write it in the conversation"
+    }
+   },
+   "description": "The last command of the page: what was asked of the agent, when, and whether it reached it."
+  }
+ }
+}

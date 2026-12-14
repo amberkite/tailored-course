@@ -10,7 +10,7 @@ de consultation.
 Rangée comme le demande l'étape 10 de la skill (`<AAMMJJ>_<Sujet>` : `261212_Fractions`) :
 
 - Les sorties au premier niveau : `261212_Fractions_Course.pdf`, `261212_Fractions_Deck.apkg`, `261212_Fractions_MockExam.pdf`,
-  `261212_Fractions_MockExam_Answers.pdf`, `261212_Fractions_Practice.html`, `261212_Fractions_Explore.html`,
+  `261212_Fractions_MockExam_Answers.pdf`, `261212_Fractions_Training.html`,
   `notebooklm/` (prénom de l'apprenant masqué), `video/` (scénarios et diaporamas des trois notions).
 - `Components/` : `course.md` (3 notions, mini-test des prérequis, annexes A et B), `mock-exam.md`, `mock-exam-answers.md`,
   `cards.json`, `practice.json`, `simulation.json`, `figures.py` et `figures/` (dessinées avec le `svg_kit` de la skill),
@@ -30,8 +30,7 @@ python3 $S/render_pdf.py Components/course.md ${D}_Course.pdf
 python3 $S/render_pdf.py Components/mock-exam.md ${D}_MockExam.pdf
 python3 $S/render_pdf.py Components/mock-exam-answers.md ${D}_MockExam_Answers.pdf
 python3 $S/build_deck.py Components/cards.json ${D}_Deck.apkg
-python3 $S/build_practice_html.py Components/practice.json ${D}_Practice.html
-python3 $S/build_simulation_html.py Components/simulation.json ${D}_Explore.html
+python3 $S/build_training_html.py Components/practice.json ${D}_Training.html --sim Components/simulation.json --training Components/training.json
 python3 $S/export_notebooklm.py Components/course.md notebooklm/ --redact "Léa"
 python3 $S/export_video_storyboard.py Components/course.md video/
 python3 -c "import zipfile,pathlib,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED); [z.writestr(zipfile.ZipInfo(p.as_posix(),(1980,1,1,0,0,0)),p.read_bytes(),zipfile.ZIP_DEFLATED) for p in sorted(pathlib.Path('Components').rglob('*')) if p.is_file() and '__pycache__' not in p.parts and p.name!='.DS_Store']" ${D}_Components.zip

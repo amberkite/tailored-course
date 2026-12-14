@@ -9,8 +9,8 @@ The page holds:
 - the HTML of the course exactly as render_pdf.py builds it (its page_html function: cover and
   contents, typed boxes, answer zones, question blocks, cheat sheet, KaTeX maths, figures embedded
   as data), with the answer zones marked with their number of lines;
-- the four skins (their stylesheets, fonts embedded) and, for each of the 432 admitted combinations
-  of skin, support, size, density and writing (480, less the sizes under 12 pt with the `lisible`
+- the five skins (their stylesheets, fonts embedded) and, for each of the 552 admitted combinations
+  of skin, support, size, density and writing (600, less the sizes under 12 pt with the `lisible`
   skin, advised against by layout.py), the lines layout.py adds (layout.rules), so the browser
   rebuilds the very stylesheet render_pdf.py would use (the autotest checks it byte for byte);
 - the profiles, the recommendation, the advice and their sources (layout.py, templates/<lang>.json).
@@ -413,7 +413,12 @@ function select(i) {
   sel = Math.max(0, Math.min(i, n - 1));
   shown.contentDocument.querySelectorAll(".pagedjs_page").forEach((p, j) => p.classList.toggle("sel", j === sel));
   const t = shown.contentDocument.querySelectorAll(".pagedjs_page")[sel];
-  if (t) t.scrollIntoView({block: "nearest"});
+  if (t) {  // "nearest", by hand: only the thumbnails' own frame scrolls, never the page around it
+    const se = shown.contentDocument.scrollingElement, r = t.getBoundingClientRect();
+    const vh = shown.contentWindow.innerHeight;
+    if (r.top < 0) se.scrollTop += r.top;
+    else if (r.bottom > vh) se.scrollTop += Math.min(r.bottom - vh, r.top);
+  }
   if (bigFrame && bigFrame.contentDocument) {
     const bd = bigFrame.contentDocument;
     bd.querySelectorAll(".pagedjs_page").forEach((p, j) => p.classList.toggle("sel", j === sel));
@@ -649,8 +654,8 @@ def autotest():
             if cdn_assets.check_page_sri(html) or "file://" in page_guard.strip_pinned(html) or "data:image/svg+xml;base64," not in html:
                 bad.append("CDN tag without integrity, a local address left, or the figure not embedded")
             data = json.loads(html.split('type="application/json">', 1)[1].split("</script>", 1)[0].replace("<\\/", "</"))
-            if len(data["rules"]) != 432 or data["zoneMm"]["normal"] != {"3": 23.4}:
-                bad.append(f"the page needs the 432 admitted combinations and the zone heights ({len(data['rules'])})")
+            if len(data["rules"]) != 552 or data["zoneMm"]["normal"] != {"3": 23.4}:
+                bad.append(f"the page needs the 552 admitted combinations and the zone heights ({len(data['rules'])})")
             if any(k.startswith("lisible|") and k.split("|")[2] in ("10", "10.5") for k in data["rules"]):
                 bad.append("a size under 12 pt with lisible is offered")
             if data["base"] != {"skin": "basic", "support": "paper", "size": "10.5", "density": "compact", "writing": "normal"}:

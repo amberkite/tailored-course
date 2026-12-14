@@ -7,7 +7,7 @@ then correct with a separate answer key.
 
 - `Components/mock-exam.md` -> `<YYMMDD>_<Subject>_MockExam.pdf` (the statement only).
 - `Components/mock-exam-answers.md` -> `<YYMMDD>_<Subject>_MockExam_Answers.pdf` (key and
-  marking). Separate so the learner does not see it first; the companion keeps it.
+  marking). Separate so the learner does not see it first: the course says to open it only after the timed sitting.
 Same source format as the course (`course-structure.md` §1), with `cheat` omitted.
 
 ## 2. Front page (instructions)
@@ -97,8 +97,7 @@ plain list (`- A. ...`) under the instruction, with one zone.
   to the error log (course section 4), and reopens the notions rated Again or Hard.
 - Every answer is verified like the course (sympy checks or the sourced facts table).
 
-## 5. Companion box
+## 5. To the learner, at the top of the answer key
 
-A `companion` box at the top of the answer key: keep this key until the end of the timed
-sitting; correct together; ask "how do you know?" before giving a point; praise method and
-effort, not talent.
+A `tip` box addressed to the learner: open this key only after the timed sitting; for each
+mistake, say why before reading the correction; count the method, not only the result.

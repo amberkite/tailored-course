@@ -21,9 +21,19 @@ explorer) holds Math.random (identifiers of its own elements, no effect on the l
 XMLHttpRequest for stylesheets given by address, which the explorer never uses (it passes the
 stylesheet text). A copy that differs by one byte is not removed, so it is checked like the rest.
 
+`external(html)` checks that a delivered page stands alone (rule of 2026-12-13): it is opened from
+the disk (file://, a Dropbox folder), offline, and makes no request at all. It returns one line per
+    module script   <script type="module"> (Chrome refuses ES modules from file://: bundle as a classic script)
+    loaded file     <script src>, <link href> of a stylesheet, font or preload, <img src>, <iframe src>,
+                    @import, CSS url(...): anything but data: (a sibling file is lost when the page is sent alone)
+    web fonts       fonts.googleapis.com, fonts.gstatic.com (embed the fonts in base64)
+A link the reader clicks (<a href>) is not a request and stays allowed. The text of the scripts is not
+read (a builder's test opens the page in a browser and counts the requests: there must be none).
+
 Usage:
     python3 page_guard.py --autotest
-    python3 page_guard.py <page.html>     check a whole page (data included, pinned libraries left out)
+    python3 page_guard.py <page.html>     check a delivered page: forbidden constructs (data included,
+                                          pinned libraries left out) and external(html)
 
 Exit codes: 0 clean, 1 forbidden construct found or failed autotest, 2 usage error.
 """
@@ -58,11 +68,42 @@ FORBIDDEN = (
     ("sendBeacon", re.compile(r"\bsendBeacon\b")),
     ("EventSource", re.compile(r"\bEventSource\b")),
     ("dynamic import(", re.compile(r"\bimport\s*\(")),
+    # it scrolls the whole document from inside a sticky bar, and a page then jumps back while the
+    # reader scrolls (bug of the Training prototype, 2026-12-13): scroll a bar with scrollLeft instead
+    ("scrollIntoView", re.compile(r"\bscrollIntoView\b")),
     ("anthropic", re.compile(r"anthropic", re.I)),
     ("openai", re.compile(r"openai", re.I)),
     ("claude.complete", re.compile(r"\bclaude\s*\.\s*complete\b", re.I)),
     ("window.claude", re.compile(r"\bwindow\s*\.\s*claude\b", re.I)),
 )
+
+
+EXTERNAL = (
+    ("module script", re.compile(r"<script\b[^>]*\btype\s*=\s*[\"']?module", re.I)),
+    ("loaded file", re.compile(r"<(?:script|img|iframe|audio|video|source|embed)\b[^>]*\bsrc\s*=\s*[\"']?(?!data:|#)[^\s\"'>]", re.I)),
+    ("loaded file", re.compile(r"<link\b(?=[^>]*\brel\s*=\s*[\"']?(?:stylesheet|preload|modulepreload|icon|manifest|prefetch|preconnect))[^>]*\bhref\s*=\s*[\"']?(?!data:)[^\s\"'>]", re.I)),
+    ("loaded file", re.compile(r"@import\b", re.I)),
+    ("loaded file", re.compile(r"\burl\(\s*[\"']?(?!data:|#)[a-z/.]", re.I)),
+    ("web fonts", re.compile(r"fonts\.(?:googleapis|gstatic)\.com", re.I)),
+)
+
+
+def external(html):
+    """One message per way a delivered page would reach outside itself (see the module docstring)."""
+    # the markup and the CSS are read, the text of the scripts is not: a string of a script ("<img src=..>"
+    # in a template) loads nothing, and what a script loads is caught by the 0-request test in a browser
+    page = SCRIPT.sub(lambda m: m.group(1) + m.group(3), html)
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)  # comments load nothing
+    page = re.sub(r"(<style\b[^>]*>)(.*?)(</style\s*>)",
+                  lambda m: m.group(1) + re.sub(r"/\*.*?\*/", "", m.group(2), flags=re.S) + m.group(3), page, flags=re.S | re.I)
+    seen, out = set(), []
+    for name, rx in EXTERNAL:
+        m = rx.search(page)
+        if m and name not in seen:
+            seen.add(name)
+            out.append(f"the page does not stand alone: {name} ({m.group(0)[:60]!r}); a delivered page "
+                       "opens from the disk (file://), offline, with no request")
+    return out
 
 
 def problems(code):
@@ -81,7 +122,7 @@ def autotest():
                 "fetch(": "fetch('/x')", "XMLHttpRequest": "new XMLHttpRequest()", "WebSocket": "new WebSocket(u)",
                 "sendBeacon": "navigator.sendBeacon(u)", "EventSource": "new EventSource(u)",
                 "dynamic import(": "import('./m.js')", "anthropic": "Anthropic()", "openai": "OpenAI()",
-                "claude.complete": "claude.complete(p)", "window.claude": "window.claude.x"}[name]
+                "claude.complete": "claude.complete(p)", "window.claude": "window.claude.x", "scrollIntoView": "tab.scrollIntoView({block: 'nearest'})"}[name]
         if not problems(trap):
             bad.append(f"trap not caught: {name}")
     # a pinned library is left out; one byte changed and it is checked again
@@ -96,6 +137,22 @@ def autotest():
             bad.append("the page's own code was left out with the library")
     finally:
         del cdn_assets.LIBS["_test.js"]
+    # a delivered page stands alone
+    alone = ('<style>a{background:url(data:image/png;base64,AA)}</style><script>var x=1;</script>'
+             '<a href="https://example.org/">source</a><img src="data:image/svg+xml;base64,AA" alt="">'
+             '<script type="application/json">{"u": "https://example.org/x.css", "c": "url(http://x)"}</script>'
+             '<script>el.innerHTML = \'<img src="..">\';</script><!-- <img src="a.png"> -->'
+             '<style>/* <img src=".."> url(x.png) */ p{color:red}</style>')
+    if external(alone):
+        bad.append(f"a page that stands alone was refused: {external(alone)}")
+    for trap in ('<script type="module">import "./a.js";</script>', '<script src="kit.js"></script>',
+                 '<script src="https://cdn.jsdelivr.net/x.js"></script>', '<link rel="stylesheet" href="a.css">',
+                 '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">',
+                 "<style>@import 'a.css';</style>", "<style>@font-face{src:url(f.woff2)}</style>",
+                 "<style>b{background:url('https://x.org/i.png')}</style>", '<img src="fig.png" alt="">',
+                 '<script type="module" src="data:text/javascript,1"></script>'):
+        if not external(trap):
+            bad.append(f"external trap not caught: {trap}")
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
@@ -112,7 +169,8 @@ def main():
     if len(args) != 1 or args[0].startswith("-"):
         print(__doc__)
         return 2
-    found = problems(strip_pinned(pathlib.Path(args[0]).read_text(encoding="utf-8-sig")))
+    page = pathlib.Path(args[0]).read_text(encoding="utf-8-sig")
+    found = problems(strip_pinned(page)) + external(page)
     for line in found:
         print(line)
     return 1 if found else 0

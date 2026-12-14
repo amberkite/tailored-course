@@ -31,8 +31,7 @@ flowchart LR
 | 🃏 | `<AAMMJJ>_<Sujet>_Deck.apkg` | retenir dans la durée avec Anki ; identifiants stables, une mise à jour garde la progression |
 | 📝 | `<AAMMJJ>_<Sujet>_MockExam.pdf` et `_MockExam_Answers.pdf` | se mettre en conditions d'examen ; le corrigé à part |
 | 🎧 | `notebooklm/` (option) | une source par section à écouter (notions, correctif, thésaurus par défaut), sans aucun profil de l'apprenant |
-| ✍️ | `<AAMMJJ>_<Sujet>_Practice.html` (option) | une page d'entraînement en un seul fichier, correction immédiate |
-| 🔬 | `<AAMMJJ>_<Sujet>_Explore.html` (option) | un fichier qui réunit les simulations guidées (prédire, manipuler, expliquer) des notions dont les paramètres varient |
+| ✍️ | `<AAMMJJ>_<Sujet>_Training.html` (option) | une page hors ligne : exercices et simulations guidées (prédire, manipuler, expliquer) notion par notion, notes façon Anki, cases « Je sais le faire seul », synthèse de ce qu'il faut revoir d'abord ; design Taste (kit MIT, polices intégrées, palette tirée du titre et de la date) |
 | 🎬 | `video/` (option) | par notion, un scénario (JSON, Markdown) et un diaporama HTML jouable, sous-titré |
 | 📦 | `Components/` et son zip | tout ce qu'il faut pour refaire ou corriger le cours |
 
@@ -123,6 +122,14 @@ Exemple : [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explor
 
 <img src="../../docs/assets/layout-explorer.png" alt="L'explorateur de mise en page : profils et réglages à gauche, le cours paginé et son nombre de pages à droite">
 
+## L'Atelier (facultatif)
+
+Une page claude.ai sur les mêmes étapes : lire la méthode et ses précautions, répondre au cadrage pas à
+pas, choisir le style sur une page témoin rendue par le même moteur, suivre l'agent étape par étape
+(étapes IA et étapes de calcul), puis télécharger le cours PDF, les cartes Anki et l'interro blanche.
+La page envoie ses commandes à l'agent ; la conversation reste complète sans elle. Protocole :
+[`references/workshop.md`](references/workshop.md) ; décision : [ADR 0003](../../docs/adr/0003-atelier-claude-ai-page.fr.md).
+
 ## Installation
 
 Le plus simple est le zip de la dernière release, prêt à dézipper dans le dossier des skills de votre
@@ -204,8 +211,7 @@ python3 scripts/build_deck.py Components/cards.json Deck.apkg
 # le moteur de repli, Chromium (Playwright)
 python3 scripts/render_pdf.py Components/course.md Cours.pdf --engine chromium
 # options, si vous avez écrit le fichier correspondant
-python3 scripts/build_practice_html.py Components/practice.json Pratique.html
-python3 scripts/build_simulation_html.py Components/simulation.json Explorer.html
+python3 scripts/build_training_html.py Components/practice.json Entrainement.html --sim Components/simulation.json --training Components/training.json
 python3 scripts/export_notebooklm.py Components/course.md notebooklm/ --redact "<prénom>"
 python3 scripts/export_video_storyboard.py Components/course.md video/
 python3 scripts/build_layout_explorer.py Components/course.md Explorateur_mise_en_page.html --learner "age=13"

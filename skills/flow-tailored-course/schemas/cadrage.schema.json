@@ -1,0 +1,49 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/cadrage.schema.json",
+ "title": "Cadrage: the intake answers (db path dossiers/{id}/cadrage/courant). Never the layout needs (D4).",
+ "type": "object",
+ "required": [
+  "schema",
+  "reponses",
+  "aCompleter",
+  "valide"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "cadrage/1"
+  },
+  "reponses": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "maxLength": 2000
+   },
+   "propertyNames": {
+    "pattern": "^[A-F][0-9]$",
+    "not": {
+     "const": "D4"
+    }
+   }
+  },
+  "aCompleter": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[A-F][0-9]$"
+   }
+  },
+  "valide": {
+   "type": "boolean"
+  },
+  "valideLe": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "maj": {
+   "type": "string",
+   "maxLength": 40
+  }
+ }
+}

@@ -192,21 +192,20 @@ def autotest():
                 bad.append(f"{n}: the stylesheet declares variables itself; they belong in tokens/{n}.json")
         except SkinError as e:
             bad.append(str(e))
-    for tpl in sorted((HERE.parent / "templates").glob("*.json")):
+    for tpl in sorted((HERE.parent / "templates").glob("??.json")):
         labels = json.loads(tpl.read_text(encoding="utf-8")).get("skins", {})
         missing = [n for n in names + ["question", "recommend"] if n not in labels]
         if missing:
             bad.append(f"{tpl.name}: no intake label for {', '.join(missing)}")
-    # SKILL.md step 0 carries the questions F4 and F5 word for word (an agent that reads SKILL.md alone
-    # must have them before its eyes): every label of `skins` and of `layout.profiles`, in every template.
+    # SKILL.md step 0 carries the style question (F4 and F5 in one) word for word (an agent that reads
+    # SKILL.md alone must have it before its eyes): the question and the four style names, per language.
     skill_md = (HERE.parent / "SKILL.md").read_text(encoding="utf-8")
-    for tpl in sorted((HERE.parent / "templates").glob("*.json")):
+    for tpl in sorted((HERE.parent / "templates").glob("??.json")):
         data = json.loads(tpl.read_text(encoding="utf-8"))
-        want = [data["skins"][k] for k in ["question", "recommend"] + names]
-        want += [data["layout"]["question"], data["layout"]["recommend"]] + list(data["layout"]["profiles"].values())
+        want = [data["styles"]["question"]] + [f"{v}:" if tpl.stem == "en" else f"{v} :" for v in data["styles"]["names"].values()]
         lost = [w for w in want if w not in skill_md]
         if lost:
-            bad.append(f"SKILL.md step 0 misses the {tpl.stem} wording of F4 or F5: {lost[0]!r}")
+            bad.append(f"SKILL.md step 0 misses the {tpl.stem} wording of the style question: {lost[0]!r}")
     if html_override(HTML_BASE) != "":
         bad.append("the base skin (clean) must not change the HTML outputs")
     if resolve(None) != "basic":

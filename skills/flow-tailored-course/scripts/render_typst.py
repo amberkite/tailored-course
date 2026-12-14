@@ -40,6 +40,7 @@ without target, unknown LaTeX macro, malformed `links` pair or unknown target, f
 2 usage error (bad arguments, unreadable or empty source, skin without Typst template, `typst`
 package missing, bad `autolinks:` value).
 """
+import html
 import json
 import os
 import pathlib
@@ -61,18 +62,20 @@ PACKAGES_DIR = SKILL / "assets" / "typst-packages"
 # Pinned: the same compiler (0.14.2) as typst.ts 0.7.0, the engine of the future artifact.
 TYPST_PY = "0.14.9"
 TYPST_VERSION = "0.14.2"
-PACKAGES = {"cmarker": "0.1.8", "mitex": "0.2.8"}
+PACKAGES = {"cmarker": "0.1.8", "mitex": "0.2.8", "droplet": "0.3.1"}
 MITEX_SPEC = PACKAGES_DIR / "preview" / "mitex" / PACKAGES["mitex"] / "specs" / "latex" / "standard.typ"
 MITEX_BUILTIN = {"left", "right", "begin", "end"}  # parsed by mitex itself, not in its spec
-FONTS = {"TeX Gyre Heros": "texgyreheros-regular.otf", "Atkinson Hyperlegible": "AtkinsonHyperlegible-Regular.ttf",
+FONTS = {"TeX Gyre Heros": "texgyreheros-regular.otf", "TeX Gyre Termes": "texgyretermes-regular.otf",
+         "Atkinson Hyperlegible": "AtkinsonHyperlegible-Regular.ttf",
          "Noto Emoji": "NotoEmoji.ttf"}
 TYPST_FONTS = ("NewCMMath", "DejaVuSansMono")  # embedded in Typst: formulas, code
 PREAMBLE = ('#import "@preview/cmarker:{cmarker}"\n#import "@preview/mitex:{mitex}": mitex\n'
-            .format(**PACKAGES))
+            '#import "@preview/droplet:{droplet}": dropcap\n'.format(**PACKAGES))
 
 QUESTION = re.compile(r"^###\s+(Question|Exercice|Exercise|Quiz|Q\d)", re.I)
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 SUBQ = re.compile(r"^\s*[-*+]\s+\*\*\([a-z0-9]{1,2}\)", re.I)
+LABEL_AT = re.compile(r"^(?:>\s?)*(?:<!--.*?-->)?\*\*([^*\n]+)\*\*")
 FIGURE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)[ \t]*$")
 ZONE = re.compile(r"^\s*<!--\s*zone:\s*(\d+)\s*-->\s*$")
 PAGEBREAK = re.compile(r"^\s*<!--\s*(?:pagebreak|saut)\s*-->\s*$")
@@ -182,8 +185,9 @@ slug, plain = autolinks.slug, autolinks.plain
 class Builder:
     """Turns the Markdown of the sections into Typst code; collects the files it refers to."""
 
-    def __init__(self, base, labels, lay):
+    def __init__(self, base, labels, lay, dropcap=False):
         self.base, self.labels, self.lay = base, labels, lay
+        self.dropcap = dropcap  # the skin sets a dropped capital on the first paragraph of each section
         self.files, self.anchors = [], set()
         self.wide = True  # tables of the running text overflow into the margins (not on the cheat sheet)
         self.level = 1  # structural level of the last heading of the section (PDF/UA: no level skipped)
@@ -195,7 +199,13 @@ class Builder:
 
     def inline(self, text):
         text = re.sub(r"_{4,}", "<tcblank>", text)
-        text = re.sub(r"<!--\s*(?:rating|note)\s*-->", "<tcratings>", text)
+        def ctx(m):  # what a screen reader says with the boxes: the table cell, else the item label
+            return html.escape((m.group(1) or "").strip(" |"), quote=True)
+        text = re.sub(r"<!--\s*(?:rating|note):\s*short\s*(\|[^>]*?)?-->", lambda m: f'<tcratingsshort ctx="{ctx(m)}">', text)
+        text = re.sub(r"<!--\s*yesno\s*(\|[^>]*?)?-->", lambda m: f'<tcyesno ctx="{ctx(m)}">', text)
+        text = "\n".join(re.sub(r"<!--\s*(?:rating|note)\s*-->", lambda m, l=line: '<tcratings ctx="{}">'.format(
+            html.escape(re.sub(r"[*_`]", "", (LABEL_AT.match(l) or [None, ""])[1]).strip(" .:"), quote=True)), line)
+            for line in text.split("\n"))
         text = re.sub(r"</?b>", "**", text)
         text = re.sub(r"</?i>", "*", text)
         text = autolinks.sub_outside_code(autolinks.ANCHOR, self.hand_anchor, text)
@@ -237,6 +247,9 @@ class Builder:
             buf.clear()
         while i < len(lines):
             line = lines[i]
+            h, lab = HEADING.match(line), LABEL_AT.match(line)
+            if h or lab:  # what a screen reader says with the next answer zone
+                self.ctx = re.sub(r"\[([^\]]*)\]\([^)]*\)|[*_`]", r"\1", (h.group(2) if h else lab.group(1))).strip(" .:")
             m = CALLOUT.match(line)
             if m:
                 flush()
@@ -261,7 +274,7 @@ class Builder:
             m = ZONE.match(line)
             if m:
                 flush()
-                nodes.append(("zone", layout.zone_mm(m.group(1), self.lay)))
+                nodes.append(("zone", layout.zone_mm(m.group(1), self.lay), getattr(self, "ctx", "")))
             elif PAGEBREAK.match(line):
                 flush()
                 nodes.append(("pagebreak",))
@@ -280,18 +293,45 @@ class Builder:
         flush()
         return keep_zones(nodes)
 
-    def emit(self, nodes, top=True):
+    PLAIN = re.compile(r"^[A-Za-zÀ-ÖØ-öø-ÿ]{2}")
+
+    def lead(self, nodes):
+        """The nodes of a section with its first paragraph of plain running text (no heading, list,
+        quote, table, label, formula or marker) cut out as ("lead", lines), for a dropped capital."""
+        if not self.dropcap:
+            return nodes
+        for i, node in enumerate(nodes):
+            if node[0] != "md":
+                continue
+            lines = node[1]
+            for k, line in enumerate(lines):
+                if (k == 0 or not lines[k - 1].strip()) and self.PLAIN.match(line):
+                    e = k
+                    while e < len(lines) and lines[e].strip():
+                        e += 1
+                    before, par, after = lines[:k], lines[k:e], lines[e:]
+                    parts = ([("md", before)] if any(x.strip() for x in before) else []) + [("lead", par)]
+                    parts += [("md", after)] if any(x.strip() for x in after) else []
+                    return list(nodes[:i]) + parts + list(nodes[i + 1:])
+        return nodes
+
+    def emit(self, nodes, top=True, first=False):
         out = []
+        if first:
+            nodes = self.lead(nodes)
         for node in nodes:
             kind = node[0]
-            if kind == "md":
+            if kind == "lead":
+                code = f"lead(md({tstr(self.inline(chr(10).join(node[1])))}))"
+                out.append(f"wide({code})" if top and self.wide else code)
+            elif kind == "md":
                 text = "\n".join(render_pdf.list_spacing(node[1]))
                 code = f"md({tstr(self.inline(text))})"
                 if any(SUBQ.match(x) for x in node[1]):
                     code = f"subq({code})"
                 out.append(f"wide({code})" if top and self.wide else code)
             elif kind == "zone":
-                out.append(f"zone({node[1]})")
+                out.append(f"zone({node[1]}, ctx: {tstr(node[2] if len(node) > 2 else '')})")
             elif kind == "callout":
                 out.append(f"callout({tstr(node[1])}, {tstr(node[2])}, {{ {self.emit(node[3], False)} }})")
             elif kind == "figure":
@@ -401,9 +441,15 @@ def settings(lay, skin):
     }
 
 
+def skin_has_dropcap(skin):
+    """True when the skin's theme sets `dropcap:` (a dropped capital opens each section)."""
+    p = SKINS_DIR / f"{skin}.typ"
+    return p.is_file() and re.search(r"^\s*dropcap:", p.read_text(encoding="utf-8"), re.M) is not None
+
+
 def source(meta, sections, base, labels, lay, skin):
     """(Typst source of the whole course, files it refers to)."""
-    b = Builder(base, labels, lay)
+    b = Builder(base, labels, lay, dropcap=skin_has_dropcap(skin))
     cfg = settings(lay, skin)
     hero = b.path(meta["hero"]) if meta.get("hero") else None
     cheat = meta.get("cheat")
@@ -432,7 +478,7 @@ def source(meta, sections, base, labels, lay, skin):
                     cur.append(node)
             code = "(" + "".join(x + ", " for x in parts) + ")"
         else:
-            code = f"{{\n{b.emit(nodes)}\n}}"
+            code = f"{{\n{b.emit(nodes, first=True)}\n}}"
         body.append(f"#section({n}, {tstr(title)}, {tstr(function)}, newpage: {tval(newpage)}, "
                     f"cheat: {tval(is_cheat)}, {code})")
     files = list(b.files)
@@ -453,7 +499,8 @@ def source(meta, sections, base, labels, lay, skin):
     cfg.update(
         text_x=text_x,
         labels={"contents": labels["contents"], "section": labels["section"], "page": labels["page"],
-                "ratings": labels["ratings"]},
+                "ratings": labels["ratings"], "ratings_short": labels.get("ratings_short", {}),
+                "yesno": labels.get("yesno", {})},
         meta={"title": meta.get("title", ""), "subtitle": meta.get("subtitle", ""),
               "kicker": meta.get("kicker", ""), "reader": re.sub(r"</?b>", "**", meta.get("for", "")),
               "footer": own, "lang": meta.get("lang", "en"),
@@ -502,6 +549,8 @@ def compile_pdf(doc, root, pdf_path):
     try:
         typst.compile(data, output=str(pdf_path), pdf_standards=["ua-1"], **kw)
         report = json.loads(typst.query(data, "<tc-report>", field="value", one=True, **kw))
+        report["boxes"] = json.loads(typst.query(data, "<tc-box>", field="value", **kw))
+        report["zones"] = json.loads(typst.query(data, "<tc-zone>", field="value", **kw))
     except typst.TypstError as e:
         hints = "; ".join(getattr(e, "hints", []) or [])
         return f"FAILED: {e}" + (f" ({hints})" if hints else ""), {}
@@ -562,10 +611,17 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if problem:
         print(problem)
         return 1, {}
+    boxes, zones = report.get("boxes", []), report.get("zones", [])
+    try:  # boxes to tick and zones to type in, as form fields; open on the bookmarks (pdf_fields.py)
+        import pdf_fields
+        pdf_fields.add_fields(pdf_path, boxes, pdf_path, meta.get("lang", "en"), zones=zones)
+    except ImportError:
+        print("advice: the Python package `pypdf` is missing (pip install -r requirements.txt): "
+              "the boxes and zones are drawn, not to fill on the screen; the render goes on")
     pages = report["pages"]
     per = [(-1, labels["contents"], pages.count(-1))] + [
         (n, sections[n][0], pages.count(n)) for n in range(len(sections))]
-    info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"],
+    info = {"pages": len(pages), "sections": len(sections), "internal_links": report["links"], "boxes": len(boxes), "zones": len(zones),
             "per_section": per, "skin": skin, "engine": "typst",
             "layout": dict(lay["settings"], profile=lay["profile"]), "advice": list(lay["notes"])}
     print(f"written: {pdf_path.name} - {len(pages)} pages, {len(sections)} sections, "
@@ -600,7 +656,7 @@ def page_of(texts, word):
 
 SKIN_FONT = {"basic": "TeXGyreHeros", "clean": "TeXGyreHeros", "encre": "TeXGyreHeros",
              "lisible": "AtkinsonHyperlegible"}
-ALLOWED_FONTS = ("TeXGyreHeros", "AtkinsonHyperlegible", "NotoEmoji") + TYPST_FONTS
+ALLOWED_FONTS = ("TeXGyreHeros", "TeXGyreTermes", "AtkinsonHyperlegible", "NotoEmoji") + TYPST_FONTS
 
 
 def is_pdf_ua(facts):
@@ -652,6 +708,14 @@ def autotest():
     import itertools
     import shutil
     bad = []
+    lab = render_pdf.load_labels("fr")
+    boxed = render_pdf.fill_boxes([("S", "", "| Question | Ma note avant | J'ai progressé ? | Notion |\n|---|---|---|---|\n"
+                                         "| Q1 | | | x |\n| Q2 | <!-- rating --> | non | |\n\nSuite")], lab)
+    want = ("| Q1 | <!-- rating: short | Q1 · Ma note avant --> | <!-- yesno | Q1 · J'ai progressé ? --> | x |\n"
+            "| Q2 | <!-- rating: short | Q2 · Ma note avant --> | non |  |\n\n"
+            f"*{lab['boxes']['legend']}*\n\nSuite")
+    if want not in boxed[0][2] or render_pdf.fill_boxes(boxed, lab) != boxed:
+        bad.append(f"boxes in tables: {boxed[0][2]!r}")
     try:
         typst = compiler()
     except UsageError as e:

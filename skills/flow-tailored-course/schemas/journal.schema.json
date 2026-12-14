@@ -1,0 +1,17 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "journal",
+ "title": "One event of the agent's journal: dossiers/{id}/journal/{nnnn}",
+ "description": "The agent writes one event per step it starts or ends (references/workshop.md §5). The page reads them to show who is working and since when; the nature of a step (ia, calc, you) comes from templates/steps.json, never from the event.",
+ "type": "object",
+ "required": ["schema", "etape", "detail", "a"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "journal/1"},
+  "etape": {"type": "string", "enum": ["cad", "sty", "not", "pre", "per", "con", "red", "sym", "car", "apk", "rel", "ctl", "pdf", "hum"]},
+  "etat": {"enum": ["en-cours", "fait", "erreur", "attente"]},
+  "detail": {"type": "string", "minLength": 1, "maxLength": 300},
+  "a": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"},
+  "tour": {"type": "integer", "minimum": 1}
+ }
+}

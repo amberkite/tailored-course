@@ -1,0 +1,71 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/composants.schema.json",
+ "title": "Composants vN: the manifest of one version of the Components (db path dossiers/{id}/composants/v{n}); the bundle is in its parts v{n}-000... or in the artifact file dossiers/{id}/v{n}.json",
+ "type": "object",
+ "required": [
+  "schema",
+  "version",
+  "transport",
+  "sha256",
+  "octets",
+  "fichiers",
+  "sujet",
+  "date"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "composants/1"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "transport": {
+   "enum": [
+    "db",
+    "fichier"
+   ]
+  },
+  "parties": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "fichier": {
+   "type": "string",
+   "maxLength": 200
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "octets": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "fichiers": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "maxLength": 200
+   }
+  },
+  "sujet": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{1,40}$"
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^[0-9]{6}$"
+  },
+  "note": {
+   "type": "string",
+   "maxLength": 2000
+  },
+  "deposeLe": {
+   "type": "string",
+   "maxLength": 40
+  }
+ }
+}

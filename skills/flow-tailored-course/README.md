@@ -31,8 +31,7 @@ flowchart LR
 | 🃏 | `<YYMMDD>_<Subject>_Deck.apkg` | remember over time with Anki; stable identifiers, so an updated deck keeps progress |
 | 📝 | `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; separate answer key |
 | 🎧 | `notebooklm/` (option) | one source per section worth listening to (notions, answer key, thesaurus by default), without any learner profile |
-| ✍️ | `<YYMMDD>_<Subject>_Practice.html` (option) | a single-file practice page with instant feedback |
-| 🔬 | `<YYMMDD>_<Subject>_Explore.html` (option) | one file with the guided simulations (predict, manipulate, explain) of the notions whose parameters vary |
+| ✍️ | `<YYMMDD>_<Subject>_Training.html` (option) | one offline page: exercises and guided simulations (predict, manipulate, explain) notion by notion, Anki-style ratings, "I can do it alone" boxes, a summary of what to review first; Taste design (MIT kit, embedded fonts, a palette dealt from the title and date) |
 | 🎬 | `video/` (option) | per notion, a storyboard (JSON, Markdown) and a playable HTML slideshow with subtitles |
 | 📦 | `Components/` and its zip | everything needed to rebuild or fix the course |
 
@@ -121,6 +120,14 @@ Example: [`examples/layout/Layout_explorer.html`](examples/layout/Layout_explore
 
 <img src="../../docs/assets/layout-explorer.png" alt="The layout explorer: profiles and settings on the left, the paginated course and its page count on the right">
 
+## The Atelier (optional)
+
+A claude.ai page over the same steps: read the method and its precautions, answer the intake step by
+step, choose the style on a sample page rendered by the same engine, follow the agent step by step
+(AI steps and calculation steps), then download the course PDF, the Anki deck and the mock exam. The
+page sends its commands to the agent; the conversation stays complete without it. Protocol:
+[`references/workshop.md`](references/workshop.md); decision: [ADR 0003](../../docs/adr/0003-atelier-claude-ai-page.md).
+
 ## Install
 
 The simplest way is the zip of the latest release, ready to unzip into your agent's skills folder:
@@ -201,8 +208,7 @@ python3 scripts/build_deck.py Components/cards.json Deck.apkg
 # the fallback engine, Chromium (Playwright)
 python3 scripts/render_pdf.py Components/course.md Course.pdf --engine chromium
 # options, if you wrote the matching file
-python3 scripts/build_practice_html.py Components/practice.json Practice.html
-python3 scripts/build_simulation_html.py Components/simulation.json Explore.html
+python3 scripts/build_training_html.py Components/practice.json Training.html --sim Components/simulation.json --training Components/training.json
 python3 scripts/export_notebooklm.py Components/course.md notebooklm/ --redact "<first name>"
 python3 scripts/export_video_storyboard.py Components/course.md video/
 python3 scripts/build_layout_explorer.py Components/course.md Layout_explorer.html --learner "age=13"

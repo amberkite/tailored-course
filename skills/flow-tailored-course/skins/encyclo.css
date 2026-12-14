@@ -1,0 +1,77 @@
+/* Skin "encyclo": the look of a reference encyclopedia. A Times face (TeX Gyre Termes), large serif
+   titles in small capitals, a dark red rule, a dropped capital at the start of each section, black ink
+   on white, boxes drawn with fine rules on a light paper tint. Prints well in black and white too. */
+@page { size: A4; margin: 15mm 15mm 18mm; }
+/* Colours, app font and script numbers: tokens/encyclo.json (DTCG), generated into
+   tokens/encyclo.css, which scripts/skins.py puts in front of this file. */
+body { font-family: "TeX Gyre Termes", "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; color: var(--ink); text-align: left; }
+.cover { min-height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+.cover img.hero { width: 100%; max-height: 60mm; object-fit: contain; margin-bottom: 12px; filter: grayscale(1); }
+.cover .kicker { font-weight: 700; font-size: 9.5pt; letter-spacing: 0.06em; }
+.cover h1.title { font-size: 34pt; font-variant: small-caps; color: var(--rule); font-weight: 700; line-height: 1.08; margin: 4px 0 6px; border-bottom: 2.5px solid var(--rule); padding-bottom: 8px; }
+.cover .sub { font-size: 14pt; color: var(--grey); margin-bottom: 14px; }
+.cover .for { border-left: 3px solid var(--rule); padding: 4px 12px; margin: 0 0 14px; }
+.toc { border: 1px solid var(--rule); padding: 8px 14px; }
+.toc .t { font-weight: 700; font-size: 11.5pt; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1.5px solid var(--rule); }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li { display: flex; gap: 8px; padding: 3px 0; border-bottom: 0.5px solid var(--soft); font-size: 10pt; }
+.toc li:last-child { border-bottom: none; }
+.toc li .n { font-weight: 700; width: 16px; }
+.toc li a { color: var(--ink); border: none; font-weight: 700; }
+.toc li .f { color: var(--grey); margin-left: auto; font-size: 9pt; text-align: right; }
+section.sec { break-before: page; }
+.sec .num { font-weight: 700; font-size: 9.5pt; letter-spacing: 0.06em; }
+h1 { font-size: 24pt; font-weight: 700; font-variant: small-caps; color: var(--rule); line-height: 1.12; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 2px solid var(--rule); }
+.sec .function { color: var(--grey); font-size: 10.5pt; margin: 0 0 10px; }
+h2 { font-size: 13.5pt; font-weight: 700; margin: 14px 0 4px; padding-bottom: 2px; border-bottom: 0.75px solid var(--rule); break-after: avoid; }
+h3 { font-size: 11.5pt; font-weight: 700; margin: 10px 0 3px; break-after: avoid; }
+h3.qh { font-size: 11.5pt; margin: 14px 0 4px; padding-left: 7px; border-left: 3px solid var(--rule); }
+div.keep, div.qblock { break-inside: avoid; }
+ul.subq { list-style: none; padding-left: 0; margin: 6px 0 0; }
+ul.subq > li { margin: 8px 0 0; break-after: avoid; }
+p, li { margin: 3px 0; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; break-inside: avoid; }
+th { text-align: left; font-weight: 700; padding: 3px 6px; border-top: 1.5px solid var(--rule); border-bottom: 1px solid var(--rule); }
+td { padding: 4px 6px; border-bottom: 0.5px solid var(--soft); vertical-align: top; }
+tr:last-child td { border-bottom: 1px solid var(--rule); }
+figure { margin: 8px auto 10px; text-align: center; break-inside: avoid; }
+figure img { max-width: 80%; max-height: 76mm; filter: grayscale(1) contrast(1.15); }
+figcaption { font-size: 9pt; color: var(--grey); margin-top: 3px; }
+.callout { border: 0.75px solid var(--soft); background: #f6f2ea; padding: 6px 11px; margin: 8px 0; break-inside: avoid; }
+.callout .ct { font-weight: 700; margin-bottom: 2px; }
+.callout .ct::before { display: inline-block; width: 1.25em; font-family: "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-weight: 400; }
+.callout.tip { border-style: solid; }                 .callout.tip .ct::before { content: "\261E\FE0E"; }
+.callout.question { border-style: dashed; }           .callout.question .ct::before { content: "?"; font-weight: 700; }
+.callout.info { border-style: dotted; border-width: 1.5px; } .callout.info .ct::before { content: "\24D8"; }
+.callout.warning { border-width: 2px; }               .callout.warning .ct::before { content: "\26A0\FE0E"; }
+.callout.danger { border-style: double; border-width: 3.5px; } .callout.danger .ct::before { content: "\2716\FE0E"; }
+.callout.abstract { border-width: 1px 1px 1px 5px; }  .callout.abstract .ct::before { content: "\2605\FE0E"; }
+.callout.example { border-style: solid; border-color: var(--soft); } .callout.example .ct::before { content: "\270E\FE0E"; }
+.callout.quote { border-width: 0 0 0 3px; }           .callout.quote .ct::before { content: "\275D"; }
+.callout.feynman { border-style: dashed; border-width: 1.5px 1.5px 1.5px 5px; } .callout.feynman .ct::before { content: "\263A\FE0E"; }
+.callout.companion { border-style: dotted; }          .callout.companion .ct::before { content: "\25C6"; }
+.zone { border: 1px solid var(--rule); margin: 3px 0 9px; break-inside: avoid;
+  background-image: repeating-linear-gradient(#fff 0 7.55mm, #8a8a8a 7.55mm 7.8mm); }
+.callout .zone { background-color: #fff; margin: 5px 0 2px; }
+.blank { display: inline-block; min-width: 40mm; border-bottom: 1px solid var(--ink); height: 1.05em; vertical-align: baseline; margin: 0 2px; }
+.callout ol, .callout ul { margin: 3px 0; padding-left: 18px; }
+.ratings { white-space: nowrap; font-size: 8.5pt; }
+.chip { display: inline-block; border: 1px solid var(--rule); padding: 0 5px; margin-left: 4px; font-weight: 700; color: var(--ink); }
+.pagebreak { break-after: page; column-span: all; height: 0; }
+a { color: var(--ink); text-decoration: none; border-bottom: 0.75px dotted var(--ink); }
+.cheat { columns: 2; column-gap: 6mm; column-rule: 0.5px solid var(--soft); font-size: 10pt; }
+.cheat .callout { break-inside: avoid; margin: 0 0 5px; padding: 5px 9px; }
+.cheat h2 { column-span: all; }
+.cheat figure img { max-height: 40mm; }
+.marker { font-size: 2px; color: #fff; line-height: 2px; height: 2px; overflow: hidden; }
+.katex { font-size: 1.02em; }
+
+/* Measure: 45 to 70 characters per line of running text (references/print.md §4). The text column is
+   narrower than the page; the cover, the tables and the cheat sheet keep the full width. */
+.sec > .num, .sec > h1, .sec > .function, .sec > div:not(.cheat):not(.marker) {
+  max-width: 134mm; margin-left: auto; margin-right: auto; }
+.cover .for { max-width: 134mm; }
+.sec > div:not(.cheat) > table { width: calc(100% + 2 * 23mm); margin-left: -23mm; margin-right: -23mm; }
+
+/* The dropped capital: the first letter of the first paragraph of each section, three lines high. */
+.sec > div:not(.cheat) > p:first-of-type::first-letter { float: left; font-size: 3.6em; line-height: 0.82; padding: 4px 6px 0 0; color: var(--rule); font-weight: 400; }

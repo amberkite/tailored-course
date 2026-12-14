@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.10.1'
+  version: '0.11.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -44,12 +44,13 @@ understands each notion with a picture and an example from their own world, prac
 help that fades, measures their progress, and keeps it with spaced repetition.
 
 Two audiences, one engine:
-- a **child or teenager** who struggles at school, with a parent or tutor as companion;
+- a **child or teenager** who struggles at school;
 - an **adult** in training (a language certificate such as CEFR B2, a first-aid certificate,
-  the driving theory test, a cloud certification, software design), with a mentor as companion.
+  the driving theory test, a cloud certification, software design).
 
-Throughout, the person who learns is **the learner**; the person who helps is **the
-companion** (parent, tutor, manager, mentor).
+Throughout, the person who learns is **the learner**, and **the course always speaks to the learner**.
+When someone accompanies them (intake F1: a parent, a tutor, a trainer, a manager or mentor), one
+`companion` box in section 0 speaks to that person; nowhere else.
 
 `SKILL_DIR` below is the folder that holds this file. Commands are written for a POSIX shell with `python3`; on Windows (PowerShell) use `py` instead of `python3`, and `$env:SKILL_DIR` or the full path for `"$SKILL_DIR"`.
 
@@ -74,8 +75,7 @@ capability your agent may lack, use the fallback and tell the user once:
 | `<YYMMDD>_<Subject>_Deck.apkg` | remember over time | recommended minimum |
 | `<YYMMDD>_<Subject>_MockExam.pdf` and `_MockExam_Answers.pdf` | rehearse exam conditions; the key is a separate file so it is not seen first | recommended minimum |
 | `notebooklm/` (one Markdown source per section worth listening to: notions, answer key and thesaurus by default, `--sections` to choose; no learner profile) | listen on the move | option |
-| `<YYMMDD>_<Subject>_Practice.html` (single file) | practise with instant feedback | option |
-| `<YYMMDD>_<Subject>_Explore.html` (one single file, one or several simulations) | explore a notion whose parameters vary, through a guided mission | option ("Explore") |
+| `<YYMMDD>_<Subject>_Training.html` (one single file, works offline) | practise notion by notion: the exercises and the simulations ("Explore") of each notion, a rating on each, "I can do it alone" boxes, a summary that ranks the notions to review | option |
 | `video/` (per notion: storyboard JSON and Markdown, a playable HTML slideshow) | see a notion unfold step by step | option |
 | `Components/` and `<YYMMDD>_<Subject>_Components.zip` | rebuild or fix the course | always |
 
@@ -118,6 +118,19 @@ without a key and without network at run time (only the pinned KaTeX from the CD
 or `--offline-assets`); no randomness: generated numbers come from a seeded generator, so the same JSON
 gives the same page, byte for byte, and the same page shows the same exercises at every opening. The
 builders refuse a page that breaks this (`scripts/page_guard.py`).
+A **delivered** page (the Training page, and any HTML handed to the learner) stands alone: it opens
+from the disk (`file://`, a Dropbox folder), offline, and makes **no request at all**. No
+`<script type="module">` (Chrome refuses ES modules from `file://`: bundle a kit as one classic script,
+with its dynamic imports made static), no file loaded beside the page, no web fonts (embed them in
+base64). `page_guard.external()` refuses these in the markup and the CSS; the builder's test opens the
+page from `file://` in Chromium and counts the requests: zero.
+The Training page takes the **Taste design** by default (`scripts/taste_kit.py`, `assets/taste-kit`):
+the kit built as one classic script, its fonts embedded, and Taste's variety dealt with a seed
+(`<title>|<date>`), never with an unseeded random (`references/optional-outputs.md` §2).
+A page that is a **tool** (exercises, simulations) is not a showcase page with one section per screen:
+it uses an application frame, the notions on the left and one step at a time on the right. Above
+1280 px the frame fits the screen and its right pane scrolls inside, then hands the wheel back to the
+page at its end; below, the page alone scrolls (tested with the wheel at both widths).
 
 **Where the code runs.** Everything is rendered on your machine: the PDF by Typst (Chrome driven by Playwright only for the
 fallback `--engine chromium`), the HTML pages in your browser. The course
@@ -137,6 +150,13 @@ in `assets/offline/`, taken by default: then no page needs the network.
    otherwise. French and English labels are ready in `references/intake.md` and
    `templates/<lang>.json`; for any other language, translate them faithfully. Never switch to
    English because the instructions are in English.
+0b. **Talk to the user the same way every time** (`references/intake.md` §1, "How to talk"):
+   every question is a multiple choice (lettered options, one marked recommended, "I don't know",
+   and "Other: ..." where the list cannot be complete); every message follows the Minto pyramid (the
+   answer or the ask first, then the reasons grouped, each group distinct from the others and
+   together complete: MECE); the sentences follow ASD-STE100 (Simplified Technical English; in
+   French, the same rules): one idea per sentence, at most 20 words for an instruction and 25 for a
+   description, the active voice, one word for one meaning, no idiom.
 1. **Sourced facts only.** Every fact, rule, figure or date traces to the source document,
    the official programme or a cited reference. What you do not have stays "to complete".
    Never invent a fact; an invented number in an exercise announces itself ("Imagine...").
@@ -164,6 +184,12 @@ in `assets/offline/`, taken by default: then no page needs the network.
 
 ## Steps
 
+**Say which steps are AI and which are calculation.** Before each step, announce it in one line with
+its name and its label from `templates/steps.json` (`scripts/dossier.py steps --lang <fr|en>`):
+"[AI] Writing", "[Calculation] Checking the calculations", "[You] Scope". An AI step searches or
+writes and can be wrong; a calculation step is a program, same input, same result. The Atelier's Suivi
+zone shows the same names and labels (`references/workshop.md`).
+
 ### 0. Intake dialogue
 Run the dialogue of `references/intake.md`: six blocks (A for whom, B what, C why and by
 when, D starting point, E who the learner is, F how), **at most 4 questions per turn**, each
@@ -171,68 +197,50 @@ with options and a default. "I don't know" becomes a "to complete" field; never 
 block F the user chooses the outputs; recommend course + deck + mock exam. Close with the
 one-page recap of `references/intake.md` §4 and wait for an explicit yes.
 
-**F4 and F5 are never skipped.** Ask them in a turn of their own, even when the user says "you
-decide" for the rest, even when the brief already names a skin: show the options and wait for the
-answer. The renderer refuses a course whose header has neither `skin:` nor `profile:` (exit 2), so a
-skipped question stops the work at step 8. Ask in the user's language, with these words (the labels of
-`templates/<lang>.json`, keys `skins` and `layout`; translate them faithfully for another language);
-replace `{skin}` and `{profile}` with the recommendation of `scripts/layout.py --recommend` (below).
-
-**F4, the style (skin).** Show the four skins side by side first: `examples/layout/Skins_showcase.pdf`
-(on GitHub when the folder is absent).
-
-English:
-> Which skin for the course?
-> a) basic (default): blue titles, tinted boxes with a coloured bar, the look of the first prototype
-> b) clean: calm and airy, one accent colour; screen or colour print
-> c) lisible: child, struggling or dyslexic reader; Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5
-> d) encre: black-and-white laser print, adult in training; rules and symbols, no colour fill
-> Recommended for this learner: {skin}
-
-French:
-> Quel habillage (skin) pour le cours ?
-> a) basic (par défaut) : titres bleus, encadrés teintés avec une barre de couleur, l'aspect du premier prototype
-> b) clean : sobre et aéré, une seule couleur d'accent ; écran ou impression couleur
-> c) lisible : enfant, lecteur en difficulté ou dyslexique ; police Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5
-> d) encre : impression noir et blanc sur laser, adulte en formation ; filets et pictogrammes, aucun aplat de couleur
-> Recommandé pour ce public : {skin}
-
-**F5, the layout.** Run `scripts/layout.py --recommend "<what the answers say>" --lang <fr|en>`
-(`references/intake.md` §3, F4 and F5); it proposes **`eco`** when nothing points elsewhere (a
-struggling child or a dyslexic reader: `struggling-child`; under 16: `pupil`; a tablet: `adult-tablet`;
-a black-and-white print or a struggling adult: `adult-paper`; a revision: `quick-review`). Show the
-profiles, the recommended one marked, then each setting of the recommendation with its reason (key
-`reasons`, one sentence each); the user keeps it or changes a setting. Never propose `eco` or a size
-under 12 pt for a child or teenager who struggles, a dyslexic or low-vision reader, or with the skin
-`lisible` (`references/print.md` §0); if the user still chooses one, render it and let the `advice:` line
-of the renderer stand.
+**The style (F4 and F5 in one question) is never skipped.** Ask it in a turn of its own, even when
+the user says "you decide" for the rest, even when the brief already names a skin: show the four styles
+and wait for the answer. The renderer refuses a course whose header has neither `skin:` nor `profile:`
+(exit 2), so a skipped question stops the work at step 8. A style sets the skin and the four layout
+settings at once (`scripts/styles.py --list`): Standard, Airy, B&W condensed, Encyclopedia. Run
+`scripts/styles.py --recommend "<what the answers say>" --lang <fr|en>` (`references/intake.md` §3);
+it names the closest style, or "Custom, after <style>" with the settings that differ and one reason
+each (key `reasons`), since the recommendation is `layout.py --recommend`, named (Standard itself
+when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
+(question, names, descriptions; translate them faithfully for another language), the recommended
+style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
+`examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder
+is absent). Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or teenager who struggles,
+a dyslexic or low-vision reader, or with the skin `lisible` (`references/print.md` §0); if the user
+still chooses one, render it and let the `advice:` line of the renderer stand.
 
 English:
-> Which layout for the course? I suggest a profile, eco unless the learner needs more room to read, which you can adjust setting by setting.
-> a) `eco`: Eco (default): basic, A4, 10.5 pt, full width, small margins, compact
-> b) `struggling-child`: Struggling child: lisible, 14 pt, airy, large writing zones
-> c) `pupil`: Pupil: basic, 13 pt, standard
-> d) `adult-paper`: Adult, paper: encre (black and white), 12 pt, compact
-> e) `adult-tablet`: Adult, tablet: clean, screen page, 12 pt, small zones
-> f) `quick-review`: Quick review: basic, 12 pt, compact, small zones
-> Recommended for this learner: {profile}
+> Which style for the course? Choose a style, then adjust its settings if needed.
+> a) Standard: printable A4, 10.5 pt, small margins, medium spacing, in colour
+> b) Airy: Standard larger and airier, 12 pt, wide line spacing
+> c) B&W condensed: black and white, 10 pt, compact, small writing lines; saves ink and paper
+> d) Encyclopedia: a Times face, large titles in small capitals, a dropped capital per section, 12 pt
+> Recommended for this learner: {label} ({reasons in one line}). Or adjust a setting.
 
 French:
-> Quelle mise en page pour le cours ? Je propose un profil, eco sauf si l'apprenant a besoin de plus de place pour lire, que vous pouvez ajuster réglage par réglage.
-> a) `eco`: Eco (par défaut) : basic, A4, 10,5 pt, pleine largeur, petites marges, compacte
-> b) `struggling-child`: Enfant en difficulté : lisible, 14 pt, aéré, grandes zones d'écriture
-> c) `pupil`: Élève : basic, 13 pt, standard
-> d) `adult-paper`: Adulte, papier : encre (noir et blanc), 12 pt, compact
-> e) `adult-tablet`: Adulte, tablette : clean, page écran, 12 pt, petites zones
-> f) `quick-review`: Révision rapide : basic, 12 pt, compact, petites zones
-> Recommandé pour cet apprenant : {profile}
+> Quel style pour le cours ? Choisissez un style, puis ajustez ses réglages si besoin.
+> a) Standard : A4 imprimable, 10,5 pt, petites marges, espacement moyen, en couleur
+> b) Aéré : le standard en plus grand et plus aéré, 12 pt, interligne large
+> c) N&B condensé : noir et blanc, 10 pt, compact, petites lignes pour écrire ; économise l'encre et le papier
+> d) Encyclopédie : police Times, grands titres en petites capitales, lettrine au début de chaque section, 12 pt
+> Recommandé pour cet apprenant : {label} ({raisons en une ligne}). Ou ajustez un réglage.
 
-Write the answers in the header of `course.md` and of the mock-exam sources: `skin: <F4>` and
-`profile: <F5>`, then each setting the user changed (`size:`, `density:`...), and the `"skin"` key of
-`practice.json` and `simulation.json`.
+**With the Atelier** (optional, `references/workshop.md`): the same questions are asked in the page's
+step-by-step intake, and the style is seen on a sample page rendered by the same engine before the
+user confirms it. The conversation stays the reference: everything the page does, the questions
+above do too.
+
+Write the style in the header of `course.md` and of the mock-exam sources with the lines of
+`scripts/styles.py --header <style> [--set size=12,...]` (`skin:`, `profile:`, then each setting that
+differs from the profile), and the `"skin"` key of `practice.json` and `simulation.json`. The course and
+the mock exam may each have their own style (the Atelier lets the user choose per output); the tablet
+is a setting (`support: tablet`), not a style.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
-  deadline, known gaps, profile, conditions, **the line "Style and layout" with the skin and the layout
-  the user chose (F4, F5)** and the chosen outputs.
+  deadline, known gaps, profile, conditions, **the line "Style" with the style the user chose (F4, F5)** and the chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
 
 ### 1. Identify the subject matter
@@ -386,7 +394,13 @@ skin's width.
 **Automatic links.** Both engines get the same links from `scripts/autolinks.py`: an exercise or quiz
 question and its answer in the answer key are linked both ways (write the answer under the same bold
 label, `**Exercise 3.**`, `**Q2.**`), a mention such as "exercise 3" or "Q2" links to the item, and the
-terms of a `<!-- links: term = target ; ... -->` marker link to their heading or item. A pair
+terms of a `<!-- links: term = target ; ... -->` marker link to their heading or item. A secondary
+section (answer key, Anki guide, thesaurus, annexes; header key `secondary:` to choose) brings the
+reader back: a target there shows `↩ Linked from:` with a link to every place of the main path that
+calls it; the main sections never carry these lines. The link to the answer closes the
+statement. Every self-assessment has boxes to tick, tables included: an empty cell under a "rating"
+column, or under a header ending with "?", is filled with boxes, and the Typst engine makes every
+box tickable and every answer zone typable on the screen, opening on two levels of bookmarks, still PDF/UA-1 (`scripts/pdf_fields.py`, `references/course-structure.md` §8). A pair
 without `=` or an unknown target stops the render (exit 1, the pair named); a `note:` line (an item
 written twice, an answer without statement) does not. `autolinks: no` in the header
 turns it off. What stays by hand: `references/course-structure.md` §8.
@@ -409,14 +423,19 @@ once the layout is chosen.
 Options, only if chosen in block F (`references/optional-outputs.md`):
 ```bash
 python3 "$SKILL_DIR/scripts/export_notebooklm.py" Components/course.md notebooklm/ --redact "<first name>,<nickname>"
-python3 "$SKILL_DIR/scripts/build_practice_html.py" Components/practice.json "<YYMMDD>_<Subject>_Practice.html"
-python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"
+python3 "$SKILL_DIR/scripts/build_training_html.py" Components/practice.json "<YYMMDD>_<Subject>_Training.html" \
+    [--sim Components/simulation.json] --training Components/training.json
 python3 "$SKILL_DIR/scripts/export_video_storyboard.py" Components/course.md video/ [--notion N]
 ```
 - NotebookLM: `--redact` removes the learner's names from the text; the script lists the
   capitalised words left, read that list before handing the folder over.
-- Practice: schema in the script's docstring; a full example ships in
-  `examples/fractions-fr/Components/practice.json`.
+- Training: one page for the exercises (`practice.json`) and the simulations (`simulation.json`), each
+  card in its notion; `training.json` gives, per notion, the "Remember" box and three "I can do it
+  alone" sentences taken from it (write them, then show them to the user for validation), and the
+  notion of each simulation. Full example: `examples/fractions-fr/Components/` (`practice.json`,
+  `simulation.json`, `training.json`). Every formula is MathML written at build time: the page loads
+  nothing. Deliver this page, not separate Practice and Explore pages; `build_practice_html.py` and
+  `build_simulation_html.py` stay for a page of one kind only.
 - Practice and Explore take the skin from their `"skin"` key or `--skin`; the video slideshows from the
   course header or `--skin` (font and accent only: the stage stays dark).
 - Explore runs can be compared: the mission "Manipulate" may ask "pin a run, change one setting only,
@@ -485,5 +504,6 @@ profile data in any export.
 | `references/mock-exam.md` | step 7 |
 | `references/review-checklist.md` | step 9 (given to the reviewer) |
 | `references/optional-outputs.md` | step 8, options |
+| `references/workshop.md` | when the user accepts the Atelier (optional claude.ai page): the Dossier in its database, the commands the page sends, the journal of the steps, the deposit of the Components |
 
 > History: see [`CHANGELOG.md`](./CHANGELOG.md).

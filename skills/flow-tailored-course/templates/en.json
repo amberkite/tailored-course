@@ -10,6 +10,24 @@
    "good": "Good",
    "easy": "Easy"
   },
+  "ratings_short": {
+   "again": "A",
+   "hard": "H",
+   "good": "G",
+   "easy": "E"
+  },
+  "yesno": {
+   "yes": "yes",
+   "no": "no"
+  },
+  "boxes": {
+   "field": "Self-assessment",
+   "zone": "Answer zone",
+   "rating_words": [
+    "rating"
+   ],
+   "legend": "Boxes: A = Again, H = Hard, G = Good, E = Easy."
+  },
   "callouts": {
    "tip": "Tip",
    "question": "Question",
@@ -25,6 +43,17 @@
   "autolinks": {
    "to_answer": "→ answer",
    "to_statement": "← statement",
+   "came_from": "Linked from:",
+   "secondary": [
+    "answer key",
+    "answers",
+    "solutions",
+    "anki",
+    "thesaurus",
+    "glossary",
+    "annex",
+    "appendix"
+   ],
    "items": {
     "exercise": {
      "words": [
@@ -77,7 +106,8 @@
   "basic": "basic (default): blue titles, tinted boxes with a coloured bar, the look of the first prototype",
   "lisible": "lisible: child, struggling or dyslexic reader; Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5",
   "encre": "encre: black-and-white laser print, adult in training; rules and symbols, no colour fill",
-  "recommend": "Recommended for this learner: {skin}"
+  "recommend": "Recommended for this learner: {skin}",
+  "encyclo": "encyclo: the look of an encyclopedia; a Times face, titles in small capitals, a dropped capital at the start of each section"
  },
  "layout": {
   "title": "Layout",
@@ -164,7 +194,8 @@
    "density_dense": "Dense: line height 1.2 and about 68 characters per line, the low and long ends of the typographic ranges, for a confident adult reader of a long printed course; never for a struggling or dyslexic reader (references/print.md §4, §5).",
    "writing_small": "Small zones: an adult writes small, or answers elsewhere; a design choice, no study cited.",
    "writing_normal": "Normal zones: the height the course planned for each answer.",
-   "writing_large": "Large zones: a child writes larger; a design choice, no study cited."
+   "writing_large": "Large zones: a child writes larger; a design choice, no study cited.",
+   "skin_encyclo": "encyclo: the look of an encyclopedia, chosen for the pleasure of reading."
   },
   "explorer": {
    "heading": "Layout explorer",
@@ -190,6 +221,37 @@
    "copy": "Copy",
    "copied": "Copied",
    "command": "Write in the course header:"
+  }
+ },
+ "styles": {
+  "question": "Which style for the course? Choose a style, then adjust its settings if needed.",
+  "names": {
+   "standard": "Standard",
+   "aere": "Airy",
+   "nb-condense": "B&W condensed",
+   "encyclopedie": "Encyclopedia"
+  },
+  "descriptions": {
+   "standard": "The base: printable A4, 10.5 pt, small margins, medium spacing. The most content per page, in colour.",
+   "aere": "Standard, larger and airier: 12 pt, wide line spacing. More comfortable to read.",
+   "nb-condense": "Black and white, condensed: 10 pt, compact, small writing lines. Saves ink and paper.",
+   "encyclopedie": "The look of an encyclopedia: a Times face, large titles in small capitals, a dropped capital at the start of each section, 12 pt."
+  },
+  "custom": "Custom, after {style}",
+  "adjust": "Adjust the settings",
+  "skin": "Skin",
+  "recommended": "suggested for this course",
+  "groups": {
+   "page": "Page",
+   "text": "Text",
+   "space": "Spacing"
+  },
+  "skins": {
+   "basic": "Colour (Helvetica)",
+   "clean": "Calm (Helvetica)",
+   "encre": "Black and white (Helvetica)",
+   "encyclo": "Encyclopedia (Times, dropped capitals)",
+   "lisible": "Very legible (Atkinson)"
   }
  }
 }

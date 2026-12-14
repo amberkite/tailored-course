@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.11.0 - 2026-12-13
+**The Atelier: an optional claude.ai page over the same steps** (`references/workshop.md`, ADR 0003).
+The conversation stays complete; the page adds a step-by-step intake, the style seen on a sample page
+before the course is written, the agent's progress step by step, and the downloads.
+- One question for the style (F4 and F5 together): Standard, Airy, B&W condensed, Encyclopedia,
+  the recommended one marked, then "adjust a setting" (`scripts/styles.py`, labels in
+  `templates/<lang>.json`, key `styles`). The recommendation is still `layout.py --recommend`
+  (Standard itself when nothing points elsewhere).
+- **The Training page takes the Taste design** (`scripts/taste_kit.py`, `assets/taste-kit`): the kit of
+  Taste Skill v2.5.1 (MIT) built as one classic script with its fonts in base64, so the page still opens
+  from `file://` with no request; Taste's variety (palette, ground, radius, font pair) is dealt with a
+  seed, `"<title>|<date>"` by default, so the same course always gives the same bytes. `--design plain`
+  keeps the former look. The kit comes from the vault engine `taste-kit` (see `assets/taste-kit/README.md`).
+- **Links back from the secondary sections** (`scripts/autolinks.py`, `references/course-structure.md` §8):
+  a target in the answer key, the Anki guide, the thesaurus or the annexes gets one line
+  `↩ Linked from:` (`↩ Vient de :`) with a link to every place of the main path that calls it; never
+  in a main section. New header key `secondary:` to choose the secondary sections.
+- **The `→ answer` link closes the statement** (before the rating boxes, or after the exercise),
+  instead of standing right after the label.
+- **Boxes to tick for every self-assessment, tables included:** an empty cell under a "rating" /
+  "note" column gets four short boxes (a legend follows the table), under a header ending with "?"
+  yes/no boxes. New markers `<!-- rating: short -->` and `<!-- yesno -->`.
+- **Boxes you tick on the screen:** `scripts/pdf_fields.py` lays a form field on every box of the
+  Typst PDF (one radio group per rating or yes/no), tagged so the file stays PDF/UA-1 (checked with
+  veraPDF 1.28.2). New dependency `pypdf` (pure Python, also in the Atelier). A 75-page course: 302
+  boxes in 80 groups.
+- **Answer zones you type in, bookmarks of two levels:** a multi-line text field on every
+  `<!-- zone -->`, tagged like the boxes; the bookmarks hold the sections and their `##` headings,
+  and the PDF opens on them (`/PageMode /UseOutlines`). veraPDF still passes PDF/UA-1.
+- **One Training page** (`scripts/build_training_html.py`, `<YYMMDD>_<Subject>_Training.html`)
+  replaces the Practice and Explore pages: every exercise and every simulation in its notion, the
+  four Anki ratings on each, a "done" box per step Predict / Manipulate / Explain, three "I can do it
+  alone" boxes per notion (`Components/training.json`), and a summary that ranks the notions
+  (priority 1, priority 2, known) with its rule shown in the page and a "Copy my summary" button.
+  Offline: formulas are MathML made at build time (new dependency `latex2mathml`). Simulation
+  sliders now fit a 320 px screen.
+- **New styles:** Standard (the base: A4, 10.5 pt, small margins, medium spacing), Airy, B&W
+  condensed and Encyclopedia, a new skin `encyclo` (TeX Gyre Termes, titles in small capitals, a
+  dropped capital on the first paragraph of each section, droplet 0.3.1 vendored; PDF/UA-1 checked with
+  veraPDF). The tablet is a setting, not a style. Classic, Large and airy, On a tablet and Ink saver
+  are gone.
+- **Atelier, Style zone redone:** styles on the left, the preview in the centre, the settings by group
+  (Page, Text, Spacing) on the right; one style for the course, the mock exam and the cards, or one
+  each (`plan.lie`, `plan.objets`; `dossier.py header --objet interro`, `dossier.py skin --objet
+  cartes`); the user's own styles saved and offered for every course; the number of pages of each
+  style, measured by the same engine. The cards take the font and colours of their style
+  (`"skin"` in cards.json).
+- **A delivered page stands alone** (`page_guard.external()`): opened from `file://`, offline, no
+  request; no module script, no file beside the page, no web font. The Training test counts zero
+  requests from `file://`.
+- **The Training page is an application frame:** the notions on the left, one step at a time on the
+  right (Previous / Next, numbered steps); above 1280 px the right pane scrolls inside and hands the
+  wheel back to the page at its end; the wheel is tested at 1100 and 1400 px.
+- **Pages: no scroll call.** `page_guard.py` refuses `scrollIntoView` (from a sticky bar it pulled the
+  Training page back at each notion); the Training autotest checks each wheel step.
+- Every question is a multiple choice; every message follows the Minto pyramid, MECE groups and
+  ASD-STE100 sentences (SKILL.md key rule 0b, `references/intake.md` §1).
+- Intake: the subject comes first; A1 ("who uses this course") is removed; F1 says what it changes
+  (one box for the companion in section 0); new D5 (periods without lessons); F2 gains "printed in
+  black and white". The privacy sentence says where the details really stay (this machine, this
+  conversation, the Atelier's database). The mock exam's answer key opens with a box to the learner.
+- Steps announced with their nature, the same in the conversation and in the page: [AI], [Calculation]
+  or [You] (`templates/steps.json`, `scripts/dossier.py steps`).
+- New `scripts/dossier.py` (Dossier documents, `schemas/*.schema.json`, recap, journal events, packing
+  the Components into the page's database in parts of 180,000 bytes: a document holds 256 KiB at most,
+  measured), `templates/intake.json`, `workshop/` (the page; assembled by the repository's
+  `scripts/build_workshop.py`, with typst.ts 0.7.0 patched for PDF/UA-1 from `tools/typst-ts/`).
+- Measured on 2026-12-13 (headless Chromium): the page's PDFs of the DDD example (course, mock exam,
+  answers) are byte for byte those of `render_typst.py`; preview in about 5 s with the engine cold.
+
 ## 0.10.1 - 2026-12-13
 **The skill never refuses a layout choice of the user; it advises.** A size under 12 pt used to stop the render (exit 2) for the profile `struggling-child`, the skin `lisible` and a struggling, dyslexic or low-vision learner. It is now rendered with the size chosen (exit 0) and one line on stderr and in the output: `advice: 10.5 pt is under the 12 pt recommended for <who>; print.md §3; keep it or choose 12, 13 or 14`.
 - `scripts/layout.py`: `resolve()` no longer raises for a size; the new `readability_advice()` feeds `lay["notes"]`. The advice lines (size, `dense`, a small size for a young reader) now start with `advice:` instead of `note:`; the renderers return them in `info["advice"]`. `layout.py --recommend` still proposes 12 pt and more for these readers.

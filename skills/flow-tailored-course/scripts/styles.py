@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""The ready-made styles of a course: one name for a skin and the four layout settings at once.
+
+Self-contained helper (standard library and layout.py, skins.py). The same code runs in the agent's
+shell and, under Pyodide, in the Atelier page (references/workshop.md), so both propose the same
+style with the same words.
+
+A style sets the skin and the four layout settings (support, size, density, writing) in one choice.
+Four styles, labels in templates/<lang>.json, key `styles` (the maintainer's choice of 2026-12-13,
+evening: one base style, three variations of it):
+
+    standard         basic, A4, 10.5 pt (full width, small margins), standard spacing, normal zones
+    aere             clean, A4, 12 pt, airy, normal zones: a little larger, more air
+    nb-condense      encre (black and white), A4, 10 pt, compact, small zones: saves ink and paper
+    encyclopedie     encyclo (a Times face, small-capital titles, dropped capitals), A4, 12 pt, standard
+
+The tablet is a setting (support), not a style. Every style can be adjusted setting by setting; the
+Atelier keeps the user's own styles (a name and the five values) in its database.
+
+A style is written in the course header as `skin:`, the nearest `profile:` of layout.py, then each
+setting that differs from that profile, so the renderers need nothing new.
+
+The recommendation is layout.recommend(), named: the style whose values are closest is named, and when
+the recommendation differs from it, the style is "custom, after <style>" with the settings that
+differ, each with its reason. One exception: when nothing points elsewhere (layout's default, eco),
+the recommendation is Standard itself, standard spacing. Changing a setting by hand gives the same
+"custom, after <style>".
+
+Usage:
+    python3 styles.py --list [--lang fr]
+    python3 styles.py --recommend "age=13,reading=paper" [--lang fr]
+    python3 styles.py --header classique [--set size=13,density=standard]
+    python3 styles.py --json [--lang fr]          every style with its values and labels (the Atelier)
+    python3 styles.py --atelier                  styles.json of the Atelier: catalogue and recommendation
+                                                 table (A2|D4|F2), French and English
+    python3 styles.py --autotest
+
+Exit codes: 0 success, 1 failed autotest, 2 usage error.
+"""
+import json
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import layout  # noqa: E402
+
+STYLES = {
+    "standard": {"skin": "basic", "support": "paper", "size": "10.5", "density": "standard", "writing": "normal"},
+    "aere": {"skin": "clean", "support": "paper", "size": "12", "density": "airy", "writing": "normal"},
+    "nb-condense": {"skin": "encre", "support": "paper", "size": "10", "density": "compact", "writing": "small"},
+    "encyclopedie": {"skin": "encyclo", "support": "paper", "size": "12", "density": "standard", "writing": "normal"},
+}
+DEFAULT = "standard"
+# The settings in groups, in the order the Atelier shows them (labels: templates, styles.groups).
+GROUPS = (("page", ("support",)), ("text", ("skin", "size")), ("space", ("density", "writing")))
+KEYS = ("skin",) + tuple(layout.AXES)
+
+
+class StyleError(Exception):
+    """An unknown style, or an invalid value of a setting."""
+
+
+def labels(lang="en"):
+    return _load(lang)["styles"]
+
+
+def _load(lang):
+    p = layout.TEMPLATES / f"{lang}.json"
+    if not p.is_file():
+        p = layout.TEMPLATES / "en.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def values(name):
+    """The skin and the four settings of a style."""
+    if name not in STYLES:
+        raise StyleError(f"unknown style '{name}'; admitted styles: {', '.join(STYLES)}")
+    return dict(STYLES[name])
+
+
+def profile_of(choice):
+    """The profile of layout.py nearest to a full choice (fewest differences; ties: PROFILES order)."""
+    return min(layout.PROFILES, key=lambda p: sum(1 for k in KEYS if layout.PROFILES[p][k] != choice[k]))
+
+
+def check(choice):
+    """Validate a dict of skin and settings (missing keys are not filled in)."""
+    out = {}
+    for k, v in choice.items():
+        if k not in KEYS:
+            raise StyleError(f"unknown setting '{k}'; admitted: {', '.join(KEYS)}")
+        v = str(v).strip().lower()
+        admitted = layout.skins.available() if k == "skin" else layout.AXES[k]
+        if v not in admitted:
+            raise StyleError(f"invalid {k} '{v}'; admitted values: {', '.join(admitted)}")
+        out[k] = v
+    return out
+
+
+def nearest(choice):
+    """The style closest to a full choice (fewest differences; ties go to the style with the same skin,
+    then to the order of STYLES)."""
+    return min(STYLES, key=lambda name: (sum(1 for k in KEYS if values(name)[k] != choice[k]),
+                                         values(name)["skin"] != choice["skin"], list(STYLES).index(name)))
+
+
+def describe(choice, lang="en", base=None):
+    """Name a full choice: {"style", "base", "custom", "changes", "label", "values", "profile"}.
+    base: the style the user started from (kept when they change a setting by hand)."""
+    choice = check(choice)
+    for name in STYLES:
+        if values(name) == choice:
+            return {"style": name, "base": name, "custom": False, "changes": {}, "values": choice,
+                    "profile": profile_of(choice), "label": labels(lang)["names"][name]}
+    base = base if base in STYLES else nearest(choice)
+    changes = {k: choice[k] for k in KEYS if values(base)[k] != choice[k]}
+    lab = labels(lang)
+    return {"style": "custom", "base": base, "custom": True, "changes": changes, "values": choice,
+            "profile": profile_of(choice), "label": lab["custom"].format(style=lab["names"][base])}
+
+
+def recommend(learner=None, lang="en"):
+    """layout.recommend(), named as a style. Adds {"style", "base", "custom", "changes", "label",
+    "values"} to its result; the reasons stay those of layout.recommend()."""
+    rec = layout.recommend(learner, lang)
+    if rec["profile"] == layout.DEFAULT_PROFILE:  # nothing points elsewhere: Standard itself
+        rec = dict(rec, skin=STYLES["standard"]["skin"],
+                   settings={a: STYLES["standard"][a] for a in layout.AXES})
+        rec["reasons"] = dict(rec["reasons"], density=layout.labels(lang)["reasons"]["density_standard"])
+    choice = dict(rec["settings"], skin=rec["skin"])
+    named = describe(choice, lang)
+    out = dict(rec)
+    out.update({k: v for k, v in named.items() if k != "profile"})
+    return out
+
+
+def header(choice, base=None):
+    """The header lines of course.md for a full choice: skin, profile, then each setting that
+    differs from the profile (render_pdf.py and render_typst.py read them; option > header > profile)."""
+    choice = check(choice)
+    named = describe(choice, "en", base)
+    prof = layout.PROFILES[named["profile"]]
+    lines = [f"skin: {choice['skin']}", f"profile: {named['profile']}"]
+    lines += [f"{a}: {choice[a]}" for a in layout.AXES if choice[a] != prof[a]]
+    return lines
+
+
+def options(choice, base=None):
+    """The render options for render_typst.render(md, pdf, skin, options): the same as header()."""
+    choice = check(choice)
+    named = describe(choice, "en", base)
+    prof = layout.PROFILES[named["profile"]]
+    opts = {"profile": named["profile"]}
+    opts.update({a: choice[a] for a in layout.AXES if choice[a] != prof[a]})
+    return choice["skin"], opts
+
+
+# The intake answers that decide the recommendation (references/intake.md): A2 the age band, D4 the
+# reading need (never stored), F2 how the course is read.
+AGE_OF = {"8-11": 10, "12-15": 13, "16-18": 17, "adult": 30}
+A2 = ("", "8-11", "12-15", "16-18", "adult")
+D4 = ("standard", "larger")
+F2 = ("", "printed", "printed-bw", "screen", "both")
+
+
+def learner_of(a2="", d4="standard", f2=""):
+    """The learner dict of layout.recommend() from the intake answers A2, D4 and F2."""
+    learner = {}
+    if a2 in AGE_OF:
+        learner["age"] = AGE_OF[a2]
+    if d4 == "larger":
+        learner["struggling"] = "yes"
+    if f2 == "screen":
+        learner["reading"] = "tablet"
+    elif f2:
+        learner["reading"] = "paper"
+    if f2 == "printed-bw":
+        learner["bw"] = "yes"
+    return learner
+
+
+def table(lang="en"):
+    """The recommendation for every combination of A2, D4 and F2, keyed "A2|D4|F2" (the Atelier shows
+    it before its Python engine has loaded)."""
+    out = {}
+    for a in A2:
+        for d in D4:
+            for f in F2:
+                r = recommend(learner_of(a, d, f), lang)
+                out[f"{a}|{d}|{f}"] = {k: r[k] for k in ("style", "base", "custom", "changes", "values", "label", "reasons", "profile")}
+    return out
+
+
+def catalogue(lang="en"):
+    """Every style with its values, its labels and the admitted values of each setting (the Atelier)."""
+    lab = labels(lang)
+    lay = layout.labels(lang)
+    return {
+        "default": DEFAULT,
+        "styles": [{"key": s, "values": values(s), "name": lab["names"][s],
+                    "description": lab["descriptions"][s]} for s in STYLES],
+        "settings": {k: (layout.skins.available() if k == "skin" else list(layout.AXES[k])) for k in KEYS},
+        "groups": [{"key": g, "settings": list(ks)} for g, ks in GROUPS],
+        "labels": {"axes": dict(lay["axes"], skin=lab["skin"]), "values": lay["values"],
+                   "custom": lab["custom"], "adjust": lab["adjust"], "question": lab["question"],
+                   "groups": lab["groups"], "skins": lab["skins"]},
+    }
+
+
+def autotest():
+    fails = []
+
+    def ok(cond, what):
+        if not cond:
+            fails.append(what)
+
+    for lang in ("en", "fr"):
+        lab = labels(lang)
+        for s in STYLES:
+            ok(s in lab["names"] and s in lab["descriptions"], f"{lang}: labels of {s}")
+        ok("{style}" in lab["custom"], f"{lang}: custom label")
+    for s in STYLES:
+        ok(check(values(s)) == values(s) and set(values(s)) == set(KEYS), f"{s}: valid values")
+        ok(describe(values(s))["style"] == s, f"{s} names itself")
+    ok(len({json.dumps(values(s), sort_keys=True) for s in STYLES}) == len(STYLES), "styles are distinct")
+    ok(values("standard")["size"] == "10.5" and values("standard")["density"] == "standard", "standard values")
+    ok(sorted(k for _, ks in GROUPS for k in ks) == sorted(KEYS), "groups hold every setting once")
+    # The recommendation is layout.recommend(), only named; nothing particular gives Standard itself.
+    cases = [({}, "standard", False), ({"age": "40"}, "standard", False), ({"age": "13"}, "standard", True),
+             ({"age": "9", "struggling": "yes"}, "aere", True), ({"dyslexia": "yes"}, "aere", True),
+             ({"age": "40", "bw": "yes"}, "nb-condense", True)]
+    for learner, base, custom in cases:
+        r = recommend(learner, "fr")
+        lr = layout.recommend(learner, "fr")
+        ok(r["base"] == base and r["custom"] == custom, f"recommend {learner}: {r['base']} custom={r['custom']}")
+        if lr["profile"] != layout.DEFAULT_PROFILE:
+            ok(r["values"] == dict(lr["settings"], skin=lr["skin"]), f"recommend {learner}: values unchanged")
+            ok(r["reasons"] == lr["reasons"], f"recommend {learner}: reasons unchanged")
+    adult = recommend({"age": "40"}, "fr")
+    ok(adult["values"] == values("standard") and adult["label"] == "Standard", f"adult {adult['label']}")
+    pupil = recommend({"age": "13"}, "fr")
+    ok(pupil["changes"].get("size") == "13", f"pupil changes {pupil['changes']}")
+    ok(pupil["label"] == "Personnalisé, d'après Standard", f"pupil label {pupil['label']}")
+    # A setting changed by hand keeps the base the user started from.
+    c = dict(values("encyclopedie"), size="14")
+    ok(describe(c, "en", "encyclopedie")["base"] == "encyclopedie", "hand change keeps its base")
+    # header() and options() round-trip through layout.resolve().
+    for s in STYLES:
+        for change in ({}, {"size": "13"}, {"skin": "encre", "writing": "large"}, {"support": "tablet"}):
+            choice = dict(values(s), **change)
+            meta = dict(line.split(": ", 1) for line in header(choice, s))
+            lay = layout.resolve(meta, {}, quiet=True)
+            ok(lay["skin"] == choice["skin"] and lay["settings"] == {a: choice[a] for a in layout.AXES},
+               f"header {s} {change}")
+            skin, opts = options(choice, s)
+            lay2 = layout.resolve({}, dict(opts, skin=skin), quiet=True)
+            ok(lay2["skin"] == choice["skin"] and lay2["settings"] == lay["settings"], f"options {s} {change}")
+    for bad in ({"size": "11"}, {"skin": "pink"}, {"colour": "red"}):
+        try:
+            check(bad)
+            fails.append(f"accepted {bad}")
+        except StyleError:
+            pass
+    cat = catalogue("fr")
+    ok(len(cat["styles"]) == 4 and cat["default"] == "standard", "catalogue")
+    ok(set(cat["labels"]["groups"]) == {g for g, _ in GROUPS}, "catalogue: group labels")
+    ok(set(cat["labels"]["skins"]) == set(layout.skins.available()), "catalogue: skin labels")
+    json.dumps(cat)
+    ok(learner_of("8-11", "larger", "printed") == {"age": 10, "struggling": "yes", "reading": "paper"}, "learner_of")
+    ok(learner_of("adult", "standard", "screen") == {"age": 30, "reading": "tablet"}, "learner_of screen")
+    t = table("fr")
+    ok(len(t) == len(A2) * len(D4) * len(F2), "table: every combination")
+    ok(t["8-11|larger|printed"]["base"] == "aere", "table: struggling child -> aere")
+    ok(t["adult|standard|printed-bw"]["values"]["skin"] == "encre", "table: black and white -> encre")
+    if fails:
+        print("autotest: FAILED")
+        for f in fails:
+            print("  -", f)
+        return 1
+    print(f"autotest: ok ({len(STYLES)} styles, {len(cases)} recommendations, {len(t)} intake combinations)")
+    return 0
+
+
+def _lang(args):
+    return args[args.index("--lang") + 1] if "--lang" in args and args.index("--lang") + 1 < len(args) else "en"
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    args = sys.argv[1:]
+    try:
+        if args == ["--autotest"]:
+            return autotest()
+        if args[:1] == ["--list"]:
+            lab = labels(_lang(args))
+            for s in STYLES:
+                v = values(s)
+                print(f"{s:15} {lab['names'][s]}: {lab['descriptions'][s]}")
+                print(f"{'':15} skin {v['skin']}, " + ", ".join(f"{a} {v[a]}" for a in layout.AXES))
+            return 0
+        if args[:1] == ["--json"]:
+            print(json.dumps(catalogue(_lang(args)), ensure_ascii=False, indent=1))
+            return 0
+        if args == ["--atelier"]:
+            print(json.dumps({lg: dict(catalogue(lg), recommendations=table(lg)) for lg in ("fr", "en")},
+                             ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+            return 0
+        if args[:1] == ["--recommend"] and len(args) >= 2:
+            print(json.dumps(recommend(layout.parse_learner(args[1]), _lang(args)), ensure_ascii=False, indent=1))
+            return 0
+        if args[:1] == ["--header"] and len(args) >= 2:
+            choice = values(args[1])
+            if "--set" in args:
+                for pair in args[args.index("--set") + 1].split(","):
+                    k, _, v = pair.partition("=")
+                    choice[k.strip()] = v.strip()
+            print("\n".join(header(choice, args[1])))
+            return 0
+    except (StyleError, layout.LayoutError) as e:
+        print(f"error: {e}")
+        return 2
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

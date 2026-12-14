@@ -1,6 +1,7 @@
 name: release-assets
 # Builds the release zips (scripts/package.py), checks them, scans them with gitleaks, then attaches
-# them and SHA256SUMS to the release. Runs when a release is published, when release-please creates
+# them and SHA256SUMS to the release; the job atelier builds the Atelier page of flow-tailored-course
+# (tools/typst-ts/build.sh, then scripts/build_workshop.py) and attaches atelier-<tag>.zip. Runs when a release is published, when release-please creates
 # one (workflow_call from release-please.yml: a release made with GITHUB_TOKEN triggers no
 # "release" event), or by hand (workflow_dispatch; with no tag, it builds and checks only).
 on:
@@ -75,3 +76,38 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" dist/*.zip dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+  atelier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.event.release.tag_name || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Atelier self-test
+        run: python scripts/build_workshop.py --autotest
+      - name: Build typst.ts 0.7.0 patched (PDF/UA-1)
+        run: sh tools/typst-ts/build.sh dist/typst-ts
+      - name: Assemble the Atelier
+        run: |
+          python scripts/build_workshop.py --typst-ts dist/typst-ts --out dist/atelier
+          name="atelier-${TAG:-dev}.zip"
+          (cd dist/atelier && python -m zipfile -c "../$name" .)
+          (cd dist && sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier
+          path: |
+            dist/atelier-*.zip
+            dist/atelier-*.zip.sha256
+      - name: Attach the Atelier to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$TAG" dist/atelier-*.zip dist/atelier-*.zip.sha256 --clobber --repo "$GITHUB_REPOSITORY"

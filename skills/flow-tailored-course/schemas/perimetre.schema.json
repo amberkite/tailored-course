@@ -1,0 +1,127 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/perimetre.schema.json",
+ "title": "Périmètre: the notions and prerequisites the agent proposes, kept or removed by the user (db path dossiers/{id}/perimetre/courant)",
+ "type": "object",
+ "required": [
+  "schema",
+  "notions",
+  "prerequis",
+  "valide"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "perimetre/1"
+  },
+  "notions": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "titre",
+     "source",
+     "garder"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^N[0-9]+$"
+     },
+     "titre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "source": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "garder": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "prerequis": {
+   "type": "array",
+   "maxItems": 30,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "titre",
+     "notion",
+     "source",
+     "garder"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^P[0-9]+$"
+     },
+     "titre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "notion": {
+      "type": "string",
+      "pattern": "^N[0-9]+$"
+     },
+     "source": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "garder": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "ajouts": {
+   "type": "array",
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "required": [
+     "type",
+     "titre"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "enum": [
+       "notion",
+       "prerequis"
+      ]
+     },
+     "titre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   }
+  },
+  "sourceProgramme": {
+   "type": "string",
+   "maxLength": 500
+  },
+  "proposeLe": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "valide": {
+   "type": "boolean"
+  },
+  "valideLe": {
+   "type": "string",
+   "maxLength": 40
+  }
+ }
+}

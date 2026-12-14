@@ -127,7 +127,22 @@ def validate(data: object) -> None:
             raise DeckError(f"{where} ({cid}): figure must be a string path")
 
 
-def make_model(course_id: str) -> genanki.Model:
+def card_css(skin=None):
+    """The card stylesheet: the default one, or with the font and colours of a skin of the course
+    (`"skin"` in cards.json: the style chosen for the cards in the Atelier). Anki keeps its own
+    text size settings on each device."""
+    if not skin:
+        return CSS
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import skins  # noqa: E402  (same folder: the skin's tokens)
+    t = skins.tokens(skins.resolve(skin))
+    out = CSS.replace('-apple-system, BlinkMacSystemFont, Inter, "Helvetica Neue", Helvetica, Arial, sans-serif', t["app-font"])
+    out = out.replace("color: #1d1d1f;", f"color: {t['app-ink']};").replace("background: #ffffff;", f"background: {t['app-bg']};")
+    out = out.replace("#0066cc", t["app-accent"]).replace("color: #6e6e73;", f"color: {t['app-muted']};")
+    return out
+
+
+def make_model(course_id: str, skin=None) -> genanki.Model:
     return genanki.Model(
         stable_int("model::" + course_id),
         "Course Basic",
@@ -138,7 +153,7 @@ def make_model(course_id: str) -> genanki.Model:
             "afmt": ('{{FrontSide}}<hr id="answer">{{Back}}'
                      '{{#Extra}}<div class="extra">{{Extra}}</div>{{/Extra}}'),
         }],
-        css=CSS,
+        css=card_css(skin),
     )
 
 
@@ -157,7 +172,7 @@ def build(cards_path: Path, out_path: Path) -> int:
 
     course_id = data["course_id"]
     base = cards_path.resolve().parent
-    model = make_model(course_id)
+    model = make_model(course_id, data.get("skin"))
     deck = genanki.Deck(stable_int("deck::" + course_id), data["deck"])
 
     stage = Path(tempfile.mkdtemp(prefix="deck_media_"))
