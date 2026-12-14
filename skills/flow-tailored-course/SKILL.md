@@ -504,6 +504,12 @@ mock exam sources, cards.json, practice.json, figures.py and figures/, check fil
 list, learner.md, design.md) and `<YYMMDD>_<Subject>_Components.zip` next to it. Then give
 the user a recap: what was produced, where, what was set aside in review and why, and how to
 start (entry quiz first, then section 6 to install the deck).
+- **Where the folder goes**: the user's own filing rules win. Before writing, look for them where
+  the agent already reads instructions (CLAUDE.md, AGENTS.md, a rules note the user named) and
+  follow them as written: place, folder name, a record file to add. Found none: the working
+  directory. Never invent a tree. In doubt, one multiple-choice question: **the working directory**;
+  the place the user's rules give (name it); another folder. Scripts of the user that file or mirror
+  outputs are not run from here: say so in the recap.
 - **Done when**: every file named in the recap exists at the stated path, and the user has
   been told that the zip contains the learner profile.
 - **Human checkpoint**: nothing is sent, shared or uploaded by you; the user does it.

@@ -12,6 +12,13 @@
 - **Typst:** a formula in a box title is read as Markdown with its maths; spaces inside `$…$` around
   an operator are removed; a decimal comma (`2,5`, `{,}`) no longer prints a space; a label alone on its
   line ("**Exercise 2.**") is kept with what follows and never ends a page.
+- **Step 10 asks where the folder goes**: the user's own filing rules (an instruction file of the agent,
+  a rules note) win over any default; none found, the working directory; in doubt, one
+  multiple-choice question.
+- **Wording after the first real test:** the 14 pt and airy reasons for a learner who only finds the
+  subject hard no longer name dyslexia or low vision; the size advice names the age, not the
+  profile `pupil`. The guided cheat sheet plans a back page for the drawing box: tighter spacing alone
+  did not keep it on one page (measured).
 - **One way to write an Anki package:** `build_deck.py` keeps its cards and its guids
   (`guid_for(course_id, id)`, unchanged), but takes the generic part from a pinned copy of
   `build-anki-deck`'s `apkg_core.py` (`assets/apkg-core/`, sha256 checked by the autotest, the copy
