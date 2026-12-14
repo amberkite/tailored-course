@@ -27,7 +27,7 @@ let loaded = { C: false, P: false, PL: false };
 let M = null, compDir = null;            // the latest manifest of Components, and where it is unpacked
 let subs = [];
 let step = 0;                            // wizard step (0..steps, steps = check page, steps+1 = périmètre)
-let D4 = 'standard';                     // never stored: only the style it leads to is kept
+let D4 = 'pass';                     // never stored: only the style it leads to is kept
 const unknownIds = new Set();
 let answers = {};
 

@@ -28,6 +28,8 @@ and the fix. End with one line "What conforms".
 - Every example and numbered exercise of the source document has its guided version and its
   step-by-step answer.
 - Every notion has at least one explanatory figure.
+- No worked example, exercise, cheat-sheet box or card repeats a quiz question
+  (`scripts/quiz_leak.py` exits 0).
 
 ## 3. Course rules
 - Sections 0 to 8 present, in order, each opening with its italic function line.
@@ -69,6 +71,8 @@ and the fix. End with one line "What conforms".
 
 ## 7. Anonymity and privacy
 - The profile appears only in the `for` header line; no school, address, surname, health data.
+- No label on the learner in `title`, `subtitle`, `kicker`, `for` or `footer`: no level, grade,
+  difficulty, delay or diagnosis (`course-structure.md` §1).
 - The NotebookLM export and any other export carry no profile (`for` line absent, no
   learner name, no interests list).
 - `course_id` in `cards.json` has no real surname.

@@ -157,19 +157,19 @@ def options(choice, base=None):
 
 
 # The intake answers that decide the recommendation (references/intake.md): A2 the age band, D4 the
-# reading need (never stored), F2 how the course is read.
+# current level (never stored), F2 how the course is read.
 AGE_OF = {"8-11": 10, "12-15": 13, "16-18": 17, "adult": 30}
 A2 = ("", "8-11", "12-15", "16-18", "adult")
-D4 = ("standard", "larger")
+D4 = ("ease", "pass", "struggling")
 F2 = ("", "printed", "printed-bw", "screen", "both")
 
 
-def learner_of(a2="", d4="standard", f2=""):
+def learner_of(a2="", d4="pass", f2=""):
     """The learner dict of layout.recommend() from the intake answers A2, D4 and F2."""
     learner = {}
     if a2 in AGE_OF:
         learner["age"] = AGE_OF[a2]
-    if d4 == "larger":
+    if d4 == "struggling":
         learner["struggling"] = "yes"
     if f2 == "screen":
         learner["reading"] = "tablet"
@@ -267,12 +267,12 @@ def autotest():
     ok(set(cat["labels"]["groups"]) == {g for g, _ in GROUPS}, "catalogue: group labels")
     ok(set(cat["labels"]["skins"]) == set(layout.skins.available()), "catalogue: skin labels")
     json.dumps(cat)
-    ok(learner_of("8-11", "larger", "printed") == {"age": 10, "struggling": "yes", "reading": "paper"}, "learner_of")
-    ok(learner_of("adult", "standard", "screen") == {"age": 30, "reading": "tablet"}, "learner_of screen")
+    ok(learner_of("8-11", "struggling", "printed") == {"age": 10, "struggling": "yes", "reading": "paper"}, "learner_of")
+    ok(learner_of("adult", "ease", "screen") == {"age": 30, "reading": "tablet"}, "learner_of screen")
     t = table("fr")
     ok(len(t) == len(A2) * len(D4) * len(F2), "table: every combination")
-    ok(t["8-11|larger|printed"]["base"] == "aere", "table: struggling child -> aere")
-    ok(t["adult|standard|printed-bw"]["values"]["skin"] == "encre", "table: black and white -> encre")
+    ok(t["8-11|struggling|printed"]["base"] == "aere", "table: struggling child -> aere")
+    ok(t["adult|pass|printed-bw"]["values"]["skin"] == "encre", "table: black and white -> encre")
     if fails:
         print("autotest: FAILED")
         for f in fails:

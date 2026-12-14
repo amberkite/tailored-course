@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.12.0 - 2026-12-14
+**What the first real test taught, part 1: a shorter intake, no quiz leak.**
+- **New `scripts/quiz_leak.py`** (standard library): reports every worked example, exercise,
+  cheat-sheet box or card that shares a formula (5 characters or more, with a digit and an operator) or
+  a run of 8 words with a quiz or prerequisite question. Step 4 runs it after assembling and again once
+  the cards exist; its "done when" and the review checklist require exit 0. On the first real course it
+  had been done by hand. The public example `fractions-fr` leaked: Q1, Q3, Q4 and Q5 were the cases of
+  its worked examples, cheat sheet and cards; they are now other sums (answer key and
+  `checks_writer.py` follow; the shipped PDFs still show the former quiz, rendered with 0.9.0).
+- **Step 3 fixes the quiz and the headings in `design.md`** before the writers start, so the answer key
+  (writer B) matches the quiz (writer A); the cases of examples, exercises and cards are chosen apart
+  from the quiz.
+- **D4 asks the current level** (at ease, it just passes, struggling) instead of a "particular
+  layout": that question doubled the style question, and a learner in difficulty had no question of
+  their own. "Struggling" still makes the recommended style larger (`styles.py`: D4 values `ease`,
+  `pass`, `struggling`; the Atelier keeps it in the page only, as before). A reading need (dyslexia, low
+  vision) is no longer asked: the style question says the user may mention one.
+- **The intake shows the question and its options only:** the notes of `intake.md` are instructions to
+  the agent and are never copied into a question (an agent had shown "never a diagnosis").
+- **F3 says how the cards reach a phone:** the deck is imported with Anki on a computer, then synced;
+  AnkiMobile (iPhone, iPad) is paid, Anki and AnkiDroid are free.
+- **The recap states the cost** (time and tokens) before the user says yes; measured: a 75-page course
+  with 5 helper agents, about 1.4 million tokens and 30 minutes.
+- **No label on the learner** on the cover or in the footer: never a level, grade, difficulty, delay
+  or diagnosis (`course-structure.md` §1, review checklist §7).
+- `scripts/page_guard.py` is now a thin adapter over `assets/page-guard/page_guard.py`, a pinned copy
+  of the shared page-guard engine (sha256 checked by the autotest); same checks, same English messages.
+
 ## 0.11.0 - 2026-12-13
 **The Atelier: an optional claude.ai page over the same steps** (`references/workshop.md`, ADR 0003).
 The conversation stays complete; the page adds a step-by-step intake, the style seen on a sample page

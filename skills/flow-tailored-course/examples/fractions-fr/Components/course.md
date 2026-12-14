@@ -87,19 +87,19 @@ Page de rattrapage : [Multiples et tables](#prerequis-2-multiples-et-tables)
 Page de rattrapage : [Fractions équivalentes](#prerequis-3-fractions-equivalentes)
 
 ## Le quiz
-**Q1.** Que vaut $\dfrac{1}{4} + \dfrac{2}{4}$ ? <!-- rating -->
+**Q1.** Que vaut $\dfrac{2}{7} + \dfrac{3}{7}$ ? <!-- rating -->
 <!-- zone: 1 -->
 
 **Q2.** Écris $\dfrac{1}{2}$ avec le dénominateur 6. <!-- rating -->
 <!-- zone: 1 -->
 
-**Q3.** Que vaut $\dfrac{1}{2} + \dfrac{1}{3}$ ? <!-- rating -->
+**Q3.** Que vaut $\dfrac{1}{3} + \dfrac{1}{4}$ ? <!-- rating -->
 <!-- zone: 1 -->
 
-**Q4.** Vrai ou faux : $\dfrac{1}{2} + \dfrac{1}{3} = \dfrac{2}{5}$. Explique en une phrase. <!-- rating -->
+**Q4.** Vrai ou faux : $\dfrac{1}{4} + \dfrac{1}{5} = \dfrac{2}{9}$. Explique en une phrase. <!-- rating -->
 <!-- zone: 2 -->
 
-**Q5.** Calcule $\dfrac{1}{3} + \dfrac{1}{6}$ et donne le résultat sous sa forme la plus simple. <!-- rating -->
+**Q5.** Calcule $\dfrac{1}{4} + \dfrac{1}{12}$ et donne le résultat sous sa forme la plus simple. <!-- rating -->
 <!-- zone: 2 -->
 
 <!-- pagebreak -->
@@ -300,11 +300,11 @@ Refais les questions Q1 à Q5 de la [section 1](#s1) sans regarder tes réponses
 - P3 : $3 \times 4 = 12$, donc on multiplie aussi le haut par 4 : $2 \times 4 = 8$. Réponse : $\dfrac{8}{12}$.
 
 **Quiz.**
-- Q1 : même dénominateur, $\dfrac{1+2}{4} = \dfrac{3}{4}$.
+- Q1 : même dénominateur, $\dfrac{2+3}{7} = \dfrac{5}{7}$.
 - Q2 : $2 \times 3 = 6$, donc $\dfrac{1 \times 3}{2 \times 3} = \dfrac{3}{6}$.
-- Q3 : $\dfrac{1}{2} = \dfrac{3}{6}$ et $\dfrac{1}{3} = \dfrac{2}{6}$ ; $\dfrac{3}{6} + \dfrac{2}{6} = \dfrac{5}{6}$.
-- Q4 : faux, car $\dfrac{2}{5} < \dfrac{1}{2}$ alors qu'on a ajouté quelque chose à $\dfrac{1}{2}$. Le bon résultat est $\dfrac{5}{6}$.
-- Q5 : $\dfrac{1}{3} = \dfrac{2}{6}$ ; $\dfrac{2}{6} + \dfrac{1}{6} = \dfrac{3}{6}$ ; on divise le haut et le bas par 3 : $\dfrac{1}{2}$.
+- Q3 : dénominateur commun 12 ; $\dfrac{1}{3} = \dfrac{4}{12}$ et $\dfrac{1}{4} = \dfrac{3}{12}$ ; $\dfrac{4}{12} + \dfrac{3}{12} = \dfrac{7}{12}$.
+- Q4 : faux, car $\dfrac{2}{9} < \dfrac{1}{4}$ alors qu'on a ajouté quelque chose à $\dfrac{1}{4}$. Le bon résultat est $\dfrac{5}{20} + \dfrac{4}{20} = \dfrac{9}{20}$.
+- Q5 : $\dfrac{1}{4} = \dfrac{3}{12}$ ; $\dfrac{3}{12} + \dfrac{1}{12} = \dfrac{4}{12}$ ; on divise le haut et le bas par 4 : $\dfrac{1}{3}$.
 
 **Exercice 1.** $\dfrac{1}{2} = \dfrac{2}{4}$ ; $\dfrac{2}{4} + \dfrac{1}{4} = \dfrac{3}{4}$ tasse.
 

@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://github.com/amberkite/tailored-course/skills/flow-tailored-course/schemas/cadrage.schema.json",
- "title": "Cadrage: the intake answers (db path dossiers/{id}/cadrage/courant). Never the layout needs (D4).",
+ "title": "Cadrage: the intake answers (db path dossiers/{id}/cadrage/courant). Never the current level (D4).",
  "type": "object",
  "required": [
   "schema",

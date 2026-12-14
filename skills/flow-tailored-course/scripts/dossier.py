@@ -25,7 +25,7 @@ A Dossier export is one JSON object with the documents the agent read with db_ge
     {"dossier": {...}, "cadrage": {...}, "perimetre": {...}, "plan": {...}}
 (any of the last three may be missing).
 
-What is never stored: the layout needs of D4 (dyslexia, difficulty) stay in the page and leave it
+What is never stored: the current level of D4 (struggling or not) stay in the page and leave it
 only as a style; Components/learner.md is never packed (pack refuses it and lists it as left out).
 
 Python standard library only. Exit codes: 0 success, 1 invalid document or failed autotest,
@@ -511,7 +511,7 @@ def autotest():
     }
     for k, d in good.items():
         ok(validate(k, d) == [], f"valid {k}: {validate(k, d)}")
-    bad = [("cadrage", dict(good["cadrage"], reponses={"D4": "larger"})),
+    bad = [("cadrage", dict(good["cadrage"], reponses={"D4": "struggling"})),
            ("cadrage", dict(good["cadrage"], extra=1)),
            ("dossier", dict(good["dossier"], statut="done")),
            ("plan", dict(good["plan"], valeurs=dict(good["plan"]["valeurs"], size="11"))),

@@ -18,7 +18,11 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   except F4 and F5: they are always shown and answered, even when the brief already names a skin.
 - "I don't know" or no answer becomes **"to complete"** in the recap. Never guess, never
   fill from stereotypes about an age or a job.
-- Layout needs (dyslexia, attention) are asked as an **offer**, never as a diagnosis.
+- **Show the question and its options only.** The English and French columns and the options are the
+  words to show. Everything else in this file (notes in parentheses, the text under a table, words
+  such as "default", "offer" or "diagnosis") is an instruction to you: never copy it into a question.
+- Reading needs (dyslexia, low vision) are never asked. The style question (F4 + F5) says that the user
+  may mention one; take it into account only when the user does.
 - Say once, at the start, where the learner's details stay, as it is true where you run: on this
   machine (a local agent), in this conversation and its working files (a cloud session or a chat), and
   in the Atelier's database when the Atelier is used. Never say "this machine" in a cloud session.
@@ -85,7 +89,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 | D2 | Do you have a failed test, homework or draft to share? | Avez-vous une interro ratée, un devoir ou un brouillon à partager ? | file; **no** |
 | D3 | What is already mastered? | Qu'est-ce qui est déjà maîtrisé ? | free text; "to complete" |
 | D5 | Were there periods without lessons (strike, illness, change of school)? | Y a-t-il eu des périodes sans cours (grève, maladie, changement d'école) ? | **none**; a few weeks; a term or more; "I don't know". If yes, ask which notions were missed (options from the programme): they become prerequisites to test |
-| D4 | Would a particular layout help (larger text, more spacing, fewer items per page)? Only if you wish to say. | Une mise en page particulière aiderait-elle (texte plus grand, plus d'espace, moins d'éléments par page) ? Seulement si vous souhaitez le dire. | **standard**; larger and more spaced |
+| D4 | Where is the learner today in this subject? | Où en est l'apprenant aujourd'hui dans cette matière ? | at ease; **it just passes**; struggling; "I don't know". "Struggling" makes the style recommendation larger and more spaced; never write it on the course (`course-structure.md` §1) |
 
 ### E. Who the learner is
 | # | English | French | Options |
@@ -100,8 +104,8 @@ Every message to the user, in the conversation and in the Atelier, follows three
 |---|---|---|---|
 | F1 | Does someone accompany the learner? It adds one box for that person in section 0; the rest of the course speaks to the learner. | Quelqu'un accompagne-t-il l'apprenant ? Cela ajoute un encadré pour cette personne en section 0 ; le reste du cours parle à l'apprenant. | **nobody**; a parent or tutor; a trainer; a manager or mentor; "I don't know" |
 | F2 | Printed or on screen? | Imprimé ou à l'écran ? | **printed**; printed in black and white; screen; both |
-| F3 | Which device for the cards? | Quel appareil pour les cartes ? | computer; Android; iPhone or iPad; paper (Leitner box); default **computer** |
-| F4 + F5 | Which style for the course? (one question: the four styles of `templates/<lang>.json`, key `styles`, each with its one-line description, then "adjust a setting") | Quel style pour le cours ? | Standard; Airy; B&W condensed; Encyclopedia; **the style `styles.py --recommend` names** marked as recommended (see below), or "custom, after <style>" with the settings that differ |
+| F3 | Which device for the cards? The deck file is imported with Anki on a computer first, then synced to the phone. | Quel appareil pour les cartes ? Le fichier du paquet s'importe d'abord avec Anki sur ordinateur, puis se synchronise sur le téléphone. | **computer** (Anki, free); Android (AnkiDroid, free); iPhone or iPad (AnkiMobile, paid); paper (Leitner box) |
+| F4 + F5 | Which style for the course? A reading need (dyslexia, low vision)? Say it here if you wish: the style takes it into account. (one question: the four styles of `templates/<lang>.json`, key `styles`, each with its one-line description, then "adjust a setting") | Quel style pour le cours ? Un besoin de lecture (dyslexie, basse vision) ? Dites-le ici si vous le souhaitez : le style en tiendra compte. | Standard; Airy; B&W condensed; Encyclopedia; **the style `styles.py --recommend` names** marked as recommended (see below), or "custom, after <style>" with the settings that differ |
 | F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
 **F4 and F5, the style, are always asked**, in a turn of their own, even when the user said "you
@@ -126,8 +130,7 @@ from the answers already given:
 ```bash
 python3 "$SKILL_DIR/scripts/styles.py" --recommend "age=<A2>,struggling=<yes|no>,dyslexia=<yes|no>,reading=<paper|tablet>,bw=<yes|no>" --lang <fr|en>
 ```
-`struggling=yes` when D4 asks for "larger and more spaced" or the user describes a reader in
-difficulty; `dyslexia=yes` (dyslexia or low vision) only when the user says so, never inferred;
+`struggling=yes` when D4 is "struggling" or the user describes a reader in difficulty; `dyslexia=yes` (dyslexia or low vision) only when the user says so, never inferred;
 `reading` from F2 (screen: `tablet`); `bw` from F2 (printed in black and white); `review=yes` for a
 quick revision of a course already followed. Leave out what is unknown: never guess. The
 recommendation is `layout.py --recommend`, unchanged (`eco`, 10.5 pt, compact, when nothing points
@@ -152,6 +155,10 @@ Course size: deduced from C3 and the notion list (3 to 7 notions); ask only if u
 
 ## 4. The recap (one page, then wait for "yes")
 
+The recap says the cost before the user says yes: the time, and that the production uses many tokens
+(on a paid plan or an API key, that is money). Scale the measured figure to the course asked: a short
+course without helper agents costs much less.
+
 English template:
 ```
 TAILORED COURSE - RECAP
@@ -160,11 +167,12 @@ Subject: <subject> - source: <document | official programme, URL, consulted on d
 Notions (in order): 1 ... 2 ... 3 ...
 Prerequisites (tested first, catch-up page each): ... - source: <programme or framework section>
 Goal and deadline: <goal> - <date or none> - <time per week>
-Starting point: gaps <...> ; mastered <...> ; draft <yes/no>
+Starting point: level <at ease/it just passes/struggling> ; gaps <...> ; mastered <...> ; draft <yes/no>
 Learner: interests <...> ; goal <...> ; inspiration <...> ; humour <yes/no>
 Conditions: accompanied by <nobody/parent/trainer/mentor> ; <print/screen> ; cards on <device>
 Style: <style, or custom after a style> ; skin <basic/clean/lisible/encre> ; layout <profile, then the settings changed>
 Outputs: <course PDF, deck, mock exam, options>
+Cost: about <N> minutes of work and a large number of tokens (measured: a 75-page course, 5 helper agents, about 1.4 million tokens and 30 minutes)
 To complete: <fields>
 Privacy: these details stay <on this machine | in this conversation and its files>; exports carry the course only.
   (with the Atelier: the intake is kept in your Atelier's database (claude.ai); the reading needs are
@@ -180,11 +188,12 @@ Matière : <matière> - source : <document | programme officiel, URL, consulté 
 Notions (dans l'ordre) : 1 ... 2 ... 3 ...
 Prérequis (testés d'abord, une page de rattrapage chacun) : ... - source : <section du programme ou du référentiel>
 But et échéance : <but> - <date ou aucune> - <temps par semaine>
-Point de départ : lacunes <...> ; acquis <...> ; brouillon <oui/non>
+Point de départ : niveau <à l'aise/ça passe juste/en difficulté> ; lacunes <...> ; acquis <...> ; brouillon <oui/non>
 Apprenant : centres d'intérêt <...> ; objectif <...> ; inspiration <...> ; humour <oui/non>
 Conditions : accompagné par <personne/parent/formateur/mentor> ; <papier/écran> ; cartes sur <appareil>
 Style : <style, ou personnalisé d'après un style> ; habillage <basic/clean/lisible/encre> ; mise en page <profil, puis les réglages changés>
 Sorties : <cours PDF, deck, interro blanche, options>
+Coût : environ <N> minutes de travail et beaucoup de jetons (mesuré : un cours de 75 pages, 5 agents d'appoint, environ 1,4 million de jetons et 30 minutes)
 À compléter : <champs>
 Confidentialité : ces informations restent <sur cette machine | dans cette conversation et ses fichiers> ; les exports ne portent que le cours.
   (avec l'Atelier : le cadrage est gardé dans la base de votre Atelier (claude.ai) ; les besoins de
