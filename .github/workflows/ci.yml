@@ -44,6 +44,8 @@ jobs:
         run: |
           python scripts/check_claims.py --autotest
           python scripts/check_claims.py
+      - name: Pinned apkg-core copy matches its source (build-anki-deck)
+        run: python -c "import pathlib,sys; a=pathlib.Path('skills/build-anki-deck/scripts/apkg_core.py').read_bytes(); b=pathlib.Path('skills/flow-tailored-course/assets/apkg-core/apkg_core.py').read_bytes(); sys.exit(0 if a==b else 'apkg_core.py: the copy in flow-tailored-course differs from build-anki-deck; copy it and update PINNED')"
       - name: Release zips self-test
         run: python scripts/package.py --autotest
       - name: Atelier assembly self-test

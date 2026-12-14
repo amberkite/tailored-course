@@ -28,7 +28,8 @@ Behaviour:
     - Every note gets the tag `course::<course_id>` in addition to its own.
 
 Exit codes: 0 success, 1 invalid input or build failure, 2 usage error.
-Self-contained script: single dependency genanki, no import from any other skill or project.
+Self-contained script: single dependency genanki, no import from any other skill or project (the
+generic part is a pinned copy inside this skill: assets/apkg-core/apkg_core.py).
 The members of the .apkg archive carry a fixed date (1980-01-01), so the file does not reveal
 the time zone of the machine that built it.
 """
@@ -37,10 +38,10 @@ from __future__ import annotations
 
 import hashlib
 import html
+import importlib.util
 import json
 import re
 import shutil
-import sqlite3
 import sys
 import tempfile
 import zipfile
@@ -76,14 +77,18 @@ code { font-family: Menlo, Consolas, monospace; font-size: 0.9em; }
 REQUIRED = ("id", "front", "back")
 
 
+# The generic part (stable ids, guids, writing and reading back the package) is the pinned copy of
+# apkg_core.py from the build-anki-deck skill; its sha256 is PINNED and checked by the autotest.
+CORE_PATH = Path(__file__).resolve().parent.parent / "assets" / "apkg-core" / "apkg_core.py"
+PINNED = "3f992c46b28c21d0c1dbfd59375494a6cc7e3c388cecb2b60a86794098a2910f"
+_spec = importlib.util.spec_from_file_location("apkg_core", CORE_PATH)
+apkg_core = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(apkg_core)
+stable_int, read_notes_core = apkg_core.stable_int, apkg_core.read_notes
+
+
 class DeckError(Exception):
     """Invalid input (exit code 1)."""
-
-
-def stable_int(label: str) -> int:
-    """31-bit positive integer derived from a hash of `label`."""
-    digest = hashlib.sha256(label.encode("utf-8")).digest()
-    return (int.from_bytes(digest[:4], "big") & 0x7FFFFFFF) or 1
 
 
 def convert_math(text: str) -> str:
@@ -202,50 +207,21 @@ def build(cards_path: Path, out_path: Path) -> int:
             deck.add_note(genanki.Note(
                 model=model,
                 fields=[front, back, extra],
-                guid=genanki.guid_for(course_id, card["id"]),
+                guid=apkg_core.note_guid(course_id, card["id"]),
                 tags=tags,
             ))
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        pkg = genanki.Package(deck)
-        pkg.media_files = media
-        pkg.write_to_file(str(out_path))
-        _fix_zip_dates(out_path)
+        apkg_core.write_package(deck, media, out_path)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     return len(data["cards"])
 
 
-def _fix_zip_dates(apkg: Path) -> None:
-    """Rewrite the archive with a fixed member date (members keep their order and content)."""
-    tmp = apkg.with_suffix(apkg.suffix + ".tmp")
-    with zipfile.ZipFile(apkg) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
-        for info in src.infolist():
-            new = zipfile.ZipInfo(info.filename, date_time=(1980, 1, 1, 0, 0, 0))
-            new.compress_type = zipfile.ZIP_DEFLATED
-            new.external_attr = info.external_attr
-            dst.writestr(new, src.read(info.filename))
-    tmp.replace(apkg)
-
-
 def read_notes(apkg: Path) -> tuple[list[tuple[str, str, str]], dict]:
     """Return ([(guid, flds, tags)], media_map) read back from an .apkg."""
-    with tempfile.TemporaryDirectory() as tmp:
-        with zipfile.ZipFile(apkg) as z:
-            names = z.namelist()
-            z.extractall(tmp)
-        dbname = next((n for n in ("collection.anki21", "collection.anki2") if n in names), None)
-        if dbname is None:
-            raise DeckError(f"no collection database in {apkg} (found: {names})")
-        media_map = json.loads((Path(tmp) / "media").read_text(encoding="utf-8")) if "media" in names else {}
-        for num in media_map:
-            if num not in names:
-                raise DeckError(f"media file {num} listed but absent from the archive")
-        con = sqlite3.connect(str(Path(tmp) / dbname))
-        try:
-            rows = con.execute("SELECT guid, flds, tags FROM notes ORDER BY id").fetchall()
-        finally:
-            con.close()
-    return rows, media_map
+    try:
+        return read_notes_core(apkg)
+    except apkg_core.ApkgError as exc:
+        raise DeckError(str(exc))
 
 
 def autotest() -> int:
@@ -275,6 +251,8 @@ def autotest() -> int:
             sys.stderr.write(f"autotest FAILED: {exc}\n")
             return 1
         checks = []
+        checks.append(("pinned apkg_core.py unchanged",
+                       hashlib.sha256(CORE_PATH.read_bytes()).hexdigest() == PINNED))
         checks.append(("3 notes", len(notes1) == 3))
         guids = [n[0] for n in notes1]
         checks.append(("guid = guid_for(course_id, id)",

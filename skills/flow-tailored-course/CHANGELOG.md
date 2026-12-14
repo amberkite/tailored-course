@@ -12,6 +12,10 @@
 - **Typst:** a formula in a box title is read as Markdown with its maths; spaces inside `$…$` around
   an operator are removed; a decimal comma (`2,5`, `{,}`) no longer prints a space; a label alone on its
   line ("**Exercise 2.**") is kept with what follows and never ends a page.
+- **One way to write an Anki package:** `build_deck.py` keeps its cards and its guids
+  (`guid_for(course_id, id)`, unchanged), but takes the generic part from a pinned copy of
+  `build-anki-deck`'s `apkg_core.py` (`assets/apkg-core/`, sha256 checked by the autotest, the copy
+  compared with its source in CI).
 
 ## 0.12.0 - 2026-12-14
 **What the first real test taught, part 1: a shorter intake, no quiz leak.**
