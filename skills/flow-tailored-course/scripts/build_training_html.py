@@ -842,12 +842,16 @@ def browser_check(path):
         if any(m != 300 for m in moves[:-1]) or moves[-1] < 0:
             bad.append(f"below 1280 px, wheel steps of 300 px moved the page by {moves}")
         # above 1280 px: the right pane scrolls inside, then hands the wheel back to the page
-        pg.set_viewport_size({"width": 1400, "height": 560})
-        pg.evaluate(f"location.hash = '#{sim}'")
-        pg.wait_for_timeout(100)
         body = "document.querySelector('.notion:not([hidden]) .np__body')"
-        if pg.evaluate(f"{body}.scrollHeight <= {body}.clientHeight + 20"):
-            bad.append("test case: the simulation step fits in the frame, the inner scroll is not exercised")
+        for height in (560, 460):  # fonts differ between machines: a lower window when the step fits
+            pg.set_viewport_size({"width": 1400, "height": height})
+            pg.evaluate(f"location.hash = '#{sim}'")
+            pg.wait_for_timeout(100)
+            sizes = pg.evaluate(f"[{body}.scrollHeight, {body}.clientHeight]")
+            if sizes[0] > sizes[1] + 20:
+                break
+        if sizes[0] <= sizes[1] + 20:
+            bad.append(f"test case: the simulation step fits in the frame (scroll and client heights {sizes}), the inner scroll is not exercised")
         else:
             moves = wheel(pg, 900, 420, inner=body, start="document.querySelector('.app').getBoundingClientRect().top + scrollY - 60")
             end = pg.evaluate(f"[window.scrollY, document.documentElement.scrollHeight - innerHeight, {body}.scrollTop]")
