@@ -35,7 +35,6 @@ import pathlib
 import sys
 import tempfile
 import threading
-import time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SKILL = REPO / "skills" / "flow-tailored-course"
