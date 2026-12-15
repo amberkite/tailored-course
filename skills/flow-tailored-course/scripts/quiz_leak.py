@@ -51,6 +51,7 @@ def formulas(text):
 
 def word_runs(text):
     text = "\n".join(LABEL.sub("", l) for l in text.splitlines() if not l.lstrip().startswith("#"))
+    text = re.sub(r"\]\(#[^)\s]*\)", "]", text)  # the anchor of an internal link is not prose
     words = [w.lower() for w in WORD.findall(FORMULA.sub(" ", re.sub(r"<!--.*?-->", " ", text, flags=re.S)))]
     return {" ".join(words[i:i + RUN]) for i in range(len(words) - RUN + 1)}
 
@@ -155,6 +156,12 @@ def autotest():
             bad.append(f"false leak: {wrong}: {got}")
     if check("# Quiz\n**Q1.** Compute $2+2$.\n# Notions\nWe compute $2+2$ here."):
         bad.append("a formula under 5 characters was reported")
+    linked = ("# Quiz\n**P3.** Prerequisite 3: draw the time line of the cash flows. "
+              "[Catch-up page](#prerequisite-3-the-time-line-of-the-cash-flows-of-a-project)\n"
+              "# Notions\n| Question | My rating | To read again |\n|---|---|---|\n"
+              "| P3 | | [Page](#prerequisite-3-the-time-line-of-the-cash-flows-of-a-project) |")
+    if check(linked):
+        bad.append(f"the anchor of a link was read as prose: {check(linked)}")
     root = pathlib.Path(__file__).resolve().parent.parent / "examples"
     for ex in ("fractions-fr", "ddd-en"):
         comp = root / ex / "Components"

@@ -23,6 +23,9 @@
     prerequisites and pitfalls without an official programme (an adult); a mock exam with no exam
     ahead becomes a "self-check".
   - The self-tests of the practice and simulation pages find the browser of this kind of container too.
+  - **`quiz_leak.py`** no longer reads the anchor of an internal link (`](#prerequisite-3-...)`) as
+    prose: a long prerequisite title gave a false leak.
+  - `anki-guide.md`: a card's `figure` path is relative to `cards.json`.
 - **Shared Typst PDF brick:** the LaTeX checks and rewrites for mitex now come from a pinned copy of a
   shared engine (`assets/typst-pdf/typst_pdf.py`, sha256 checked by `render_typst.py --autotest`;
   ADR 0004). Same output.
