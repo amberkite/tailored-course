@@ -45,7 +45,7 @@ sim.json
     "widget": "function-plot" | "fraction-bars" | "geometry" | "projectile"
               | "pendulum" | "circuit-ohm" | "logic-truth-table"
               | "algorithm-stepper" | "critical-path"
-              | "domain-partition",
+              | "domain-partition" | "sign-chart",
     "params": { ...widget parameters, see below... },
     "mission": {"predict": "...", "manipulate": "...", "explain": "...",
                 "expected": "..."}           # expected is optional
@@ -106,6 +106,18 @@ domain-partition    {"items": [{"id": "a", "label": "...", "detail": "..."?}] (3
                     names, and says the reference is not the only answer when
                     "alternatives" is given.
 
+sign-chart          {"expr": "a*x^2+b*x+c", "sliders": [...] (as function-plot),
+                     "view": {"xmin": -10, "xmax": 10},
+                     "relation": ">" | ">=" | "<" | "<=",   (default ">")
+                     "relation_choice": true}
+                    A number line with the zeros (o), the forbidden values (||)
+                    and the sign of the expression between them, a sign table,
+                    and the solution set of "expr relation 0", shaded on the
+                    line and written in interval notation. Zeros where the sign
+                    does not change (double roots) are found too. Everything is
+                    computed on the window [xmin ; xmax] only, and the page says
+                    so: the ends are the window's, never infinity.
+
 To add a widget: (1) add a normalizer to NORMALIZERS; (2) add a function
 W["name"] = function (host, params) {...} to the page script in HTML_TEMPLATE;
 (3) add a case to AUTOTEST_SPEC and to the browser checks. --autotest checks
@@ -130,6 +142,7 @@ CDN_PREFIX = cdn_assets.CDN_PREFIX  # the only host a built page may load from
 WIDGET_NAMES = (
     "function-plot", "fraction-bars", "geometry", "projectile", "pendulum",
     "circuit-ohm", "logic-truth-table", "algorithm-stepper", "critical-path", "domain-partition",
+    "sign-chart",
 )
 
 I18N = {
@@ -208,6 +221,11 @@ I18N = {
         "cp_unit": "jours", "cp_gantt": "Diagramme de Gantt", "cp_crit_short": "critique",
         "cp_alt": "(+ {n} autre(s) chemin(s))", "cp_label": "Diagramme de Gantt des tâches",
         "cp_table": "Tâches et dates",
+        "sc_label": "Droite des réels avec le signe de l'expression",
+        "sc_rel": "Inéquation", "sc_zeros": "Zéros", "sc_none": "aucun", "sc_poles": "Valeurs interdites",
+        "sc_solution": "Solutions", "sc_empty": "aucune solution dans la fenêtre", "sc_all": "toute la fenêtre",
+        "sc_table": "Tableau de signes", "sc_window": "Calculé sur la fenêtre [{a} ; {b}] seulement : les bornes sont celles de la fenêtre, pas l'infini.",
+        "sc_sign": "Signe", "sc_zero_mark": "0", "sc_pole_mark": "interdit",
         "dp_label": "Éléments à ranger dans des zones",
         "dp_hint": "Glisse un élément sur une zone, ou choisis sa zone dans la liste de l'élément (clavier compris).",
         "dp_name": "Nom de la nouvelle zone", "dp_add": "Créer la zone", "dp_suggest": "Noms proposés :",
@@ -297,6 +315,11 @@ I18N = {
         "cp_unit": "days", "cp_gantt": "Gantt chart", "cp_crit_short": "critical",
         "cp_alt": "(+ {n} other path(s))", "cp_label": "Gantt chart of the tasks",
         "cp_table": "Tasks and dates",
+        "sc_label": "Number line with the sign of the expression",
+        "sc_rel": "Inequality", "sc_zeros": "Zeros", "sc_none": "none", "sc_poles": "Forbidden values",
+        "sc_solution": "Solutions", "sc_empty": "no solution in the window", "sc_all": "the whole window",
+        "sc_table": "Sign table", "sc_window": "Computed on the window [{a}, {b}] only: the ends are the window's, not infinity.",
+        "sc_sign": "Sign", "sc_zero_mark": "0", "sc_pole_mark": "undefined",
         "dp_label": "Items to sort into zones",
         "dp_hint": "Drag an item onto a zone, or pick its zone from the item's list (keyboard friendly).",
         "dp_name": "Name of the new zone", "dp_add": "Create the zone", "dp_suggest": "Suggested names:",
@@ -1643,6 +1666,177 @@ W["critical-path"] = function (host, p) {
   draw();
 };
 
+/* ================= WIDGET: sign-chart =================
+   Zeros, forbidden values and signs are found numerically on the window only: dense sampling, then
+   bisection for a sign change (a zero if |f| is small there, else a forbidden value), and a local
+   minimum of |f| that reaches 0 for a zero where the sign does not change (double root). */
+W["sign-chart"] = function (host, p) {
+  var names = ["x"].concat(p.sliders.map(function (s) { return s.name; }));
+  var f = parseExpr(p.expr, names).fn, env = Object.create(null), rel = p.relation;
+  var X0 = p.view.xmin, X1 = p.view.xmax;
+  var body = el("div", "wbody"); host.appendChild(body);
+  var ctl = el("div", "ctls"); body.appendChild(ctl);
+  var sls = {};
+  p.sliders.forEach(function (s) {
+    env[s.name] = s.value;
+    sls[s.name] = addSlider(ctl, { key: s.name, label: (s.label || s.name), min: s.min, max: s.max, step: s.step, value: s.value }, function (v) { env[s.name] = v; draw(); });
+  });
+  var sel = null, RELS = [">", ">=", "<", "<="], SHOW = { ">": ">", ">=": "≥", "<": "<", "<=": "≤" };
+  var exprCode = el("p", "", "");
+  body.appendChild(exprCode);
+  if (p.relation_choice) {
+    var row = el("div", "ctl"), lab = el("label", "", esc(T.sc_rel)), id = "c" + (++uid); lab.htmlFor = id;
+    sel = document.createElement("select"); sel.id = id; sel.setAttribute("data-ctl", "relation");
+    RELS.forEach(function (r) { var o = document.createElement("option"); o.value = r; o.textContent = p.expr + " " + SHOW[r] + " 0"; if (r === rel) o.selected = true; sel.appendChild(o); });
+    sel.addEventListener("change", function () { rel = sel.value; draw(); });
+    row.appendChild(lab); row.appendChild(sel); ctl.insertBefore(row, ctl.firstChild);
+  }
+  var VW = 640, VH = 120, ML = 20, MR = 20, pw = VW - ML - MR, Y = 62;
+  var svg = S("svg", { viewBox: "0 0 " + VW + " " + VH, role: "img", "aria-label": T.sc_label }, body);
+  var g = S("g", null, svg);
+  var tableWrap = el("div", "tablewrap"); body.appendChild(tableWrap);
+  var reads = addReads(body);
+  var rZ = addRead(reads, "zeros", T.sc_zeros), rP = addRead(reads, "poles", T.sc_poles), rS = addRead(reads, "solution", T.sc_solution);
+  body.appendChild(el("p", "muted", esc(fill(T.sc_window, { a: nf(X0, 4), b: nf(X1, 4) }))));
+  function sx(x) { return ML + (x - X0) / (X1 - X0) * pw; }
+  function tidy(x) { var r = Math.round(x); if (Math.abs(x - r) < 1e-7) return r; var r2 = Math.round(x * 1e6) / 1e6; return Math.abs(x - r2) < 1e-9 ? r2 : x; }
+  function analyse(e) {
+    function F(x) { e.x = x; return f(e); }
+    var N = 2000, h = (X1 - X0) / N, xs = [], ys = [], big = 0;
+    for (var k = 0; k <= N; k++) { var x = X0 + h * k, y = F(x); xs.push(x); ys.push(y); if (isFinite(y)) big = Math.max(big, Math.abs(y)); }
+    var tol = 1e-7 * (1 + big), pts = [];
+    function add(x, kind) { x = tidy(x); for (var i = 0; i < pts.length; i++) if (Math.abs(pts[i].x - x) < h * 1.5) return; pts.push({ x: x, kind: kind }); }
+    for (var k = 1; k <= N; k++) {
+      var a = ys[k - 1], b = ys[k];
+      if (!isFinite(a) || !isFinite(b)) {
+        if (isFinite(a) !== isFinite(b) || (!isFinite(a) && !isFinite(b))) { if (!isFinite(b) && isFinite(a)) add(xs[k], "pole"); }
+        continue;
+      }
+      if (a === 0) { add(xs[k - 1], "zero"); continue; }
+      if (a * b < 0) {
+        var lo = xs[k - 1], hi = xs[k], fl = a;
+        for (var it = 0; it < 60; it++) { var mid = (lo + hi) / 2, fm = F(mid); if (!isFinite(fm)) break; if (fl * fm <= 0) hi = mid; else { lo = mid; fl = fm; } }
+        var xm = (lo + hi) / 2, fx = F(xm);
+        add(xm, isFinite(fx) && Math.abs(fx) <= Math.max(tol, 1e-6) ? "zero" : "pole");
+      }
+    }
+    if (ys[N] === 0) add(xs[N], "zero");
+    for (var k = 1; k < N; k++) {
+      var m = Math.abs(ys[k]);
+      if (!isFinite(m) || !(m <= Math.abs(ys[k - 1]) && m <= Math.abs(ys[k + 1]))) continue;
+      if (ys[k - 1] * ys[k + 1] < 0) continue;
+      var lo = xs[k - 1], hi = xs[k + 1];
+      for (var it = 0; it < 80; it++) {
+        var m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+        if (Math.abs(F(m1)) < Math.abs(F(m2))) hi = m2; else lo = m1;
+      }
+      var xr = (lo + hi) / 2;
+      if (Math.abs(F(xr)) <= tol) add(xr, "zero");
+    }
+    pts.sort(function (u, v) { return u.x - v.x; });
+    var cuts = [X0].concat(pts.map(function (q) { return q.x; })).concat([X1]), segs = [];
+    for (var i = 0; i + 1 < cuts.length; i++) {
+      if (cuts[i + 1] - cuts[i] < 1e-12) continue;
+      var y = F((cuts[i] + cuts[i + 1]) / 2);
+      segs.push({ a: cuts[i], b: cuts[i + 1], sign: !isFinite(y) ? 0 : y > 0 ? 1 : y < 0 ? -1 : 0 });
+    }
+    return { pts: pts, segs: segs };
+  }
+  function holds(sign) { return rel === ">" || rel === ">=" ? sign > 0 : sign < 0; }
+  function solution(A) {
+    var withEq = rel === ">=" || rel === "<=", iv = [];
+    A.segs.forEach(function (sg) {
+      if (!holds(sg.sign)) return;
+      var last = iv[iv.length - 1];
+      if (last && Math.abs(last.b - sg.a) < 1e-12 && last.bIn) { last.b = sg.b; last.bIn = false; }
+      else iv.push({ a: sg.a, b: sg.b, aIn: false, bIn: false });
+    });
+    function ptAt(x) { for (var i = 0; i < A.pts.length; i++) if (Math.abs(A.pts[i].x - x) < 1e-12) return A.pts[i]; return null; }
+    iv.forEach(function (v) {
+      var pa = ptAt(v.a), pb = ptAt(v.b);
+      v.aIn = v.a === X0 ? true : !!(withEq && pa && pa.kind === "zero");
+      v.bIn = v.b === X1 ? true : !!(withEq && pb && pb.kind === "zero");
+    });
+    if (withEq) A.pts.forEach(function (q) {
+      if (q.kind !== "zero") return;
+      var inside = iv.some(function (v) { return q.x >= v.a - 1e-12 && q.x <= v.b + 1e-12; });
+      if (!inside) iv.push({ a: q.x, b: q.x, aIn: true, bIn: true });
+    });
+    iv.sort(function (u, v) { return u.a - v.a; });
+    for (var i = 1; i < iv.length; i++) if (Math.abs(iv[i].a - iv[i - 1].b) < 1e-12 && (iv[i].aIn || iv[i - 1].bIn)) {
+      iv[i - 1].b = iv[i].b; iv[i - 1].bIn = iv[i].bIn; iv.splice(i, 1); i--;
+    }
+    return iv;
+  }
+  function ivText(iv) {
+    if (!iv.length) return T.sc_empty;
+    if (iv.length === 1 && iv[0].a === X0 && iv[0].b === X1) return T.sc_all + " " + ivText1(iv[0]);
+    return iv.map(ivText1).join(" ∪ ");
+  }
+  function ivText1(v) {
+    if (v.a === v.b) return "{" + nf(v.a, 3) + "}";
+    var fr = LANG === "fr", sep = fr ? " ; " : ", ";
+    var open = v.aIn ? "[" : (fr ? "]" : "("), close = v.bIn ? "]" : (fr ? "[" : ")");
+    return open + nf(v.a, 3) + sep + nf(v.b, 3) + close;
+  }
+  function envCopy() { var e = Object.create(null); p.sliders.forEach(function (s) { e[s.name] = env[s.name]; }); return e; }
+  var runs = addRuns(body, {
+    snap: function () {
+      var e = envCopy(), A = analyse(e), z = A.pts.filter(function (q) { return q.kind === "zero"; });
+      var params = p.sliders.map(function (s) { return [s.label || s.name, nf(e[s.name], decimals(s.step))]; });
+      return { params: params, outs: [["zeros", T.sc_zeros, z.length, z.length ? z.map(function (q) { return nf(q.x, 3); }).join(" ; ") : T.sc_none],
+                                      ["solution", T.sc_solution, NaN, ivText(solution(A))]], data: { env: e } };
+    },
+    redraw: function () { draw(); },
+    reset: function () { p.sliders.forEach(function (s) { env[s.name] = s.value; sls[s.name].set(s.value); }); if (sel) { rel = p.relation; sel.value = rel; } draw(); }
+  });
+  function draw() {
+    var A = analyse(env), iv = solution(A);
+    exprCode.innerHTML = "<code>" + esc(p.expr + " " + SHOW[rel] + " 0") + "</code>";
+    clear(g);
+    iv.forEach(function (v) {
+      if (v.a === v.b) return;
+      S("rect", { x: sx(v.a), y: Y - 9, width: Math.max(1, sx(v.b) - sx(v.a)), height: 18, fill: TAB[2], opacity: 0.28, "data-sol": "1" }, g);
+    });
+    S("line", { x1: ML, x2: ML + pw, y1: Y, y2: Y, stroke: "#1d1d1f", "stroke-width": 1.6 }, g);
+    var ticks = ticksOf(X0, X1, 10);
+    ticks.forEach(function (t) {
+      S("line", { x1: sx(t), x2: sx(t), y1: Y - 4, y2: Y + 4, stroke: "#1d1d1f" }, g);
+      S("text", { x: sx(t), y: Y + 22, "text-anchor": "middle" }, g, nf(t, 4));
+    });
+    A.segs.forEach(function (sg) {
+      var w = sx(sg.b) - sx(sg.a); if (w < 14) return;
+      S("text", { x: (sx(sg.a) + sx(sg.b)) / 2, y: Y - 16, "text-anchor": "middle", style: "font-size:20px;font-weight:700;fill:" + (sg.sign > 0 ? TAB[0] : sg.sign < 0 ? TAB[3] : "#6e6e73") }, g, sg.sign > 0 ? "+" : sg.sign < 0 ? "−" : "0");
+    });
+    var withEq = rel === ">=" || rel === "<=";
+    A.pts.forEach(function (q) {
+      if (q.kind === "pole") {
+        S("line", { x1: sx(q.x) - 2, x2: sx(q.x) - 2, y1: Y - 14, y2: Y + 14, stroke: "#1d1d1f", "stroke-width": 1.5 }, g);
+        S("line", { x1: sx(q.x) + 2, x2: sx(q.x) + 2, y1: Y - 14, y2: Y + 14, stroke: "#1d1d1f", "stroke-width": 1.5 }, g);
+      } else {
+        S("circle", { cx: sx(q.x), cy: Y, r: 6, fill: withEq ? "#1d1d1f" : "#fff", stroke: "#1d1d1f", "stroke-width": 2 }, g);
+      }
+      if (ticks.indexOf(q.x) < 0) S("text", { x: sx(q.x), y: Y + 40, "text-anchor": "middle", style: "font-weight:600" }, g, nf(q.x, 3));
+    });
+    // sign table: x row with the window ends and the special points, sign row with signs, 0 and ||
+    var t = "<table><caption>" + esc(T.sc_table) + '</caption><thead><tr><th scope="row">x</th><td>' + esc(nf(X0, 4)) + "</td>";
+    A.pts.forEach(function (q) { t += "<td></td><td>" + esc(nf(q.x, 3)) + "</td>"; });
+    t += "<td></td><td>" + esc(nf(X1, 4)) + '</td></tr></thead><tbody><tr><th scope="row">' + esc(T.sc_sign) + "</th><td></td>";
+    A.segs.forEach(function (sg, i) {
+      t += '<td data-sign="' + sg.sign + '">' + (sg.sign > 0 ? "+" : sg.sign < 0 ? "−" : "0") + "</td>";
+      if (i < A.pts.length) t += "<td>" + (A.pts[i].kind === "pole" ? "‖ " + esc(T.sc_pole_mark) : esc(T.sc_zero_mark)) + "</td>";
+    });
+    wrapTable(t + "<td></td></tr></tbody></table>");
+    var z = A.pts.filter(function (q) { return q.kind === "zero"; }), po = A.pts.filter(function (q) { return q.kind === "pole"; });
+    rZ(z.length ? z.map(function (q) { return nf(q.x, 3); }).join(" ; ") : T.sc_none, z.length);
+    rP(po.length ? po.map(function (q) { return nf(q.x, 3); }).join(" ; ") : T.sc_none, po.length);
+    rS(ivText(iv), iv.length);
+    runs.update();
+  }
+  function wrapTable(html) { tableWrap.innerHTML = html; }
+  draw();
+};
+
 /* ================= WIDGET: domain-partition ================= */
 W["domain-partition"] = function (host, p) {
   var zones = [], assign = Object.create(null), nextZ = 1, focusKey = null, items = p.items;
@@ -2095,17 +2289,12 @@ def _check_keys(where, params, allowed, errs):
     return True
 
 
-def norm_function_plot(where, p, errs):
-    if not _check_keys(where, p, {"functions", "sliders", "view", "track", "track_x"}, errs):
-        return p
-    out = {}
-    funcs = p.get("functions")
-    sliders = p.get("sliders", [])
+def _named_sliders(where, sliders, errs):
+    """Sliders that name a parameter of an expression; return (sliders, names with x first)."""
     if not isinstance(sliders, list):
         errs.append("%s: sliders must be a list" % where)
         sliders = []
-    names = ["x"]
-    out["sliders"] = []
+    names, out = ["x"], []
     for k, s in enumerate(sliders):
         w = "%s.sliders[%d]" % (where, k)
         if not isinstance(s, dict) or not isinstance(s.get("name"), str):
@@ -2118,7 +2307,16 @@ def norm_function_plot(where, p, errs):
         merged = _slider(w, {kk: v for kk, v in s.items() if kk != "name"}, {"min": -10, "max": 10, "step": 0.5, "value": 1}, errs)
         merged["name"] = nm
         names.append(nm)
-        out["sliders"].append(merged)
+        out.append(merged)
+    return out, names
+
+
+def norm_function_plot(where, p, errs):
+    if not _check_keys(where, p, {"functions", "sliders", "view", "track", "track_x"}, errs):
+        return p
+    out = {}
+    funcs = p.get("functions")
+    out["sliders"], names = _named_sliders(where, p.get("sliders", []), errs)
     if not isinstance(funcs, list) or not 1 <= len(funcs) <= 2:
         errs.append("%s: functions must be a list of 1 or 2 items" % where)
         funcs = []
@@ -2399,6 +2597,39 @@ def norm_domain_partition(where, p, errs):
     return {"items": out_items, "suggested_names": names, "reference": out_ref}
 
 
+def norm_sign_chart(where, p, errs):
+    if not _check_keys(where, p, {"expr", "sliders", "view", "relation", "relation_choice"}, errs):
+        return p
+    out = {}
+    out["sliders"], names = _named_sliders(where, p.get("sliders", []), errs)
+    expr = p.get("expr")
+    if not isinstance(expr, str):
+        errs.append("%s: expr must be a string" % where)
+        expr = "x"
+    else:
+        try:
+            check_expr(expr, names)
+        except ExprError as exc:
+            errs.append("%s.expr: %s (%r)" % (where, exc, expr))
+    out["expr"] = expr
+    view = {"xmin": -10, "xmax": 10}
+    raw = p.get("view", {})
+    if not isinstance(raw, dict) or set(raw) - {"xmin", "xmax"}:
+        errs.append("%s: view takes xmin and xmax only" % where)
+        raw = {}
+    view.update(raw)
+    if not all(_num(view[k]) for k in view) or view["xmin"] >= view["xmax"]:
+        errs.append("%s: view must have numeric xmin < xmax" % where)
+    out["view"] = view
+    rel = p.get("relation", ">")
+    if rel not in (">", ">=", "<", "<="):
+        errs.append("%s: relation must be >, >=, < or <=" % where)
+        rel = ">"
+    out["relation"] = rel
+    out["relation_choice"] = bool(p.get("relation_choice", True))
+    return out
+
+
 NORMALIZERS = {
     "function-plot": norm_function_plot,
     "fraction-bars": norm_fraction_bars,
@@ -2410,6 +2641,7 @@ NORMALIZERS = {
     "algorithm-stepper": norm_stepper,
     "critical-path": norm_critical_path,
     "domain-partition": norm_domain_partition,
+    "sign-chart": norm_sign_chart,
 }
 
 
@@ -2560,6 +2792,14 @@ AUTOTEST_SPEC = {
                                             {"name": "Help", "items": ["c", "d"]}],
                                   "alternatives": "Chat and Tickets could also be split.",
                                   "notes": {"a": "Billing and invoices share the amounts."}}}},
+        {"id": "t-sc", "notion": "Second-degree inequality", "widget": "sign-chart", "mission": _mission(11),
+         "params": {"expr": "a*x^2+b*x+c",
+                    "sliders": [{"name": "a", "min": -3, "max": 3, "step": 1, "value": 1},
+                                {"name": "b", "min": -6, "max": 6, "step": 1, "value": -2},
+                                {"name": "c", "min": -9, "max": 9, "step": 1, "value": -3}],
+                    "view": {"xmin": -6, "xmax": 6}, "relation": ">"}},
+        {"id": "t-sr", "notion": "Rational inequality", "widget": "sign-chart", "mission": _mission(12),
+         "params": {"expr": "(x-1)/(x+2)", "view": {"xmin": -5, "xmax": 5}, "relation": "<="}},
     ],
 }
 
@@ -2944,6 +3184,24 @@ def browser_checks(html_path, spec, shot_dir=None):
                 problems.append("domain-partition: a mixed zone should be reported")
             dp.locator('select[data-ctl="place_a"]').focus()
             page.keyboard.press("ArrowDown")
+
+            # --- sign-chart: x^2-2x-3 > 0 on [-6, 6], then a double root, then >=, then a rational one
+            if val("t-sc", "zeros") != 2 or txt("t-sc", "zeros") != "-1 ; 3":
+                problems.append("sign-chart: zeros of x^2-2x-3 should be -1 ; 3, got %r" % txt("t-sc", "zeros"))
+            if txt("t-sc", "solution") != "[-6, -1) \u222a (3, 6]":
+                problems.append("sign-chart: solution of x^2-2x-3 > 0 is wrong: %r" % txt("t-sc", "solution"))
+            setr("t-sc", "c", 1)
+            if val("t-sc", "zeros") != 1 or txt("t-sc", "zeros") != "1":
+                problems.append("sign-chart: the double root of x^2-2x+1 was not found: %r" % txt("t-sc", "zeros"))
+            if val("t-sc", "solution") != 2:
+                problems.append("sign-chart: x^2-2x+1 > 0 should be two intervals, got %r" % txt("t-sc", "solution"))
+            setr("t-sc", "relation", ">=")
+            if val("t-sc", "solution") != 1 or "whole window" not in txt("t-sc", "solution"):
+                problems.append("sign-chart: x^2-2x+1 >= 0 should be the whole window, got %r" % txt("t-sc", "solution"))
+            if txt("t-sr", "poles") != "-2" or txt("t-sr", "zeros") != "1":
+                problems.append("sign-chart: (x-1)/(x+2) should have the forbidden value -2 and the zero 1, got %r, %r" % (txt("t-sr", "poles"), txt("t-sr", "zeros")))
+            if txt("t-sr", "solution") != "(-2, 1]":
+                problems.append("sign-chart: (x-1)/(x+2) <= 0 should be (-2, 1], got %r" % txt("t-sr", "solution"))
 
             real = [e for e in errors if "jsdelivr" not in e and "Failed to load resource" not in e and "ERR_" not in e]
             if real:
