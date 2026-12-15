@@ -32,6 +32,9 @@
   - **New `scripts/mock_check.py`:** the marking of a mock exam adds up (total, sub-questions, answer
     key and its table), and no statement shares a formula or 8 words with the course. It found two
     entry-quiz sums reused in the fractions example's mock exam: changed (2/9 + 5/9, 1/3 + 1/5).
+  - **Finance generators** in the practice and Training pages: `discount` (present or future value)
+    and `npv_annuity` (NPV of an investment and a constant annual flow); numbers written the page's
+    way ("1 687,30"); self-test recomputes each one and enters it as the answer.
   - **`function-plot`:** `"zeros": true` marks and reads the zeros of the first curve (before, a
     second curve "0" was needed to read an IRR). The tracked point lands on `track_x` whatever
     `xmin` is (with `xmin: 0.5`, `track_x: 4` gave 4.1 or 3.9).

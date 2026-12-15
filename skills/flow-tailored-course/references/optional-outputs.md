@@ -97,7 +97,10 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 - **Generated numbers** come from a seeded generator (seed: `course_id`, or the title; the set number;
   the item): the page shows the same exercises at every opening, and "New set" / "Nouvelle série"
   moves to the next set, the same for everyone. The learner's answers and ratings stay in the
-  browser (local storage), never sent.
+  browser (local storage), never sent. Kinds: fractions, whole numbers, proportions, and for finance
+  `discount` (present or future value) and `npv_annuity` (NPV of an investment and a constant flow);
+  the list and their variables are in the script's docstring. A subject with no generator says in
+  the page intro that "New set" changes nothing.
 - Questions: new wording, not the course quiz copied (same rule as the mock exam); every
   expected answer verified like the course.
 - **Limits**: typed answers are matched literally or numerically; explanations and drawings

@@ -62,6 +62,14 @@ Kinds (variables, all LaTeX unless noted):
   integer_range min=-10 max=10 op="add"|"sub"|"mul": a b op ans
                 (negative operands come wrapped in parentheses)
   proportion    max=10: a b c ans (numbers; a kg cost b, c kg cost ans)
+  discount      rate_min=2 rate_max=10 (percent) years_max=10 amount_max=10000 to="present"|"future":
+                amount rate years factor ans (plain text in the page's language, not LaTeX:
+                "1 687,30"); present: the value today of amount paid in `years` years at `rate` %;
+                future: the value in `years` years of amount placed today. ans to the cent.
+  npv_annuity   rate_min=2 rate_max=10 years_max=10 amount_max=10000: invest flow years rate
+                factor (annuity factor, 6 decimals) ans (NPV to the cent; plain text): invest
+                today, then the same flow at the end of each year; the NPV is near 0, either sign.
+                Give the item a tolerance (0.05 or so): the learner rounds the factor.
 
 To add a generator: (1) add an entry to GENERATORS below (name and allowed
 parameters with their ranges); (2) add a function with the same name to the
@@ -92,9 +100,11 @@ GENERATORS = {
     "fraction_mul": {"den_max": (3, 30), "den_min": (2, 29)},
     "integer_range": {"min": (-1000, 1000), "max": (-1000, 1000)},
     "proportion": {"max": (2, 50)},
+    "discount": {"rate_min": (1, 30), "rate_max": (1, 30), "years_max": (1, 40), "amount_max": (100, 1000000)},
+    "npv_annuity": {"rate_min": (1, 30), "rate_max": (1, 30), "years_max": (2, 40), "amount_max": (100, 1000000)},
 }
 BOOL_PARAMS = {"fraction_add": {"same_den"}, "fraction_sub": {"same_den"}}
-ENUM_PARAMS = {"integer_range": {"op": ("add", "sub", "mul")}}
+ENUM_PARAMS = {"integer_range": {"op": ("add", "sub", "mul")}, "discount": {"to": ("present", "future")}}
 
 I18N = {
     "fr": {
@@ -359,8 +369,29 @@ var GEN = {
   proportion: function (p) {
     var mx = p.max || 10, a = rnd(2, mx), k = rnd(2, 5), b = rnd(2, 12);
     return { vars: { a: String(a), b: String(b), c: String(a * k), ans: String(b * k) }, answer: b * k };
+  },
+  discount: function (p) {
+    var r = rnd(p.rate_min || 2, Math.max(p.rate_min || 2, p.rate_max || 10)), n = rnd(1, p.years_max || 10);
+    var A = rnd(10, Math.max(10, Math.floor((p.amount_max || 10000) / 10))) * 10, f = Math.pow(1 + r / 100, n);
+    var ans = cents(p.to === "future" ? A * f : A / f);
+    return { vars: { amount: money(A, 0), rate: String(r), years: String(n), factor: money(f, 6), ans: money(ans, 2) }, answer: ans };
+  },
+  npv_annuity: function (p) {
+    var r = rnd(p.rate_min || 2, Math.max(p.rate_min || 2, p.rate_max || 10)), n = rnd(2, p.years_max || 10);
+    var I = rnd(10, Math.max(10, Math.floor((p.amount_max || 10000) / 10))) * 10;
+    var a = (1 - Math.pow(1 + r / 100, -n)) / (r / 100);
+    var C = Math.max(10, Math.round(I / a * (1 + rnd(-15, 15) / 100) / 10) * 10);
+    var ans = cents(-I + C * a);
+    return { vars: { invest: money(I, 0), flow: money(C, 0), years: String(n), rate: String(r), factor: money(a, 6), ans: money(ans, 2) }, answer: ans };
   }
 };
+function cents(x) { return Math.round(x * 100) / 100; }
+/* A number written in the page's language: "1 687,30" in French, "1,687.30" in English. */
+function money(x, d) {
+  var s = Math.abs(x).toFixed(d), parts = s.split("."), fr = DATA.lang === "fr";
+  var whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, fr ? "\u202f" : ",");
+  return (x < 0 ? "\u2212" : "") + whole + (parts[1] ? (fr ? "," : ".") + parts[1] : "");
+}
 function fill(text, vars) {
   return String(text).replace(/\{([a-z_0-9]+)\}/gi, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; });
 }
@@ -746,6 +777,7 @@ def build_html(spec, skin=None, template=None):
     data = {
         "slug": slugify(spec["title"]),
         "seed": str(spec.get("course_id") or slugify(spec["title"])),
+        "lang": lang,
         "i18n": labels(lang, spec.get("address")),
         "notions": spec["notions"],
         "items": spec["items"],
@@ -822,6 +854,64 @@ def static_checks(html_path, spec):
     return problems
 
 
+
+
+def finance_checks(tmp):
+    """The finance generators: the numbers shown agree with the answer, in French writing."""
+    spec = {"title": "Finance", "lang": "fr", "course_id": "finance-test",
+            "notions": [{"id": "n1", "label": "Actualiser", "anchor_hint": "notion 1"}],
+            "items": [{"id": "d%d" % k, "notion": "n1", "type": "numeric", "tolerance": 0.01,
+                       "prompt": "{amount}|{rate}|{years}|{ans}", "answer": 0, "hint": "h", "solution": "{ans}",
+                       "generator": {"kind": "discount", "to": to, "amount_max": 100000}}
+                      for k, to in enumerate(("present", "future", "present"))]
+            + [{"id": "v%d" % k, "notion": "n1", "type": "numeric", "tolerance": 0.05,
+                "prompt": "{invest}|{flow}|{years}|{rate}|{ans}", "answer": 0, "hint": "h", "solution": "{ans}",
+                "generator": {"kind": "npv_annuity", "amount_max": 50000}} for k in range(3)]}
+    errs = validate_spec(spec)
+    if errs:
+        return ["finance spec refused: %s" % errs]
+    src, out = tmp / "finance.json", tmp / "finance.html"
+    src.write_text(json.dumps(spec), encoding="utf-8")
+    code, msg = build(src, out)
+    if code:
+        return ["finance page: %s" % msg]
+    from playwright.sync_api import sync_playwright
+
+    def num(s):
+        return float(s.replace("\u202f", "").replace("\u2212", "-").replace(",", "."))
+    problems = []
+    with sync_playwright() as p:
+        browser = None
+        for opts in ({"channel": "chrome"}, {}, {"executable_path": _chromium_path()}):
+            try:
+                browser = p.chromium.launch(**opts)
+                break
+            except Exception:  # noqa: PERF203
+                continue
+        if browser is None:
+            return []
+        page = browser.new_page()
+        page.goto(out.resolve().as_uri(), wait_until="load")
+        for it in spec["items"]:
+            parts = page.locator("#p-" + it["id"]).inner_text().split("|")
+            if it["id"][0] == "d":
+                amount, r, n, ans = num(parts[0]), int(parts[1]), int(parts[2]), num(parts[3])
+                f = (1 + r / 100) ** n
+                want = amount * f if it["generator"]["to"] == "future" else amount / f
+                if "\u202f" not in parts[0] and amount >= 1000 or "." in parts[3]:
+                    problems.append("discount: not written the French way: %r" % parts)
+            else:
+                invest, flow, n, r, ans = num(parts[0]), num(parts[1]), int(parts[2]), int(parts[3]), num(parts[4])
+                want = -invest + flow * (1 - (1 + r / 100) ** -n) / (r / 100)
+            if abs(ans - round(want, 2)) > 0.006:
+                problems.append("%s: %s shows %s, the computation gives %.2f" % (it["generator"]["kind"], it["id"], parts, want))
+            card = page.locator('section.card[data-id="%s"]' % it["id"])
+            card.locator("input.answer").fill(parts[-1])
+            card.locator("button.check").click()
+            if "\u2713" not in card.locator(".feedback").inner_text():
+                problems.append("%s: its own answer %r was not accepted" % (it["id"], parts[-1]))
+        browser.close()
+    return problems
 
 
 def _js_function(name):
@@ -993,6 +1083,8 @@ def autotest():
                 problems.append("validator accepted an empty spec")
         bp, note = browser_checks(out, spec)
         problems += bp
+        if "ran" in note:
+            problems += finance_checks(Path(tmp))
         print(note)
         shot = out.with_suffix(".png")
         if shot.exists():
