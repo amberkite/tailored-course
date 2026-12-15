@@ -16,6 +16,11 @@
   the first event, the current step with its animation (still when less motion is asked) and the
   time since it started, each step done with its real result, an error with a cross, and after 10
   minutes without news the sentence to copy into the conversation.
+- **The agent's questions and messages live in the Atelier** (5 scenarios validated 2026-12-15):
+  `schemas/echange.schema.json`, `dossier.py question` and `message`. The page shows a question as a
+  card with buttons (Suivi and Cadrage, the turn says « À vous »), writes the answer in the Dossier and
+  sends « réponse donnée », or shows the words to copy; the card stays, closed, until the agent reads
+  the answer (`lu`). Suivi lists every exchange. The validator now checks `minItems`.
 - **The agent reads it:** `references/workshop.md` §4 (`read_asset(id)`), and the intake recap names
   the dropped files. `schemas/cadrage.schema.json` gains `documents` (20 at most).
 - **Declaration:** `assets: {}` joins `db`, `downloads` and `comments` (§3).

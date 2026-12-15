@@ -44,7 +44,7 @@ SCHEMAS = SKILL / "schemas"
 TEMPLATES = SKILL / "templates"
 sys.path.insert(0, str(HERE))
 
-KINDS = ("dossier", "cadrage", "perimetre", "plan", "composants", "partie", "journal")
+KINDS = ("dossier", "cadrage", "perimetre", "plan", "composants", "partie", "journal", "echange")
 STATUSES = ("cadrage", "cadrage-valide", "perimetre", "perimetre-valide", "redaction", "a-relire", "relu",
             "livre")
 # Who acts at each status: the user in the page, or the agent in the conversation.
@@ -95,6 +95,33 @@ def event(dossier_id, key, detail, etat="en-cours", tour=None, at=None):
     return {"op": "set", "path": f"dossiers/{dossier_id}/journal/{stamp}-{key}", "data": data}
 
 
+def exchange(dossier_id, texte, options=None, recommande=None, raison=None, at=None):
+    """The db_write op of one exchange shown in the Atelier: a question (options "cle|libellé|conséquence",
+    2 to 4, one recommended) or, without options, a message. The page writes the answer in the same
+    document; read it there (references/workshop.md §4)."""
+    import datetime
+    now = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    stamp = re.sub(r"[^0-9]", "", now)[:20]
+    data = {"schema": "echange/1", "type": "question" if options else "message", "texte": texte, "a": now}
+    if options:
+        opts = []
+        for o in options:
+            parts = [x.strip() for x in o.split("|")]
+            if len(parts) < 2 or not parts[0] or not parts[1]:
+                raise DossierError(f"option '{o}': write it cle|libellé|conséquence")
+            opts.append({"cle": parts[0], "libelle": parts[1], **({"consequence": parts[2]} if len(parts) > 2 and parts[2] else {})})
+        data["options"] = opts
+        if recommande not in [o["cle"] for o in opts]:
+            raise DossierError(f"--recommande must be one of {[o['cle'] for o in opts]}")
+        data["recommande"] = recommande
+        if raison:
+            data["raison"] = raison
+    problems = validate("echange", data)
+    if problems:
+        raise DossierError("; ".join(problems))
+    return {"op": "set", "path": f"dossiers/{dossier_id}/echanges/{stamp}-{'q' if options else 'm'}", "data": data}
+
+
 class DossierError(Exception):
     """An invalid document or bundle."""
 
@@ -110,7 +137,7 @@ def schema(kind):
 def _check(value, sch, path, errors):
     """The subset of JSON Schema the schemas use (local $ref to $defs inlined first): type, const, enum, required, properties,
     additionalProperties (bool or schema), propertyNames, items, minLength, maxLength, pattern,
-    minimum, maxItems, not."""
+    minimum, minItems, maxItems, not."""
     t = sch.get("type")
     types = {"object": dict, "array": list, "string": str, "boolean": bool}
     if t == "integer":
@@ -141,6 +168,8 @@ def _check(value, sch, path, errors):
     if isinstance(value, list):
         if "maxItems" in sch and len(value) > sch["maxItems"]:
             errors.append(f"{path}: more than {sch['maxItems']} items")
+        if "minItems" in sch and len(value) < sch["minItems"]:
+            errors.append(f"{path}: fewer than {sch['minItems']} items")
         for i, v in enumerate(value):
             if "items" in sch:
                 _check(v, sch["items"], f"{path}[{i}]", errors)
@@ -520,6 +549,20 @@ def autotest():
            ("perimetre", dict(good["perimetre"], notions=[{"id": "X", "titre": "t", "source": "", "garder": True}]))]
     for k, d in bad:
         ok(validate(k, d) != [], f"invalid {k} accepted: {d}")
+    # Exchanges: a question with its answer, a message, and what is refused.
+    q = exchange("261215-abcde", "Garder 9 cours ?", ["neuf|9 cours|Un par partie", "cinq|5 cours"], "neuf", "Suit le manuel",
+                 at="2026-12-15T20:00:00.000000Z")
+    ok(q["path"] == "dossiers/261215-abcde/echanges/20261215200000000000-q", f"question path {q['path']}")
+    ok(validate("echange", dict(q["data"], reponse="cinq", reponduLe="2026-12-15T20:01:00Z", envoi="envoyee")) == [],
+       "an answered question is valid")
+    ok(exchange("x", "30 h ne suffisent pas.")["data"]["type"] == "message", "a message")
+    for bad_call in (lambda: exchange("x", "q", ["a|A", "b|B"], "z"), lambda: exchange("x", "q", ["a|A"], "a"),
+                     lambda: exchange("x", "q", ["A B|x", "b|B"], "b")):
+        try:
+            bad_call()
+            fails.append("an invalid question was accepted")
+        except DossierError:
+            pass
     # Recap and header.
     for lang in ("fr", "en"):
         text = recap({**good, "dossier": dict(good["dossier"], lang=lang)}, lang)
@@ -593,7 +636,9 @@ def autotest():
     ok(len(keys) == len(set(keys)) and keys == schema("journal")["properties"]["etape"]["enum"], "steps = journal enum")
     ok(all(st["nature"] in steps()["natures"] and st["where"] in ("conv", "page")
            for g in steps()["groups"] for st in g["steps"]), "step natures")
-    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]), "rounds started by commands")
+    # Each round is started by a command; « réponse donnée » (an answer to a question) starts none.
+    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]) - {"reponse"},
+       "rounds started by commands")
     ok(announce("red", "fr") == "[IA] Rédaction" and announce("sym", "en") == "[Calculation] Checking the calculations",
        f"announce {announce('red', 'fr')}")
     ev = event("261212-ddd", "sym", "42 calculs refaits", "fait", 2, "2026-12-13T15:02:03.000004Z")
@@ -644,6 +689,16 @@ def main():
         if a[:1] == ["event"] and len(a) >= 4:
             opts = dict(zip(a[4::2], a[5::2]))
             print(json.dumps([event(a[1], a[2], a[3], opts.get("--etat", "en-cours"), opts.get("--tour"))], ensure_ascii=False))
+            return 0
+        if a[:1] in (["question"], ["message"]) and len(a) >= 3:
+            rest, options, opts = a[3:], [], {}
+            while rest:
+                k, v, rest = rest[0], rest[1] if len(rest) > 1 else "", rest[2:]
+                (options.append(v) if k == "--option" else opts.__setitem__(k, v))
+            if a[0] == "question" and not options:
+                raise DossierError("a question needs 2 to 4 --option cle|libellé|conséquence")
+            print(json.dumps([exchange(a[1], a[2], options or None, opts.get("--recommande"), opts.get("--raison"))],
+                             ensure_ascii=False))
             return 0
         if a[:1] == ["header"] and len(a) in (2, 4) and (len(a) == 2 or a[2] == "--objet"):
             print("\n".join(header(_load_json(a[1]), a[3] if len(a) == 4 else "cours")))

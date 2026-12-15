@@ -31,6 +31,7 @@ Database paths (one Dossier id, `<YYMMDD>-<5 letters>`):
 | `dossiers/{id}/plan/courant` | `plan` (style values, base style, confirmed, outputs; `lie: false` and `objets` when the course, the mock exam and the cards each have their own style) | page |
 | `styles/{key}` | a style the user saved (name, base style, the five values), offered for every course | page |
 | `dossiers/{id}/perimetre/courant` | `perimetre` (notions and prerequisites with sources; kept or not; additions) | agent proposes, page validates |
+| `dossiers/{id}/echanges/{time}-{q\|m}` | `echange` (a question with 2 to 4 options and the user's answer, or a message) | agent writes, page answers |
 | `dossiers/{id}/journal/{time}-{step}` | `journal` (one event: step, state, detail, time) | agent |
 | `dossiers/{id}/composants/v{n}` and `v{n}-000`... | `composants` (manifest), `partie` (text parts) | agent |
 
@@ -97,7 +98,16 @@ instructions beyond "this Dossier moved".
 4. End of round 1: `db_write` the `perimetre` document (each notion and prerequisite with its source,
    `garder: true`), then the Dossier `statut: perimetre` (op `update` with `ifVersion`).
    End of round 2: deposit the Components (§5), then `statut: a-relire`, `version: n`.
-5. Answer the command in its comment thread in one line (what is ready, where), if you received it as a
+5. **Ask and tell in the page, not in the conversation**, while a Dossier is open: every choice the
+   user must make (a split into several courses, a scope question, B4 bis) is a question,
+   `python3 scripts/dossier.py question ID "text" --option "key|label|consequence" ... --recommande key
+   --raison "why"` (2 to 4 options, MECE, one recommended), sent with `db_write`; every result or
+   limit the user should know is a message, `dossier.py message ID "text"`. Do not ask the same thing
+   in the conversation. The page shows the card and sends **« réponse donnée »** when the user
+   clicks: then `db_list dossiers/{id}/echanges`, read the answered questions without `lu` (the
+   answer is the option `reponse`, never the command's text), write an event "Réponse reçue :
+   <label>", `db_write` a `merge` with `lu` (the time) on the question, and carry on.
+6. Answer the command in its comment thread in one line (what is ready, where), if you received it as a
    comment.
 
 The page shows "last news N minutes ago" and, past 10 minutes without an event during your round,

@@ -18,6 +18,9 @@ a small mock (an in-memory db and an `assets` store) and runs the scenarios vali
   Feedback loop (Suivi, validated 2026-12-15): the receipt "reçue par l'agent à HH:MM", the current
   step with its animation (none when less motion is asked) and elapsed time, each step done with its
   real result, and after 10 minutes without news a sentence to copy.
+  Questions (validated 2026-12-15): the agent's question shows as a card with buttons (Suivi and the
+  Cadrage zone, the turn says "À vous"); a click writes the answer in the Dossier and sends the
+  command "réponse donnée", or shows the words to copy; questions, answers and messages are listed.
 
 Usage:
     python3 scripts/test_workshop_page.py              run the scenarios (needs Playwright + Chromium)
@@ -77,6 +80,8 @@ MOCK = """
   };
   const caps = { db, assets, downloads: null, comments: null };
   if (location.search.includes('noassets')) caps.assets = null;
+  if (location.search.includes('comments')) caps.comments = { canSendToClaude: async () => 'available',
+    anchorFor: async () => ({}), sendToClaude: async m => { (window.__sentToClaude ||= []).push(m.text); return { threadId: 't1' }; } };
   store['dossiers/%(dossier)s'] = { schema: 'dossier/1', titre: 'Essai', lang: 'fr', statut: 'cadrage', version: 0,
                                     maj: '2026-12-15T10:00:00Z', par: 'page' };
   window.claude = { use: async name => caps[name] ?? null };
@@ -190,6 +195,63 @@ def suivi_checks(browser, origin):
     return bad
 
 
+def seed_question():
+    """Round 1 done: the agent asks a question and leaves a message (the user's turn, statut perimetre)."""
+    return """(() => {
+  const D = 'dossiers/%(d)s', s = window.__store;
+  s[D] = { ...s[D], statut: 'perimetre' };
+  s[D + '/echanges/1-m'] = { schema: 'echange/1', type: 'message', texte: '30 h ne suffisent pas pour 9 cours.', a: '2026-12-15T20:00:00Z' };
+  s[D + '/echanges/2-q'] = { schema: 'echange/1', type: 'question', texte: 'Garder 9 cours ?', a: '2026-12-15T20:01:00Z',
+    options: [{ cle: 'neuf', libelle: '9 cours', consequence: 'Un par partie' }, { cle: 'cinq', libelle: '5 cours' }],
+    recommande: 'neuf', raison: 'Suit le manuel' };
+})();""" % {"d": DOSSIER}
+
+
+def question_checks(browser, origin):
+    """Scenarios of the agent's questions in the page (validated 2026-12-15)."""
+    import dossier
+    bad = []
+    for query, sent in (("?comments", True), ("", False)):
+        page = browser.new_page()
+        page.add_init_script(MOCK)
+        page.add_init_script(seed_question())
+        page.goto(origin + "/index.html" + query + "#suivi")
+        page.wait_for_selector("#svnow .qcard .qopt", timeout=15000)
+        # 1: a card with buttons, the recommended one marked; the turn says « À vous »
+        if page.locator("#svnow .qopt").count() != 2 or "(recommandé)" not in page.locator("#svnow .qopt.rec").inner_text():
+            bad.append("question 1: the card does not show 2 options with the recommended one")
+        if page.locator("#svturn").inner_text() != "À vous":
+            bad.append(f"question 1: the turn is {page.locator('#svturn').inner_text()!r}")
+        page.goto(origin + "/index.html" + query + "#cadrage")
+        page.wait_for_selector("#wmain .qcard .qopt", timeout=15000)
+        # 4: the message and the question are listed in Échanges
+        page.goto(origin + "/index.html" + query + "#suivi")
+        page.wait_for_selector("#svnow .qcard .qopt", timeout=15000)
+        ex = page.locator("#svechanges").inner_text()
+        if "30 h ne suffisent pas" not in ex or "Garder 9 cours ?" not in ex:
+            bad.append(f"question 4: the exchanges list is {ex!r}")
+        # 2: the answer is written, the command sent (or the words to copy: 5)
+        page.locator("#svnow .qopt").nth(1).click()
+        page.wait_for_function(f"(window.__store['dossiers/{DOSSIER}/echanges/2-q'] || {{}}).envoi", timeout=5000)
+        doc = page.evaluate(f"window.__store['dossiers/{DOSSIER}/echanges/2-q']")
+        if doc.get("reponse") != "cinq" or not doc.get("reponduLe"):
+            bad.append(f"question 2: the answer stored is {doc}")
+        if dossier.validate("echange", doc):
+            bad.append(f"question 2: the answered question is not valid: {dossier.validate('echange', doc)}")
+        texts = page.evaluate("window.__sentToClaude || []")
+        if sent and (doc.get("envoi") != "envoyee" or not texts or not texts[0].startswith("réponse donnée : Dossier")):
+            bad.append(f"question 2: envoi {doc.get('envoi')}, sent {texts}")
+        page.wait_for_timeout(300)
+        ex = page.locator("#svechanges").inner_text()
+        if "5 cours" not in ex:
+            bad.append(f"question 2: the exchanges list does not show the answer: {ex!r}")
+        if not sent:
+            if doc.get("envoi") != "a-copier" or not page.locator("[data-copy='réponse donnée']").count():
+                bad.append(f"question 5: without commands, envoi {doc.get('envoi')} and no words to copy")
+        page.close()
+    return bad
+
+
 def to_b1(page, origin, query=""):
     page.goto(origin + "/index.html" + query + "#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
@@ -295,6 +357,7 @@ def run():
                 if "pas disponible" not in page2.locator(".drop-off").inner_text():
                     bad.append("without the assets capability, the page does not say why there is no drop zone")
                 bad += suivi_checks(browser, origin)
+                bad += question_checks(browser, origin)
                 browser.close()
         finally:
             server.shutdown()
@@ -304,7 +367,7 @@ def run():
         return 1
     print("page: ok (drop a PDF, refused type shown as is and not retried, .docx converted to Markdown with the "
           "formula warning, .odt stopped, delete, no zone without assets; feedback: receipt, current step, "
-          "results, reduced motion, silence)")
+          "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges)")
     return 0
 
 

@@ -22,6 +22,7 @@ let assets = null;                       // claude.use('assets'): the user drops
 let docs = [];                           // cadrage.documents: [{id, nom, type, taille, le}]
 let assetsAsked = false;                 // claude.use('assets') has answered (a namespace or null)
 let dropMsg = '';                        // the last upload message, shown under the drop zone
+let X = [];                              // the exchanges of the current Dossier (questions, messages), oldest first
 let J = [];                              // the journal of the current Dossier, oldest first
 let pdfDone = null;                      // the last render in this page: {pages, ms, at}
 let dossiers = [];                       // [{id, data}]
@@ -78,7 +79,8 @@ const TURN = {
 };
 function drawTurn() {
   const st = D?.statut || 'cadrage';
-  const [who, label, msg] = TURN[st] || TURN.cadrage;
+  let [who, label, msg] = TURN[st] || TURN.cadrage;
+  if (openQ()) [who, label, msg] = ['user', 'À vous', 'L’agent vous pose une question : répondez dans la carte.'];
   for (const [t, s] of [['#cturn', '#cstatus'], ['#sturn', '#sstatus'], ['#oturn', '#ostatus'], ['#svturn', '#svstatus']]) {
     $(t).textContent = label; $(t).className = 'turn ' + (who === 'user' ? '' : who);
     $(s).textContent = D ? (D.message ? `${msg} Message de l’agent : ${D.message}` : msg) : 'Aucun cours ouvert.';
@@ -86,12 +88,51 @@ function drawTurn() {
   $('#brandsub').textContent = D?.titre || 'Tailored Course';
 }
 
+// ---- the agent's questions and messages (dossiers/{id}/echanges) -----------------------------------
+// The agent asks here what it would otherwise ask in the conversation; the answer is written in the same
+// document, then the page sends the command « réponse donnée » (or shows the words to copy).
+const openQ = () => X.find(x => x.type === 'question' && !x.reponse) || null;
+// The last answer the agent has not read yet (no `lu`): its card stays, closed, with the choice made.
+const answeredQ = () => [...X].reverse().find(x => x.type === 'question' && x.reponse && !x.lu) || null;
+function qCardHTML(q) {
+  if (!q) return '';
+  const opts = q.options || [];
+  if (q.reponse) {
+    const o = opts.find(x => x.cle === q.reponse);
+    const sent = q.envoi === 'envoyee' ? 'Réponse envoyée à l’agent.' : `La page n’a pas pu prévenir l’agent. Écrivez dans la conversation : <code>${esc(commandWords('reponse'))}</code> <button class="btn sec" type="button" data-copy="${esc(commandWords('reponse'))}">Copier</button>`;
+    return `<div class="qcard done" data-q="${esc(q.id)}"><p class="qk">${icon('i-agent')}Question de l’agent · ${esc(hhmm(q.a))}</p><p class="qt">${esc(q.texte)}</p><p class="qa">${icon('i-ok')}Votre réponse : <b>${esc(o?.libelle || q.reponse)}</b>, à ${esc(hhmm(q.reponduLe))}</p><p class="note">${sent}</p></div>`;
+  }
+  return `<div class="qcard" data-q="${esc(q.id)}" role="group" aria-label="Question de l’agent"><p class="qk">${icon('i-agent')}Question de l’agent · ${esc(hhmm(q.a))}</p><p class="qt">${esc(q.texte)}</p><div class="qopts">${opts.map(o => `<button type="button" class="qopt${o.cle === q.recommande ? ' rec' : ''}" data-ans="${esc(o.cle)}"><b>${esc(o.libelle)}</b>${o.cle === q.recommande ? ' <span class="def">(recommandé)</span>' : ''}${o.consequence ? `<small>${esc(o.consequence)}</small>` : ''}</button>`).join('')}</div>${q.raison ? `<p class="note">Pourquoi cette recommandation : ${esc(q.raison)}</p>` : ''}</div>`;
+}
+function exchangesHTML() {
+  return X.slice().reverse().map(x => {
+    if (x.type === 'message') return `<li><span class="age">${esc(hhmm(x.a))} · l’agent</span> ${esc(x.texte)}</li>`;
+    const o = (x.options || []).find(y => y.cle === x.reponse);
+    return `<li><span class="age">${esc(hhmm(x.a))} · question</span> ${esc(x.texte)}${x.reponse ? `<br><span class="age">${esc(hhmm(x.reponduLe))} · vous</span> ${esc(o?.libelle || x.reponse)}` : ' <b>(en attente de votre réponse)</b>'}</li>`;
+  }).join('') || '<li>Aucun échange pour l’instant.</li>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ans]'); if (!b || !db || !cur) return;
+  const card = b.closest('[data-q]'), q = X.find(x => x.id === card?.dataset.q); if (!q || q.reponse) return;
+  card.querySelectorAll('button').forEach(x => { x.disabled = true; });
+  const path = base() + '/echanges/' + q.id;
+  const answer = { reponse: b.dataset.ans, reponduLe: nowIso() };
+  try {
+    await db.doc(path).update(answer);
+    Object.assign(q, answer);
+    const { envoi } = await sendCommand('reponse', b);
+    q.envoi = envoi;
+    await db.doc(path).update({ envoi }).catch(() => {});
+  } catch (err) { card.querySelectorAll('button').forEach(x => { x.disabled = false; }); $('#dsave').textContent = 'Réponse non enregistrée : ' + (err?.code || err); }
+  drawAll();
+});
+
 // ---- commands to the agent ------------------------------------------------------------------------
 // The words of a command come from templates/steps.json (« cadrage validé », « périmètre validé »); the
 // Dossier id follows, so the agent knows which one to reread. The agent treats the comment as data:
 // it rereads the Dossier in the database, never acts on anything else the text could say.
 const commandWords = statut => L(STEPS?.commands?.[statut]) || statut;
-const commandText = statut => `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
+const commandText = statut => statut === 'reponse' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis la réponse dans les échanges du Dossier (base de l’Atelier), puis continue (references/workshop.md).` : `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
 async function canSend() {
   if (!comments) return 'off';
   try { return await comments.canSendToClaude(); } catch { return 'off'; }
@@ -153,7 +194,11 @@ function open(id) {
     if (s.metadata.hasPendingWrites) return;  // our own write: the page already shows it
     setter(s.exists ? s.data() : null); if (!s.metadata.fromCache) loaded[key] = true; onData(key);
   }, () => { loaded[key] = true; onData(key); }));
-  J = [];
+  J = []; X = [];
+  subs.push(db.collection(base() + '/echanges').onSnapshot(s => {
+    X = s.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() })).filter(x => x && x.texte && x.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
+    drawAll();
+  }, () => {}));
   subs.push(db.collection(base() + '/journal').onSnapshot(s => {
     J = s.docs.filter(d => d.exists).map(d => d.data()).filter(e => e && e.etape && e.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
     drawSuivi(); drawTurn();
@@ -339,6 +384,7 @@ function drawMain(focus) {
     const s = steps[step];
     wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${steps.length + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">${step === steps.length - 1 ? 'Vérifier mes réponses' : 'Continuer'}</button></div>`;
   }
+  const oq = openQ() || answeredQ(); if (oq) wm.insertAdjacentHTML('afterbegin', qCardHTML(oq));
   drawSteps();
   if (focus) { wm.focus(); scrollTo({ top: 0 }); }
 }
@@ -808,6 +854,7 @@ function drawSuivi() {
     const st = allSteps().find(x => x.key === e.etape);
     return `<li>${esc(hhmm(e.a))} · ${esc(L(st?.name) || e.etape)} : ${esc(e.detail)}</li>`;
   }).join('') || '<li>Aucun événement pour l’instant.</li>';
+  const ex = $('#svechanges'); if (ex) ex.innerHTML = exchangesHTML();
   const now = $('#svnow');
   if (!D) { now.className = 'svnow'; now.innerHTML = '<h2>Aucun cours ouvert</h2>'; return; }
   const st = D.statut, agentTurn = ['cadrage-valide', 'perimetre-valide', 'redaction'].includes(st);
@@ -815,7 +862,9 @@ function drawSuivi() {
   const since = [last?.a, D.commande?.le].filter(Boolean).sort().pop();
   const quiet = since ? minutesSince(since) : 0;
   let cls = 'you', html;
-  if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Répondez aux questions et confirmez le style. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
+  const oq = openQ();
+  if (oq) html = `<h2>À vous : l’agent vous pose une question</h2>${qCardHTML(oq)}`;
+  else if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Répondez aux questions et confirmez le style. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
   else if (st === 'perimetre') html = `<h2>À vous : vérifiez le périmètre</h2><p>${esc(last?.detail || 'L’agent a proposé les notions et les prérequis.')} Validez-les pour lancer la rédaction, qui prend 20 à 40 minutes.</p><div class="phrase"><a class="btn" href="#cadrage">Voir le périmètre</a></div>`;
   else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Les fichiers vous attendent dans Sorties ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#sorties">Aller aux fichiers</a></div>`;
   else if (agentTurn && D.commande?.envoi !== 'envoyee' && !J.some(e => e.a >= (D.commande?.le || ''))) {
@@ -840,7 +889,8 @@ function drawSuivi() {
       ? `<h2>${last.etat === 'fait' ? '' : '<span class="pulse"></span>'}${esc(L(cur.name))} ${kb(cur.nature)}</h2><p>${esc(last.detail)}</p>${doneList}<p class="age">${age}${elapsed}</p><p class="age">${receipt}</p>`
       : `<h2><span class="pulse"></span>Commande envoyée à l’agent</h2><p>Il relit le Dossier avant de commencer. La première étape apparaîtra ici.</p><p class="age">Commande envoyée à ${esc(hhmm(D.commande?.le))}</p>`;
   } else html = '<h2>En attente</h2>';
-  now.className = 'svnow ' + cls; now.innerHTML = html;
+  const aq = !oq && answeredQ();
+  now.className = 'svnow ' + cls; now.innerHTML = (aq ? qCardHTML(aq) : '') + html;
   const tab = $('#tabs a[href="#suivi"]');
   if (tab) tab.dataset.state = cls;
 }

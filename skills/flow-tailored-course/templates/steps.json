@@ -33,6 +33,10 @@
   "perimetre-valide": {
    "fr": "périmètre validé",
    "en": "scope validated"
+  },
+  "reponse": {
+   "fr": "réponse donnée",
+   "en": "answer given"
   }
  },
  "groups": [
