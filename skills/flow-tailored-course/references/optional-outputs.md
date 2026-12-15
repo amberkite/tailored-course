@@ -65,7 +65,10 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 - `Components/training.json`: `notions.<id>.retenir` (the notion's "Remember" box) and
   `notions.<id>.sais` (three sentences "I can ..." taken from that box: an action the learner can
   check alone; show them to the user before the build); `sim_notion` (the notion of each simulation;
-  default: the k-th simulation with the k-th notion); `intro_steps` optional.
+  default: the k-th simulation with the k-th notion); `intro_steps` optional; `"address": "vous"`
+  for an adult in French (the page, its exercises and its simulations say « vous »; default « tu »;
+  also read from `practice.json` or `simulation.json` when those are built alone).
+- Numeric answers accept the French way of writing: `1 687,30`, `12 %`, `1 687,30 €`.
 - **Summary** at the end, computed in the page and explained there: Again 3, Hard 2, Good 1, Easy 0
   points; an exercise checked wrong and not rated counts 3; per notion the mean, plus 1 when fewer
   than half of the "I can" boxes are ticked; priority 1 from 2 points, priority 2 from 1 point; equal

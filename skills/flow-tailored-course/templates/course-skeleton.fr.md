@@ -1,7 +1,7 @@
 kicker: Cours sur mesure
 title: {{Titre du cours}}
 subtitle: {{Sous-titre en une ligne}}
-for: <b>Pour {{prénom ou pseudonyme}}</b>, {{âge}}, {{année ou formation}}. {{Centres d'intérêt en une phrase.}} {{Lacune signalée, en une phrase.}}
+for: <b>Pour {{prénom ou pseudonyme}}</b>, {{âge}}, {{année ou formation}}. {{Centres d'intérêt en une phrase.}}
 footer: {{Titre du cours}} · cours sur mesure
 hero: figures/hero.svg
 lang: fr

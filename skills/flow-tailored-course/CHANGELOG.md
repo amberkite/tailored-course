@@ -5,7 +5,24 @@
 - **Two formulas no longer need Chromium:** `\overparen{AB}` (an arc) becomes `\overset{\frown}{AB}`
   and `alignat` becomes `aligned` before mitex reads them. Measured on the first real course and the
   examples: no formula needs the Chromium engine any more; it stays the fallback for a macro that
-  neither mitex nor these rewrites know.
+  neither mitex nor these rewrites know. Removing it is not planned now: the layout explorer and the
+  automatic links still use its HTML.
+- **Second real test** (an adult, a work subject: net present value and internal rate of return,
+  run without a real learner). What it changed:
+  - **« vous » in the HTML pages:** `"address": "vous"` (training.json, practice.json or
+    simulation.json) puts the Training page, the exercises and the simulations in « vous »; « tu »
+    stays the default. The intake's A4 answer decides it.
+  - **Training page:** the "I can do it alone" boxes now come after the exercises of their step, not
+    before them (self-test checks the order).
+  - **Numbers written the French way** are read: `1 687,30`, `1 687,30 €`, `12 %`.
+  - **`styles.py --header`** takes the shown name of a style too ("Aéré", "N&B condensé"), case and
+    accents ignored.
+  - **No gap on the cover:** the course skeleton's `for:` line no longer asks for the "reported gap"
+    (the rule of `course-structure.md` §1 already forbade it).
+  - **Docs:** five skins (with `encyclo`), not four; an acronym in a formula goes in `\text{}`;
+    prerequisites and pitfalls without an official programme (an adult); a mock exam with no exam
+    ahead becomes a "self-check".
+  - The self-tests of the practice and simulation pages find the browser of this kind of container too.
 
 ## 0.14.0 - 2026-12-15
 **A simulation for inequalities.**

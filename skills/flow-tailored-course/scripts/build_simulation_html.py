@@ -336,6 +336,42 @@ I18N = {
     },
 }
 
+
+# French « vous » (an adult learner): only the strings that address the learner change.
+FR_VOUS = {
+    "intro": "Chaque simulation se fait en trois temps : prédisez d'abord, manipulez ensuite, expliquez enfin. Tant que votre prédiction n'est pas écrite et validée, les curseurs restent verrouillés. Rien n'est envoyé : tout reste dans ce navigateur.",
+    "step1": "1. Prédisez", "step2": "2. Manipulez", "step3": "3. Expliquez",
+    "predict_label": "Votre prédiction",
+    "predict_need": "Écrivez d'abord une prédiction (quelques mots suffisent), puis validez.",
+    "locked_note": "Simulation verrouillée : écrivez et validez votre prédiction pour débloquer les curseurs.",
+    "unlocked_note": "Simulation débloquée : suivez la consigne ci-dessus.",
+    "explain_label": "Votre explication",
+    "compare_need": "Écrivez d'abord votre explication, puis comparez.",
+    "your_explanation": "Votre explication",
+    "no_expected": "Pas d'explication de référence pour cette simulation : relisez ce que vous avez observé et confrontez-le à votre prédiction.",
+    "your_prediction": "Rappel de votre prédiction",
+    "run_full": "{n} essais figés au plus : effacez-les pour en figer d'autres.",
+    "run_none": "Figez un essai, changez un seul réglage, puis comparez : l'écart s'affiche ici.",
+    "geo_move": "Déplacez les sommets A, B, C à la souris, ou au clavier (flèches) après avoir sélectionné un sommet avec Tab.",
+    "lg_inputs": "Entrées (cliquez pour changer)",
+    "dp_hint": "Glissez un élément sur une zone, ou choisissez sa zone dans la liste de l'élément (clavier compris).",
+    "dp_zones": "Vos zones",
+    "dp_need_zone": "Créez d'abord au moins une zone et rangez vos éléments.",
+    "dp_you_together": "Vous aussi, vous les avez rangés ensemble.",
+    "dp_you_apart": "Vous, vous les avez séparés : {where}.",
+    "dp_mixed": "Votre zone « {name} » réunit des éléments que la référence sépare : {groups}.",
+    "dp_ok": "Votre zone « {name} » correspond à une zone de la référence.",
+    "dp_notone": "La référence n'est pas la seule bonne réponse : un autre découpage peut tenir si vous savez le justifier.",
+}
+
+
+def labels(lang, address=None):
+    """The interface strings: French « vous » when the spec says "address": "vous", else the default (« tu » in French)."""
+    base = dict(I18N[lang])
+    if lang == "fr" and address == "vous":
+        base.update(FR_VOUS)
+    return base
+
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="__LANG__">
 <head>
@@ -2654,6 +2690,8 @@ def validate_spec(spec):
         errs.append("title is required")
     if spec.get("lang") not in I18N:
         errs.append("lang must be 'fr' or 'en'")
+    if spec.get("address") not in (None, "tu", "vous"):
+        errs.append("address must be 'tu' or 'vous' (French only; 'vous' for an adult learner)")
     if "skin" in spec:
         try:
             skins.resolve(spec["skin"] if isinstance(spec["skin"], str) else "?")
@@ -2708,7 +2746,7 @@ def guard_problems(template=None):
 
 def build_html(spec, skin=None):
     lang = spec["lang"]
-    i18n = dict(I18N[lang])
+    i18n = labels(lang, spec.get("address"))
     sims = spec["simulations"]
     for s in sims:
         if s["widget"] == "critical-path" and not s["params"].get("unit"):
@@ -2898,6 +2936,14 @@ def python_checks():
     return problems
 
 
+
+def _chromium_path():
+    """A Chromium that Playwright did not download itself (TC_CHROMIUM wins)."""
+    import glob
+    import os
+    found = sorted(glob.glob(os.path.join(os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers"), "chromium-*", "chrome-*", "chrome")))
+    return os.environ.get("TC_CHROMIUM") or (found[-1] if found else "/opt/pw-browsers/chromium")
+
 def browser_checks(html_path, spec, shot_dir=None):
     """Drive the page with Playwright. Return (problems, note)."""
     try:
@@ -2908,13 +2954,15 @@ def browser_checks(html_path, spec, shot_dir=None):
     url = Path(html_path).resolve().as_uri()
     ids = [s["id"] for s in spec["simulations"]]
     with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch(channel="chrome")
-        except Exception:
+        browser, exc = None, None
+        for opts in ({"channel": "chrome"}, {}, {"executable_path": _chromium_path()}):
             try:
-                browser = p.chromium.launch()
-            except Exception as exc:
-                return [], "no browser could be launched (%s): browser checks skipped" % str(exc).splitlines()[0]
+                browser = p.chromium.launch(**opts)
+                break
+            except Exception as err:  # noqa: PERF203
+                exc = err
+        if browser is None:
+            return [], "no browser could be launched (%s): browser checks skipped" % str(exc).splitlines()[0]
         try:
             ctx = browser.new_context(viewport={"width": 900, "height": 1000})
             page = ctx.new_page()

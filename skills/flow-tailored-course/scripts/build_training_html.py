@@ -30,6 +30,7 @@ training.json (optional; the notions of practice.json are the notions of the pag
 {
   "intro_steps": [{"t": "...", "p": "..."}],          optional, the default steps of the language
   "sim_notion": {"<simulation id>": "<notion id>"},   where each simulation goes; default: by order
+  "address": "vous",                                  optional, French only: « vous » for an adult (default « tu »)
   "notions": {"<notion id>": {"retenir": "...", "sais": ["...", "...", "..."]}}
 }
 "sais" are the "I can do it alone" sentences (three, from the notion's "Remember" box); "retenir" is
@@ -121,6 +122,40 @@ I18N = {
         "prev": "Previous", "next": "Next", "step": "Step {k} / {n}", "to_ex": "Exercises", "steps_l": "Steps of the notion",
     },
 }
+
+
+# French « vous » (an adult learner): only the strings that address the learner change.
+FR_VOUS = {
+    "h1": "Entraînez-vous, notez-vous,", "h1b": "sachez quoi revoir.",
+    "lede": "Une page pour vous entraîner, notion par notion. À la fin, une synthèse vous dit par où recommencer.",
+    "privacy": "Vos réponses, vos notes et vos cases restent dans ce navigateur, sur cet appareil. Rien n'est envoyé.",
+    "sais_p": "Cochez seulement ce que vous sauriez refaire demain, sans le cours.",
+    "sim_rate": "Votre note pour cette simulation",
+    "synth_p": "Classement calculé avec vos notes et vos cases. Commencez par la priorité 1, dans l'ordre affiché.",
+    "wipe2": "Cliquez encore pour tout effacer",
+    "copied": "Synthèse copiée. Collez-la dans un message ou une note.",
+    "nocopy": "Copie impossible ici : sélectionnez le texte de la synthèse à la main.",
+    "empty": "Votre synthèse apparaît ici dès votre première note. Commencez par la notion 1.",
+    "bands": {"p1": ["Priorité 1", "À revoir d'abord"], "p2": ["Priorité 2", "À consolider"],
+              "ok": ["Acquis", "Passez aux cartes Anki"], "nr": ["Pas encore évalué", "Faites au moins un exercice"]},
+    "reread": "Relisez : {h}.", "redo": "Puis refaites : ", "up": " Elle remonte dans votre synthèse.",
+    "ratings": [["again", "À revoir", "faux, juste par hasard, ou bloqué au départ"],
+                ["hard", "Difficile", "juste, mais long, hésitant, ou avec l'indice"],
+                ["good", "Correct", "juste, après une réflexion normale"],
+                ["easy", "Facile", "juste tout de suite, et vous sauriez l'expliquer"]],
+    "steps": [["Répondez sans le cours", "Tapez votre réponse, puis vérifiez. Une erreur maintenant vous montre où travailler."],
+              ["Notez-vous comme dans Anki", "Quatre notes : À revoir, Difficile, Correct, Facile. Juste par hasard ou avec l'indice : ce n'est pas Correct."],
+              ["Cochez ce que vous savez faire", "À la fin de chaque notion, cochez seulement ce que vous sauriez refaire seul, demain, sans regarder."],
+              ["Lisez votre synthèse", "En bas de la page, vos notions sont classées : d'abord celles à revoir, ensuite celles à consolider."]],
+}
+
+
+def labels(lang, address=None):
+    """The interface strings: French « vous » when the spec says "address": "vous", else the default (« tu » in French)."""
+    base = dict(I18N[lang])
+    if lang == "fr" and address == "vous":
+        base.update(FR_VOUS)
+    return base
 
 MATH = re.compile(r"\$\$([^$]+)\$\$|\$([^$]+)\$")
 STYLE = re.compile(r"<style>(.*?)</style>", re.S)
@@ -225,8 +260,9 @@ def engine(page, scope, renames=()):
 
 def build_html(spec, sims=None, extra=None, skin=None, design="taste", seed=None):
     lang = spec.get("lang", "en")
-    T = I18N.get(lang, I18N["en"])
     extra = extra or {}
+    address = extra.get("address", spec.get("address"))  # training.json wins over practice.json
+    T = labels(lang if lang in I18N else "en", address)
     notions = spec["notions"]
     nids = [n["id"] for n in notions]
     sim_list = (sims or {}).get("simulations", [])
@@ -238,14 +274,14 @@ def build_html(spec, sims=None, extra=None, skin=None, design="taste", seed=None
         raise TrainingError("; ".join(bad))
     table = collect_math(list(strings(spec)) + list(strings(sims or {})) + list(strings(extra)))
 
-    spec = dict(spec, skin=None)
+    spec = dict(spec, skin=None, address=address)
     ppage = practice.build_html(spec, skin)
     pcss, pdata, pcode = engine(ppage, "tp-p")
     parts = [pdata]
     css = [pcss, ".tp-p.hold{display:none}"]
     codes = [pcode]
     if sim_list:
-        spage = simulation.build_html(dict(sims, lang=lang), skin)
+        spage = simulation.build_html(dict(sims, lang=lang, address=address), skin)
         scss, sdata, scode = engine(spage, "tp-s", (("intro", "s-intro"), ("page-title", "s-page-title"), ("sims", "s-sims")))
         css += [scss, ".tp-s.hold{display:none}"]
         parts.append(sdata)
@@ -318,6 +354,8 @@ def build(practice_path, out_path, sim_path=None, training_path=None, skin=None,
     if sims:
         serrs, sims = simulation.validate_spec(sims)
         errs += serrs
+    if (extra or {}).get("address") not in (None, "tu", "vous"):
+        errs.append("training.json address: must be 'tu' or 'vous'")
     if errs:
         return 1, "invalid input:\n  - " + "\n  - ".join(errs)
     try:
@@ -527,7 +565,7 @@ function slot(n) { return $('[data-slot="' + n + '"]'); }
 function wrap(node, scope) { var w = document.createElement("div"); w.className = scope; w.appendChild(node); return w; }
 /* the cards the two engines draw go to their notions */
 function place() {
-  $$("#items > section.card").forEach(function (c) { var n = notionOf[c.dataset.id]; if (n && slot(n)) slot(n).appendChild(wrap(c, "tp-p")); });
+  $$("#items > section.card").forEach(function (c) { var n = notionOf[c.dataset.id]; if (n && slot(n)) slot(n).insertBefore(wrap(c, "tp-p"), $(".sais", slot(n))); });
   $$("#s-sims > section.card").forEach(function (c) {
     var id = c.getAttribute("data-sim"), n = simNotion[id]; if (!n || !slot(n)) return;
     var w = wrap(c, "tp-s"); w.id = "sim-" + id;
@@ -708,6 +746,19 @@ def autotest():
         if re.search(r'data-tirage="[^"]*"', other.read_text(encoding="utf-8")).group(0) == re.search(r'data-tirage="[^"]*"', page).group(0):
             bad.append("the seed does not reach the deal")
         plain = pathlib.Path(tmp) / "t4.html"
+        vous_extra = pathlib.Path(tmp) / "training-vous.json"
+        vous_extra.write_text(json.dumps(dict(json.loads((ex / "training.json").read_text(encoding="utf-8")), address="vous"), ensure_ascii=False), encoding="utf-8")
+        vous = pathlib.Path(tmp) / "vous.html"
+        if build(ex / "practice.json", vous, ex / "simulation.json", vous_extra)[0]:
+            bad.append("the « vous » page was not built")
+        else:
+            vtext = vous.read_text(encoding="utf-8")
+            for want in ("Entraînez-vous", "Votre réponse", "Votre prédiction"):
+                if want not in vtext:
+                    bad.append(f"« vous » page: {want!r} missing")
+            for tu in ("Entraîne-toi", "Ta réponse", "Ta prédiction"):
+                if tu in vtext:
+                    bad.append(f"« vous » page: {tu!r} still there")
         code, msg = build(ex / "practice.json", plain, ex / "simulation.json", ex / "training.json", design="plain")
         ptext = plain.read_text(encoding="utf-8") if not code else ""
         if code or "data-tirage" in ptext or "@layer taste" in ptext or "__" + "TASTE" in ptext:
@@ -732,7 +783,10 @@ def browser_check(path):
     import os
     with sync_playwright() as p:
         b = None
-        for opts in ({"channel": "chrome"}, {}, {"executable_path": os.environ.get("TC_CHROMIUM", "/opt/pw-browsers/chromium")}):
+        import glob
+        found = sorted(glob.glob(os.path.join(os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers"), "chromium-*", "chrome-*", "chrome")))
+        exe = os.environ.get("TC_CHROMIUM") or (found[-1] if found else "/opt/pw-browsers/chromium")
+        for opts in ({"channel": "chrome"}, {}, {"executable_path": exe}):
             try:
                 b = p.chromium.launch(**opts)
                 break
@@ -755,6 +809,11 @@ def browser_check(path):
         placed = pg.evaluate("document.querySelectorAll('.slot .card').length")
         if left or not placed:
             bad.append(f"{left} cards not placed, {placed} placed")
+        # the last step of every notion is "I can do it alone", after its exercises and simulations
+        order = pg.evaluate("""[...document.querySelectorAll('.slot')].map(s => [...s.children].map(c =>
+            c.classList.contains('sais') ? 'sais' : c.classList.contains('tp-s') ? 'sim' : 'ex').join(','))""")
+        if any(o and (o.split(",")[-1] != "sais" if "sais" in o else False) for o in order):
+            bad.append(f"'I can do it alone' is not the last step of its notion: {order}")
         # a link opens the step that holds its target (the frame shows one step at a time)
         sim = pg.evaluate("document.querySelector('.slot .tp-s').id")
         pg.evaluate(f"location.hash = '#{sim}'")

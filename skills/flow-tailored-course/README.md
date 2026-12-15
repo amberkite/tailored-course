@@ -73,7 +73,7 @@ The intake asks which skin to use; the course header carries it (`skin: lisible`
 
 See them side by side: [`examples/layout/Skins_showcase.pdf`](examples/layout/Skins_showcase.pdf).
 
-<img src="../../docs/assets/skins-showcase.png" alt="The same course pages in the four skins">
+<img src="../../docs/assets/skins-showcase.png" alt="The same course pages in four skins">
 
 The practice, Explore and video pages
 take the same font and colours. Every HTML page is deterministic and self-contained: no AI, no key,
@@ -237,7 +237,7 @@ Professional example:
 `examples/fractions-fr/` is a complete, fictional delivery (a French course on adding fractions for "Léa, 13"):
 three notions, figures drawn with `scripts/svg_kit.py`, prerequisites with a made-up programme as source, every
 output, `Components/` and its zip. Its README gives the commands to rebuild it. `examples/ddd-en/` is a
-professional example in English (domain-driven design), and `examples/layout/` shows the four skins and the layout explorer.
+professional example in English (domain-driven design), and `examples/layout/` shows four skins and the layout explorer.
 
 | Example | Language | Learner |
 |---|---|---|

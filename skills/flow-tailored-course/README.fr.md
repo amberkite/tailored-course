@@ -73,7 +73,7 @@ de texte tient 45 à 70 caractères par ligne, aux 10,5 pt par défaut elle pren
 
 Les quatre côte à côte : [`examples/layout/Skins_showcase.pdf`](examples/layout/Skins_showcase.pdf).
 
-<img src="../../docs/assets/skins-showcase.png" alt="Les mêmes pages de cours dans les quatre habillages">
+<img src="../../docs/assets/skins-showcase.png" alt="Les mêmes pages de cours dans quatre habillages">
 
 Les pages d'entraînement, Explore et
 vidéo prennent la même police et les mêmes couleurs. Toute page HTML est déterministe et autonome :
@@ -243,7 +243,7 @@ Exemple professionnel :
 pour « Léa, 13 ans ») : trois notions, des figures dessinées avec `scripts/svg_kit.py`, des prérequis sourcés
 sur un programme inventé, toutes les sorties, `Components/` et son zip. Son README donne les commandes pour le
 refaire. `examples/ddd-en/` est un exemple professionnel en anglais (domain-driven design), et
-`examples/layout/` montre les quatre habillages et l'explorateur de mise en page.
+`examples/layout/` montre quatre habillages et l'explorateur de mise en page.
 
 | Exemple | Langue | Apprenant |
 |---|---|---|

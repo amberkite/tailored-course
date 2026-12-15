@@ -91,13 +91,13 @@ Pages rendered from the fictional examples in
 </table>
 
 <details>
-<summary><b>Four skins and a layout explorer</b></summary>
+<summary><b>Five skins and a layout explorer</b></summary>
 
 <br>
 
-The same short course in the four skins (`basic`, `clean`, `lisible`, `encre`):
+The same short course in four of the five skins (`basic`, `clean`, `lisible`, `encre`; `encyclo` is not in the picture):
 
-<img src="docs/assets/skins-showcase.png" alt="The same course pages in the four skins">
+<img src="docs/assets/skins-showcase.png" alt="The same course pages in four skins">
 
 The layout explorer paginates a course live in the browser at each change of profile, skin or setting:
 

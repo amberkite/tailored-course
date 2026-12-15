@@ -30,7 +30,7 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
 | `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |
 | `secondary` | the numbers of the secondary sections, which get the links back (§8): `5, 6, 7, 9`; `none`; absent, found from their titles |
-| `skin` | the style chosen in the intake (F4): `basic`, `clean`, `lisible` or `encre` |
+| `skin` | the style chosen in the intake (F4): `basic`, `clean`, `lisible`, `encre` or `encyclo` |
 | `profile` | the layout chosen in the intake (F5): `eco` (the default), `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`; `size:`, `density:`, `support:`, `writing:` override one setting (`print.md` §5) |
 
 The renderers refuse a header with neither `skin:` nor `profile:` (exit 2): the style and the layout are
@@ -46,7 +46,9 @@ The `for` line is the only place the profile appears in the course. `export_note
 drops it.
 
 Headings: `#` section, `##` part, `###` notion or exercise, `####` below. Maths in KaTeX
-between `$...$` and `$$...$$`. Every page of a section gets a footer: at the left the `footer` text, or
+between `$...$` and `$$...$$`. A word or an acronym inside a formula goes in `\text{}`
+(`$\text{VAN} = \sum \dots$`, `$\text{NPV}$`): bare letters are set as a product of variables, in
+italics and spaced as such. Every page of a section gets a footer: at the left the `footer` text, or
 "Section N · Title" when the header has none; at the right "Section N - page i/Y". The footer is text only
 (a page artifact of the PDF/UA-1 file, with no link in the Typst PDF).
 

@@ -183,6 +183,33 @@ I18N = {
     },
 }
 
+
+# French « vous » (an adult learner): only the strings that address the learner change.
+FR_VOUS = {
+    "your_answer": "Votre réponse",
+    "fb_partial": "La valeur est juste. Simplifiez encore la fraction, puis revérifiez.",
+    "fb_wrong": "Pas encore. Ce n'est pas la valeur attendue : relisez l'énoncé, demandez l'indice ou essayez à nouveau.",
+    "fb_empty": "Écrivez ou choisissez une réponse, puis cliquez sur Vérifier.",
+    "fb_manual": "Pas de correction automatique pour cette question : comparez avec la solution, puis notez-vous.",
+    "rate_title": "Comment l'avez-vous trouvé ? Notez-vous honnêtement.",
+    "rate_group": "Votre note, comme les quatre boutons d'Anki",
+    "criteria": ["votre réponse est fausse, ou juste par hasard, ou vous n'avez pas su démarrer",
+                 "votre réponse est juste, mais après un long effort, une hésitation ou en regardant un indice",
+                 "votre réponse est juste, après un temps de réflexion normal",
+                 "votre réponse est juste tout de suite, et vous sauriez l'expliquer"],
+    "gap_intro": "Pour chaque notion, la pire note obtenue. À revoir ou Difficile : relisez le passage indiqué.",
+    "intro": "Répondez, cliquez sur Vérifier, puis notez-vous avec les quatre notes. Avec « Nouvelle série », les nombres de certains items changent ; la même série revient à chaque ouverture. Vos réponses restent dans ce navigateur, sur cet appareil.",
+    "choose": "Choisissez une réponse",
+}
+
+
+def labels(lang, address=None):
+    """The interface strings: French « vous » when the spec says "address": "vous", else the default (« tu » in French)."""
+    base = dict(I18N[lang])
+    if lang == "fr" and address == "vous":
+        base.update(FR_VOUS)
+    return base
+
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="__LANG__">
 <head>
@@ -371,6 +398,8 @@ function rich(text) {
 /* ---------- answer checking ---------- */
 function parseNum(raw) {
   var s = String(raw).replace(/\u2212/g, "-").replace(/\s+/g, " ").trim(), m;
+  s = s.replace(/^[\u20ac$\u00a3] ?| ?(?:[\u20ac$\u00a3%]|EUR)$/g, "");  /* "12 %", "1 687,30 \u20ac" */
+  if (/^[+-]?\d{1,3}(?: \d{3})+(?:[.,]\d+)?$/.test(s)) s = s.replace(/ /g, "");  /* thousands: "1 687,30" */
   if (!s) return null;
   if ((m = /^([+-]?)(\d+) (\d+) ?\/ ?(\d+)$/.exec(s))) {
     var w = +m[2], n = +m[3], d = +m[4]; if (!d) return null;
@@ -607,6 +636,8 @@ def validate_spec(spec):
         errs.append("title: non-empty string required")
     if spec.get("lang") not in I18N:
         errs.append("lang: must be 'fr' or 'en'")
+    if spec.get("address") not in (None, "tu", "vous"):
+        errs.append("address: must be 'tu' or 'vous' (French only; 'vous' for an adult learner)")
     notions = spec.get("notions")
     ids = set()
     if not isinstance(notions, list) or not notions:
@@ -715,7 +746,7 @@ def build_html(spec, skin=None, template=None):
     data = {
         "slug": slugify(spec["title"]),
         "seed": str(spec.get("course_id") or slugify(spec["title"])),
-        "i18n": I18N[lang],
+        "i18n": labels(lang, spec.get("address")),
         "notions": spec["notions"],
         "items": spec["items"],
     }
@@ -791,6 +822,21 @@ def static_checks(html_path, spec):
     return problems
 
 
+
+
+def _js_function(name):
+    """The source of one top-level function of the page script (the page wraps them, so a test cannot call them)."""
+    import re
+    one_line = re.search(r"\nfunction %s\(.*}\n" % name, HTML_TEMPLATE)
+    return (one_line or re.search(r"\nfunction %s\(.*?\n}\n" % name, HTML_TEMPLATE, re.S)).group(0)
+
+def _chromium_path():
+    """A Chromium that Playwright did not download itself (TC_CHROMIUM wins)."""
+    import glob
+    import os
+    found = sorted(glob.glob(os.path.join(os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers"), "chromium-*", "chrome-*", "chrome")))
+    return os.environ.get("TC_CHROMIUM") or (found[-1] if found else "/opt/pw-browsers/chromium")
+
 def browser_checks(html_path, spec):
     """Drive the page with Playwright. Return (problems, note)."""
     try:
@@ -801,13 +847,15 @@ def browser_checks(html_path, spec):
     url = Path(html_path).resolve().as_uri()
     rate_labels = I18N[spec["lang"]]["ratings"]
     with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch(channel="chrome")
-        except Exception:
+        browser, exc = None, None
+        for opts in ({"channel": "chrome"}, {}, {"executable_path": _chromium_path()}):
             try:
-                browser = p.chromium.launch()
-            except Exception as exc:
-                return [], "no browser could be launched (%s): browser checks skipped" % str(exc).splitlines()[0]
+                browser = p.chromium.launch(**opts)
+                break
+            except Exception as err:  # noqa: PERF203
+                exc = err
+        if browser is None:
+            return [], "no browser could be launched (%s): browser checks skipped" % str(exc).splitlines()[0]
         try:
             ctx = browser.new_context(viewport={"width": 900, "height": 1000})
             page = ctx.new_page()
@@ -815,6 +863,10 @@ def browser_checks(html_path, spec):
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: errors.append("pageerror: %s" % e))
             page.goto(url, wait_until="load")
+            for raw, want in (("1 687,30", 168730), ("1\u00a0687,30 \u20ac", 168730), ("12 %", 12), ("2 3/4", 11)):
+                got = page.evaluate("(r) => { %s %s var x = parseNum(r); return x && x.n; }" % (_js_function("gcd"), _js_function("parseNum")), raw)
+                if got != want:
+                    problems.append("parseNum(%r) gave %r, not %r" % (raw, got, want))
             card = lambda i: page.locator('section.card[data-id="%s"]' % i)
 
             # right answer on the first fraction item

@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.14.0'
+  version: '0.15.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -81,12 +81,13 @@ capability your agent may lack, use the fallback and tell the user once:
 
 The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
 
-**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked, step 0) and written
+**Skins (the look).** Five skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked, step 0) and written
 `skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
 `basic` (default, no particular need: blue titles, tinted boxes), `clean` (calm, one accent colour, made for
 the screen), `lisible` (children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet,
-line height 1.5, emphasis in bold only) and `encre` (black-and-white laser print, adults in training: rules
-and symbols, no colour fill).
+line height 1.5, emphasis in bold only) `encre` (black-and-white laser print, adults in training: rules
+and symbols, no colour fill) and `encyclo` (a reference encyclopedia: Times, small-capital titles, dropped
+capitals, fine rules).
 Every skin keeps every feature (zones, typed boxes, pagination per section, cheat sheet, questions kept on
 one page, cover, contents); at 12 to 14 pt the text column holds 45 to 70 characters per line, at 10 and
 10.5 pt (the default `eco`) it runs the full width (`references/print.md` §0, §4).
@@ -293,6 +294,9 @@ and let them keep, remove or add.
   prerequisite, the same four ratings), before the entry quiz.
 - Each prerequisite gets a **one-page catch-up sheet** in Annex A ("Prerequisites to
   review"), linked from its mini-test question, and its own Anki cards (tag `prereq`).
+- **No programme or framework** (an adult, a work subject): take the prerequisites from what the
+  notions use (a formula, a term, a tool), with the course or text that defines them as the source;
+  say in the list that no official framework was found.
 - **Done when**: every notion lists its prerequisites with a source (or "none at this
   level"), and the user has validated the list.
 
@@ -301,6 +305,8 @@ Turn the intake into a **learner sheet** (`Components/learner.md`, local only): 
 mapped to notions, typical errors (they will feed the "Pitfall" boxes), what is already
 mastered, interests ranked by the user, goals and dreams, people who inspire the learner,
 humour yes or no, the current level (D4), reading needs only if the user stated them (never asked).
+When the user names no typical error (often for an adult), take the "Pitfall" boxes from the errors
+commonly made in the domain, each with its source; never invent one for this learner.
 - **Done when**: each notion has a "why this learner needs it" line, and each interest is
   matched to at least one notion where it can carry the structure of a problem.
 

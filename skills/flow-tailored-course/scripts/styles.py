@@ -79,6 +79,22 @@ def values(name):
     return dict(STYLES[name])
 
 
+def style_id(name):
+    """The id of a style from its id or its shown name in any language ("Aéré", "N&B condensé"),
+    case and accents ignored."""
+    import unicodedata
+
+    def key(s):
+        s = unicodedata.normalize("NFD", str(s)).encode("ascii", "ignore").decode().lower()
+        return "".join(c for c in s if c.isalnum())
+    want = key(name)
+    for sid in STYLES:
+        shown = [labels(lg)["names"][sid] for lg in ("fr", "en")]
+        if want in [key(sid)] + [key(n) for n in shown]:
+            return sid
+    raise StyleError(f"unknown style '{name}'; admitted styles: {', '.join(STYLES)}")
+
+
 def profile_of(choice):
     """The profile of layout.py nearest to a full choice (fewest differences; ties: PROFILES order)."""
     return min(layout.PROFILES, key=lambda p: sum(1 for k in KEYS if layout.PROFILES[p][k] != choice[k]))
@@ -245,6 +261,9 @@ def autotest():
     # A setting changed by hand keeps the base the user started from.
     c = dict(values("encyclopedie"), size="14")
     ok(describe(c, "en", "encyclopedie")["base"] == "encyclopedie", "hand change keeps its base")
+    # The shown names are accepted as well as the ids.
+    for shown, sid in (("Aéré", "aere"), ("N&B condensé", "nb-condense"), ("encyclopédie", "encyclopedie"), ("Standard", "standard")):
+        ok(style_id(shown) == sid, f"style_id {shown}")
     # header() and options() round-trip through layout.resolve().
     for s in STYLES:
         for change in ({}, {"size": "13"}, {"skin": "encre", "writing": "large"}, {"support": "tablet"}):
@@ -311,12 +330,13 @@ def main():
             print(json.dumps(recommend(layout.parse_learner(args[1]), _lang(args)), ensure_ascii=False, indent=1))
             return 0
         if args[:1] == ["--header"] and len(args) >= 2:
-            choice = values(args[1])
+            sid = style_id(args[1])
+            choice = values(sid)
             if "--set" in args:
                 for pair in args[args.index("--set") + 1].split(","):
                     k, _, v = pair.partition("=")
                     choice[k.strip()] = v.strip()
-            print("\n".join(header(choice, args[1])))
+            print("\n".join(header(choice, sid)))
             return 0
     except (StyleError, layout.LayoutError) as e:
         print(f"error: {e}")

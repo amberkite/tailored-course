@@ -1,7 +1,7 @@
 kicker: Tailored course
 title: {{Course title}}
 subtitle: {{One-line subtitle}}
-for: <b>For {{first name or nickname}}</b>, {{age}}, {{year or training}}. {{Interests in one sentence.}} {{Reported gap, in one sentence.}}
+for: <b>For {{first name or nickname}}</b>, {{age}}, {{year or training}}. {{Interests in one sentence.}}
 footer: {{Course title}} · tailored course
 hero: figures/hero.svg
 lang: en

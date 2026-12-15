@@ -16,6 +16,7 @@ Same source format as the course (`course-structure.md` §1), with `cheat` omitt
 |---|---|
 | Title | subject, "Mock exam", the notions covered |
 | Duration | the real exam's duration when known; otherwise about 1.5 times the sum of expected answer times |
+| No exam ahead | an adult or a work subject with no exam: call it a "self-check" in the title, keep the timed sitting and the marking, and say the score is for the learner only |
 | Total and marking | total points; points per question shown next to it |
 | Allowed material | as in the real exam (calculator, formula sheet, nothing) |
 | Conditions | one sitting, timed, alone, course and cards closed, phone away |
