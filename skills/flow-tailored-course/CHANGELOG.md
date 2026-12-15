@@ -29,6 +29,9 @@
   - **French « vous » skeletons:** `course-skeleton.fr-vous.md` and `mock-exam-skeleton.fr-vous.md`
     for an adult learner; `scripts/check_skeletons.py` keeps them in step with the « tu » ones
     (same headings, boxes, markers and links, no « tu » word left). The skeletons list `encyclo`.
+  - **New `scripts/mock_check.py`:** the marking of a mock exam adds up (total, sub-questions, answer
+    key and its table), and no statement shares a formula or 8 words with the course. It found two
+    entry-quiz sums reused in the fractions example's mock exam: changed (2/9 + 5/9, 1/3 + 1/5).
   - **`cover: no`** in a header: no cover page, a title block opens the first section (Typst). The
     mock-exam skeletons set it: a 4-page mock exam loses a page of contents for two sections.
 - **Shared Typst PDF brick:** the LaTeX checks and rewrites for mitex now come from a pinned copy of a

@@ -399,9 +399,10 @@ format of the real exam when one exists. Use `templates/mock-exam-skeleton.<lang
 (French and English skeletons provided). Answers go in a separate
 file. No question is copied word for word from the course: same skills, new wording and new
 numbers. Verify the answers like step 4.
-- **Done when**: `Components/mock-exam.md` and `Components/mock-exam-answers.md` exist, the
-  marking scheme adds up to the stated total, and a comparison with the course questions
-  finds no identical statement.
+- **Done when**: `Components/mock-exam.md` and `Components/mock-exam-answers.md` exist and
+  `python3 "$SKILL_DIR/scripts/mock_check.py" Components/mock-exam.md Components/mock-exam-answers.md --course Components/course.md`
+  exits 0: the marking adds up to the stated total, each question to its sub-questions, the key to
+  the exam, and no statement shares a formula or 8 words with the course.
 
 ### 8. Render
 ```bash

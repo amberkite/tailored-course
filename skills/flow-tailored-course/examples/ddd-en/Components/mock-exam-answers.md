@@ -4,6 +4,7 @@ subtitle: Step-by-step answers, marking, common errors, notion to reread
 footer: Strategic DDD · mock exam answers · after E. Evans, DDD Reference (2015), CC BY 4.0
 lang: en
 skin: clean
+cover: no
 ---
 # How to correct
 *Correct yourself: points per step, then the four ratings*

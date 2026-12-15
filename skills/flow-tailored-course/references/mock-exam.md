@@ -94,7 +94,7 @@ plain list (`- A. ...`) under the instruction, with one zone.
 - For each question, same layout as §3 bis (one `###` per question, one line per sub-question): the full step-by-step solution, the points per step, the common errors
   and how many points they lose, and the notion to reread (link to the course by its name,
   since the PDFs are separate).
-- Marking adds up exactly to the stated total (check it).
+- Marking adds up exactly to the stated total: `scripts/mock_check.py` checks it, with the sub-questions and the answer key.
 - After correction: the learner rates each question with the four ratings, adds the errors
   to the error log (course section 4), and reopens the notions rated Again or Hard.
 - Every answer is verified like the course (sympy checks or the sourced facts table).
