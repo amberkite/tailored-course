@@ -68,8 +68,8 @@ Not counted by the tool, checked by hand:
 
 1. **course**: `check_skeletons` now reads its templates in its shell (done in the commit that adds
    this page); the three other checks were already pure. What is left is `dossier`, to clean once the
-   open Atelier work on it has landed: the Dossier keeps the chosen style as plain values and the surface names it (removes
-   the upstream import); the time of an event is passed in, not read (clock); reading and writing
+   open Atelier work on it has landed: the style is no longer asked in the intake but at the render
+   step, and the output plan moves to presentation ([ADR 0006](adr/0006-style-chosen-after-content.md); removes the upstream import); the time of an event is passed in, not read (clock); reading and writing
    files moves to the command shell (disk). The course rules then run as pure functions.
 2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
    course reader to its own module.

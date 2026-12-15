@@ -12,3 +12,4 @@ One file per decision that shapes the project, numbered in order. Copy [`0000-te
 | [0003](0003-atelier-claude-ai-page.md) | An optional claude.ai page, the Atelier, over the same steps | accepted |
 | [0004](0004-shared-bricks.md) | Shared bricks: one source, pinned copies, and what stays home | accepted; its Chromium point superseded by 0005 |
 | [0005](0005-typst-only-pdf-engine.md) | Typst is the only PDF engine: the Chromium engine is retired | accepted |
+| [0006](0006-style-chosen-after-content.md) | The style is chosen once the content exists, as a choice of output | accepted |

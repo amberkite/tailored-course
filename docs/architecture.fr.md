@@ -51,8 +51,8 @@ Hors outil, relevé à la main :
 
 1. **course** : `check_skeletons` lit désormais ses gabarits dans sa coquille (fait dans le commit
    qui ajoute cette page) ; les trois autres contrôles étaient déjà purs. Reste `dossier`, à nettoyer
-   une fois fusionné le travail en cours sur l'Atelier : le Dossier garde le style choisi en valeurs brutes et la surface le nomme (fin de
-   l'import vers l'aval) ; l'heure d'un événement est passée en paramètre (horloge) ; lire et écrire
+   une fois fusionné le travail en cours sur l'Atelier : le style ne se demande plus au cadrage mais à
+   l'étape de rendu, et le plan de sortie passe dans `presentation` ([ADR 0006](adr/0006-style-chosen-after-content.fr.md) ; fin de l'import vers l'aval) ; l'heure d'un événement est passée en paramètre (horloge) ; lire et écrire
    les fichiers passe dans la coquille de la commande (disque). Les règles du cours deviennent des
    fonctions pures.
 2. **rendering** : casser le cycle `autolinks` / `render_pdf` / `render_typst` en sortant le lecteur de
