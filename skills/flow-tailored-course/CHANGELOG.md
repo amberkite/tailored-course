@@ -8,6 +8,10 @@
   written in interval notation. Sliders change the parameters (`a*x^2+b*x+c`). Double roots, where
   the sign does not change, are found too. Everything is computed on the window only, and the page
   says so: its ends are the window's, never infinity. Self-test: second-degree and rational cases.
+- **Training page on older Safari and iPad:** checked against the MDN compatibility data (not a real
+  Safari, see `docs/compatibility-sources.md`). The colours no longer depend on `light-dark()` (Safari
+  17.5): before it, the page takes the same colours from the system's light or dark setting. The top
+  bar gets a solid fallback and the `-webkit-` blur. Taste design from Safari 16.2, plain from 15.4.
 
 ## 0.13.0 - 2026-12-14
 **What the first real test taught, part 2: formula PDFs, scope, Typst layout.**

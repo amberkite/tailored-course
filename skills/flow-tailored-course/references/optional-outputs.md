@@ -75,6 +75,9 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   Chromium). Formulas are MathML made at build time (`latex2mathml`); a formula made in the page
   by a number generator shows as text. Light and dark (the exercise cards stay light), readable from
   320 px wide, skip link, landmarks, one scroll-driven animation (off with reduced motion).
+- **Browsers:** Taste design from Safari and iPadOS 16.2, plain design from 15.4 (MDN compatibility
+  data, not a live Safari test: `docs/compatibility-sources.md` of the repository). For an older iPad,
+  build with `--design plain`.
 - The answers, ratings and boxes stay in the browser (local storage), never sent.
 
 ## 2b. Exercises (the `practice.json` part)

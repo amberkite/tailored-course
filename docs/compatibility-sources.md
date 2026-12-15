@@ -51,3 +51,23 @@ compatibility table as a fact.
   renderers refuse a course whose header names neither `skin:` nor `profile:` (exit 2).
 - Not tried in a live session of Codex, Gemini CLI, Cursor, Copilot, Claude.ai or the
   Claude API: only the files and paths were checked. Reports are welcome.
+
+## Browsers (the HTML outputs)
+
+Read on **2026-12-15** from the MDN browser-compat-data package **8.1.13** (npm
+`@mdn/browser-compat-data`), against the Training page built from `examples/fractions-fr` in both
+designs and a simulation page. **No real Safari was run**: this is what the data says, not a live test.
+
+| Feature in the page | Safari / iPadOS | If missing |
+|---|---|---|
+| `color-mix()` (171 uses in the Taste kit, 1 in the plain design) | 16.2 | Taste design: colours of the dealt palette lost. Plain design: a solid top bar (fallback in place). |
+| `light-dark()` | 17.5 | Fallback in place since 0.14.0: the same colours by the system's light or dark setting. |
+| `@container`, `container-type` (Taste) | 16 | The Taste layout stays in its narrow form. |
+| `:has()`, `oklch()`, `svh`/`dvh`, `@layer`, `inert`, `scroll-behavior` | 15.4 to 15.5 | Minor. |
+| `backdrop-filter` | 18 (`-webkit-` prefix earlier, now written) | The top bar is not blurred. |
+| `text-wrap: balance` / `pretty`, `animation-timeline`, `accent-color`, `content-visibility` | 17.5 to 26.2 | Ignored: plain wrapping, no scroll animation, default control colour. |
+| `requestIdleCallback` | not supported | Guarded in the Taste kit (`setTimeout` instead). |
+| MathML `<math>` | 5.1 | Shown. |
+
+**Result:** plain design from Safari and iPadOS **15.4**; Taste design (the default) from **16.2**.
+The simulation page asks nothing beyond 14.1.
