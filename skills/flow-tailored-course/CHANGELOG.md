@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0 - 2026-12-15
+**Typst reads every formula measured so far; the second real test.**
+- **Two formulas no longer need Chromium:** `\overparen{AB}` (an arc) becomes `\overset{\frown}{AB}`
+  and `alignat` becomes `aligned` before mitex reads them. Measured on the first real course and the
+  examples: no formula needs the Chromium engine any more; it stays the fallback for a macro that
+  neither mitex nor these rewrites know.
+
 ## 0.14.0 - 2026-12-15
 **A simulation for inequalities.**
 - **New widget `sign-chart`** in `build_simulation_html.py` (so also in the Training page): a number

@@ -114,6 +114,25 @@ def mitex_commands():
     return set(re.findall(r'(?m)^  "?([A-Za-z@][A-Za-z@*]*)"?\s*:', body)) | MITEX_BUILTIN
 
 
+# LaTeX that KaTeX reads and mitex 0.2.8 does not, rewritten to an equivalent that mitex reads:
+# \overparen{AB} (an arc, French geometry) and alignat (aligned with a column count).
+_REWRITES = (
+    (re.compile(r"\\overparen\b"), r"\\overset{\\frown}"),
+    (re.compile(r"\\begin\{alignat\*?\}\{\d+\}"), r"\\begin{aligned}"),
+    (re.compile(r"\\end\{alignat\*?\}"), r"\\end{aligned}"),
+)
+
+
+def rewrite_latex(md_text):
+    """The course text with the formulas that mitex cannot read rewritten (_REWRITES); the rest unchanged."""
+    def one(m):
+        f = m.group(0)
+        for rx, to in _REWRITES:
+            f = rx.sub(to, f)
+        return f
+    return re.sub(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", one, md_text, flags=re.S)
+
+
 def unknown_macros(md_text, known=None):
     """LaTeX commands or environments of the formulas that mitex does not know (sorted)."""
     known = known or mitex_commands()
@@ -629,6 +648,7 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if not meta.get("title", "").strip():  # PDF/UA-1 needs a document title: the first section, else the file name
         meta["title"] = plain(sections[0][0]).strip() or md_path.stem
     labels = render_pdf.load_labels(meta.get("lang", "en"))
+    sections = [(t, k, rewrite_latex(c)) for t, k, c in sections]
     wrong = [f for _, _, c in sections for f in latex_problems(c)]
     if wrong:
         print(f"FAILED: {len(wrong)} formula(s) in error: {wrong}")
@@ -788,6 +808,9 @@ def autotest():
     known = mitex_commands()
     if len(known) < 500 or not {"frac", "dfrac", "sqrt", "pmatrix", "left"} <= known:
         bad.append(f"mitex command list unreadable ({len(known)} commands)")
+    rw = rewrite_latex(r"arc $\overparen{AB}$ and $$\begin{alignat}{2} x &= 1 \\ y &= 2 \end{alignat}$$ but \overparen outside")
+    if unknown_macros(rw, known) or "\\overparen outside" not in rw or "{aligned}" not in rw:
+        bad.append(f"rewrite_latex: {rw!r} still has macros unknown to mitex {unknown_macros(rw, known)}")
     if unknown_macros(r"$\frac{a}{b} + \foo{x}$ and $$\begin{weird}x\end{weird}$$", known) != ["\\foo", "{weird}"]:
         bad.append("unknown_macros: \\foo and {weird} not reported")
     for ex in sorted(SKILL.glob("examples/*/Components/*.md")):

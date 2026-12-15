@@ -417,7 +417,8 @@ options): every skin, no browser, under a second for a long course, the same PDF
 offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged, every formula with its LaTeX
 as alt text, every figure with its caption). Chromium is the fallback: when Typst stops (exit 1 or 2),
 read the message, then rerun the same command with `--engine chromium`. Typst stops on a LaTeX macro
-it does not know (the message names it): rewrite the formula with a common command, or use Chromium.
+it does not know (the message names it; `\overparen` and `alignat` are rewritten for it): rewrite the
+formula with a common command, or use Chromium.
 In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
 artifact): the bookmarks and the contents on the cover lead to each section.
 **Footer and figures.** The `footer:` text of the header stands at the left of the footer of every page, cover
