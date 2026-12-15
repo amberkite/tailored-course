@@ -33,6 +33,6 @@ Instructions for coding agents working in this repository. *Français plus bas.*
   `skills/build-anki-deck/SKILL.md`. Quand une demande correspond à la `description` d'une skill, lire
   son `SKILL.md` et le suivre.
 - Il faut un shell et Python 3.10 ou plus (`requirements.txt` de chaque skill ; Chromium pour
-  Playwright est facultatif, pour le moteur PDF de repli de `flow-tailored-course` et quelques autotests). Installation par agent : `docs/agents.fr.md`.
+  Playwright est facultatif, pour quelques autotests de `flow-tailored-course` ; le PDF se passe de navigateur). Installation par agent : `docs/agents.fr.md`.
 - Pour modifier le dépôt : `CONTRIBUTING.fr.md`, commits conventionnels, tous les `--autotest` à 0,
   documentation dans les deux langues, aucune donnée personnelle dans les exemples.

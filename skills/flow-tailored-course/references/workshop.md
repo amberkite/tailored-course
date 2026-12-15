@@ -53,6 +53,8 @@ writes), **calc** (a program: same input, same result), **you** (the user decide
    path (`as` = the path in the zip: `index.html`, `tc/...`, `py/...`, `fonts/...`, `pdfjs/...`,
    `engine.json`, `assets.json`, `intake.json`, `styles.json`, `steps.json`, ...), title "Atelier
    Tailored Course". About 53 MiB: under the 64 MiB of one publication.
+   A build of your own: run `python3 scripts/test_workshop.py DIR` first (the release job does): the
+   engine in headless Chromium must give the same PDF as `render_typst.py`, PDF/UA-1 with its fields.
 3. Then `declare_capabilities` (read_declaration first) with
    `{"db": {"rules": [{"path": "", "read": "admin", "write": "admin"}]}, "downloads": true, "comments": {}}`:
    the owner alone reads and writes the Dossiers; `comments` lets the page send its commands to you.
