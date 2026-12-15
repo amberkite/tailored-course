@@ -251,7 +251,8 @@ def check_page(drv, path, design, scheme, base):
         drv.reload()
         wait(drv, "document.readyState === 'complete'")
         if not drv.js("var c = document.querySelector(arguments[0]); return !!(c && c.checked)", sel):
-            bad.append(f"{tag} 3: the box is not ticked after a reload (storage: {drv.js('try { localStorage.setItem(\"t\", 1); return \"ok\"; } catch (e) { return String(e); }')})")
+            store = drv.js("try { localStorage.setItem('t', 1); return 'ok'; } catch (e) { return String(e); }")
+            bad.append(f"{tag} 3: the box is not ticked after a reload (storage: {store})")
     # 4: Page Down, from the top, down to the summary
     drv.js("location.hash = ''; window.scrollTo(0, 0); document.activeElement && document.activeElement.blur(); return 0")
     drv.js("document.body.focus && document.body.focus(); return 0")
