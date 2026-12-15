@@ -161,6 +161,14 @@ def run():
                         bad.append(f"scenario 2: the message is {msg!r}, want the platform's {REFUSED!r}")
                     if calls != 1:
                         bad.append(f"scenario 2: {calls} upload calls for one refused file, want 1")
+                    # a Word file: said before any upload, with the way out
+                    before = page.evaluate("window.__calls.upload")
+                    page.set_input_files("#f-doc", files=[{"name": "cours.docx", "mimeType":
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "buffer": b"PK"}])
+                    page.wait_for_timeout(300)
+                    msg = page.locator(".drop-msg").inner_text()
+                    if "PDF" not in msg or "cours.docx" not in msg or page.evaluate("window.__calls.upload") != before:
+                        bad.append(f"word file: message {msg!r}, {page.evaluate('window.__calls.upload') - before} upload calls")
                     # delete
                     page.locator("[data-undoc]").first.click()
                     page.wait_for_function("!document.querySelector('.docs li')", timeout=5000)
