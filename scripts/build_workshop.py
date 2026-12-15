@@ -88,7 +88,11 @@ TC_FILES = ("typst_ts_web_compiler.mjs", "typst_ts_web_compiler_bg.wasm")
 PAGE = ("index.html", "methode.js", "atelier.js", "engine.js")
 # What the page's Python needs from the skill, under skill/ in engine.json.
 SKILL_PARTS = ("scripts", "skins", "templates", "schemas", "assets/typst-packages",
+               "assets/typst-pdf", "assets/apkg-core",  # render_typst.py and build_deck.py load them
                "examples/fractions-fr/Components", "examples/ddd-en/Components")
+# assets/ folders the page does not need: fonts come apart (fonts/), the others serve HTML outputs
+# or the release zip, which the Atelier does not build.
+ASSETS_NOT_SHIPPED = {"fonts", "offline", "taste-kit", "page-guard"}
 SKIP_NAMES = {"learner.md", "__pycache__", ".DS_Store"}  # learner.md is personal, never published
 SKIP_SUFFIXES = {".pyc", ".pdf", ".apkg", ".zip"}
 
@@ -275,6 +279,14 @@ def autotest():
     ok("scripts/render_typst.py" in sk and "scripts/dossier.py" in sk and "scripts/styles.py" in sk, "skill scripts")
     ok(any(p.startswith("assets/typst-packages/") for p in sk), "Typst packages")
     ok("examples/fractions-fr/Components/course.md" in sk and "examples/ddd-en/Components/cards.json" in sk, "examples")
+    # every assets/ folder a script reads is shipped (0.15.0 added typst-pdf and broke the page)
+    import re
+    used = {m for f in (SKILL / "scripts").glob("*.py")
+            for m in re.findall(r'"assets"\s*/\s*"([\w-]+)"', f.read_text(encoding="utf-8"))}
+    missing = sorted(u for u in used - ASSETS_NOT_SHIPPED if f"assets/{u}" not in SKILL_PARTS)
+    ok(not missing, f"assets read by the scripts but not shipped: {missing}")
+    ok(any(p.startswith("assets/typst-pdf/") for p in sk) and any(p.startswith("assets/apkg-core/") for p in sk),
+       "typst-pdf and apkg-core shipped")
     ok(not any(p.endswith("learner.md") or p.endswith(".pyc") or "/__pycache__/" in p for p in sk), "no learner.md, no pyc")
     for n in PAGE + ("typst_shim.py", "atelier_py.py"):
         ok((WORKSHOP / n).is_file(), f"workshop/{n}")
