@@ -8,7 +8,8 @@ then correct with a separate answer key.
 - `Components/mock-exam.md` -> `<YYMMDD>_<Subject>_MockExam.pdf` (the statement only).
 - `Components/mock-exam-answers.md` -> `<YYMMDD>_<Subject>_MockExam_Answers.pdf` (key and
   marking). Separate so the learner does not see it first: the course says to open it only after the timed sitting.
-Same source format as the course (`course-structure.md` §1), with `cheat` omitted.
+Same source format as the course (`course-structure.md` §1), with `cheat` omitted and `cover: no`
+(a title block on the first page, no cover page for two sections).
 
 ## 2. Front page (instructions)
 

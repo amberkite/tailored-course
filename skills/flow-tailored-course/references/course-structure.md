@@ -26,6 +26,7 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `for` | who the course is for (first name or nickname, age, year, interests); may contain `<b>` |
 | `footer` | text shown at the left of the footer of every page, cover included, on one line: set smaller when too long, down to 7 pt, then cut with an ellipsis; in the shipped fonts (a character none has prints as `?`); the page label stays at the right (`print.md` §5) |
 | `hero` | cover figure, e.g. `figures/hero.svg` |
+| `cover` | `no`: no cover page; a title block (kicker, title, subtitle, `for`) opens the first section (Typst engine). For a short document: the mock exam and its answer key. Absent: a cover with the contents |
 | `lang` | `fr` or `en` (labels come from `templates/<lang>.json`) |
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
 | `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |

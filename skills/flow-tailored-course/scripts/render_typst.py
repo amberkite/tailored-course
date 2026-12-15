@@ -482,6 +482,12 @@ def skin_has_dropcap(skin):
     return p.is_file() and re.search(r"^\s*dropcap:", p.read_text(encoding="utf-8"), re.M) is not None
 
 
+def has_cover(meta, sections):
+    """A cover page with the contents, unless the header says `cover: no` (a mock exam, its answer
+    key: a page of contents for two sections wastes paper): then a title block opens the first page."""
+    return str(meta.get("cover", "")).strip().lower() not in ("no", "non", "false")
+
+
 def source(meta, sections, base, labels, lay, skin):
     """(Typst source of the whole course, files it refers to)."""
     b = Builder(base, labels, lay, dropcap=skin_has_dropcap(skin))
@@ -543,9 +549,10 @@ def source(meta, sections, base, labels, lay, skin):
               "hero": rel(hero) if hero else None},
         toc=[{"n": n, "title": t, "function": f} for n, (t, f, _) in enumerate(sections)],
         cheat=int(cheat) if cheat and cheat.isdigit() else -1,
+        cover=has_cover(meta, sections),
     )
     doc = (PREAMBLE + f"#let cfg = {tval(cfg)}\n" + template(skin) + "\n#show: course\n"
-           f"#set page(margin: (x: {side}mm))\n#cover()\n" + code + "\n#report()\n")
+           f"#set page(margin: (x: {side}mm))\n" + ("#cover()\n" if cfg["cover"] else "") + code + "\n#report()\n")
     return doc, root
 
 
@@ -784,6 +791,9 @@ def autotest():
         bad.append("assets/typst-pdf/typst_pdf.py differs from its pinned sha256 (TYPST_PDF_PINNED)")
     if (typst_pdf.PACKAGES, typst_pdf.TYPST_PY, typst_pdf.TYPST_VERSION) != (PACKAGES, TYPST_PY, TYPST_VERSION):
         bad.append("the pins of typst_pdf.py and of render_typst.py differ")
+    two, nine = [("a", "", "")] * 2, [("a", "", "")] * 9
+    if not has_cover({}, two) or not has_cover({}, nine) or has_cover({"cover": "no"}, nine) or has_cover({"cover": "non"}, two):
+        bad.append("has_cover: a short document gets a cover, or `cover:` is not obeyed")
     known = mitex_commands()
     if len(known) < 500 or not {"frac", "dfrac", "sqrt", "pmatrix", "left"} <= known:
         bad.append(f"mitex command list unreadable ({len(known)} commands)")

@@ -5,6 +5,7 @@ footer: {{Matière}} · interro blanche
 lang: fr
 skin: {{réponse F4 : basic | clean | lisible | encre | encyclo}}
 profile: {{réponse F5 : eco | struggling-child | pupil | adult-paper | adult-tablet | quick-review}}
+cover: no
 ---
 # Consignes
 *Se mettre en conditions d'examen : une fois, chronométré, sans le cours*
