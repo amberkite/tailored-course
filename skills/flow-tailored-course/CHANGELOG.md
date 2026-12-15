@@ -14,7 +14,7 @@
   Without the capability the page shows no zone and the hint sends to the conversation.
 - **Feedback loop in Suivi** (4 scenarios validated 2026-12-15): « reçue par l'agent à HH:MM » after
   the first event, the current step with its animation (still when less motion is asked) and the
-  time since it started, each step done with its real result, an error with a cross, and after 10
+  time since it started (a clock that moves every second), each step done with its real result, an error with a cross, and after 10
   minutes without news the sentence to copy into the conversation.
 - **The agent's questions and messages live in the Atelier** (5 scenarios validated 2026-12-15):
   `schemas/echange.schema.json`, `dossier.py question` and `message`. The page shows a question as a

@@ -882,7 +882,7 @@ function drawSuivi() {
     const sent = D.commande?.le || '', after = J.filter(e => e.a >= sent);
     const receipt = after.length ? `Commande envoyée à ${esc(hhmm(sent))} · reçue par l’agent à ${esc(hhmm(after[0].a))}` : '';
     const started = cur ? after.filter(e => e.etape === cur.key)[0] : null;
-    const elapsed = started ? ` · étape commencée il y a ${minutesSince(started.a)} min` : '';
+    const elapsed = started && last.etat !== 'fait' ? ` · étape en cours depuis <span class="tick" data-since="${esc(started.a)}">${clock(started.a)}</span>` : '';
     const done = after.filter(e => e.etat === 'fait').map(e => allSteps().find(x => x.key === e.etape)).filter(Boolean);
     const doneList = done.length ? `<ul class="svdone">${[...new Set(done)].map(s => `<li>${icon('i-ok')}${esc(L(s.name))} : ${esc(after.filter(e => e.etape === s.key && e.etat === 'fait').pop().detail)}</li>`).join('')}</ul>` : '';
     html = cur && last.a >= sent
@@ -899,6 +899,13 @@ $('#svnow').addEventListener('click', async e => {
   b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll();
 });
 setInterval(() => { if (!$('#v-suivi').hidden) drawSuivi(); }, 5000);
+// A clock that moves every second while the agent works: the wait is never silent.
+function clock(iso) {
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, '0');
+  return h ? `${h} h ${String(m).padStart(2, '0')} min ${ss} s` : `${m} min ${ss} s`;
+}
+setInterval(() => document.querySelectorAll('[data-since]').forEach(x => { x.textContent = clock(x.dataset.since); }), 1000);
 
 // ---- wiring ---------------------------------------------------------------------------------------
 function drawAll(focus) { drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }

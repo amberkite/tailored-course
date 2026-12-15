@@ -173,10 +173,14 @@ def suivi_checks(browser, origin):
     page.goto(origin + "/index.html#suivi")
     page.wait_for_function("document.querySelector('#svnow')?.textContent.includes('Prérequis')", timeout=15000)
     now = page.locator("#svnow").inner_text()
-    for want, what in (("reçue par l’agent à", "1: no receipt"), ("étape commencée il y a", "2: no elapsed time"),
+    for want, what in (("reçue par l’agent à", "1: no receipt"), ("étape en cours depuis", "2: no elapsed time"),
                        ("6 notions proposées", "3: the done step's result is missing")):
         if want not in now:
             bad.append(f"feedback {what} in {now!r}")
+    t1 = page.locator("#svnow [data-since]").inner_text()
+    page.wait_for_timeout(1300)
+    if page.locator("#svnow [data-since]").inner_text() == t1:
+        bad.append(f"feedback 2: the step clock does not move ({t1!r})")
     if not page.locator("#svnow .pulse").count():
         bad.append("feedback 2: no animation on the current step")
     page.emulate_media(reduced_motion="reduce")
