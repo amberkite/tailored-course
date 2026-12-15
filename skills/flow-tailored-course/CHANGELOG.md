@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.1 - 2026-12-15
+**The Training page, tested in a real Safari; its cards follow the dark mode.**
+- **Dark exercise cards (plain design):** in a dark system scheme the exercise and simulation cards
+  turned the page dark but stayed white. The training builder now turns the fixed colours of the two
+  engines into variables (`themable()`), dark in a dark scheme; the figures keep their white ground,
+  since the simulations draw them in fixed colours. The Taste design is unchanged: its seeded palette
+  has no dark mode, and its cards stay light.
+- **Safari test:** `scripts/test_training_safari.py` (repository root) checks the five scenarios
+  validated on 2026-12-15 (no script error and no request, contrast of at least 4.5:1, a ticked box
+  survives a reload, Page Down reaches the summary, the solution shows with MathML) in Safari through
+  safaridriver, light then dark, on GitHub's macOS runners; `--browser chromium` runs the same checks
+  where there is no Safari.
+
 ## 0.16.0 - 2026-12-15
 **Typst is the only PDF engine; the form fields join the shared typst-pdf brick.**
 - **The Chromium PDF engine is retired** ([ADR 0005](../../docs/adr/0005-typst-only-pdf-engine.md)).
