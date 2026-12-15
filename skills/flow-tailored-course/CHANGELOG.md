@@ -32,6 +32,9 @@
   - **New `scripts/mock_check.py`:** the marking of a mock exam adds up (total, sub-questions, answer
     key and its table), and no statement shares a formula or 8 words with the course. It found two
     entry-quiz sums reused in the fractions example's mock exam: changed (2/9 + 5/9, 1/3 + 1/5).
+  - **Layout explorer:** the course header's style (the intake's choice) is the one starred, even with
+    `--learner`: one recommendation, not two. When it loads its libraries from the CDN, the build
+    says so and names `--offline-assets`.
   - **Finance generators** in the practice and Training pages: `discount` (present or future value)
     and `npv_annuity` (NPV of an investment and a constant annual flow); numbers written the page's
     way ("1 687,30"); self-test recomputes each one and enters it as the answer.

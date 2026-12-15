@@ -466,9 +466,10 @@ recommended combination starred. Give the user the path; the line it shows under
 header" goes into `course.md`, then render again. The page count is an estimate (measured on 2026-12-12: no gap
 on the 5 to 7-page example, 0 to 5 pages, at most 4.2 %, on an 80-page course); the PDF is the reference.
 ```bash
-python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html" \
-    --learner "age=<A2>,struggling=<yes|no>,reading=<paper|tablet>,bw=<yes|no>"
+python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html"
 ```
+The starred combination is the one of the course header (the style chosen in the intake), never a
+second recommendation.
 It needs the network for the pinned libraries (CDN with integrity hashes), unless `assets/offline/` or
 `--offline-assets <folder>` provides them. Example: `examples/layout/Layout_explorer.html` (on GitHub when
 the skill comes from a release zip). It is a working file, not part of the delivery: delete it
