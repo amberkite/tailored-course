@@ -23,6 +23,9 @@
     prerequisites and pitfalls without an official programme (an adult); a mock exam with no exam
     ahead becomes a "self-check".
   - The self-tests of the practice and simulation pages find the browser of this kind of container too.
+- **Shared Typst PDF brick:** the LaTeX checks and rewrites for mitex now come from a pinned copy of a
+  shared engine (`assets/typst-pdf/typst_pdf.py`, sha256 checked by `render_typst.py --autotest`;
+  ADR 0004). Same output.
 
 ## 0.14.0 - 2026-12-15
 **A simulation for inequalities.**
