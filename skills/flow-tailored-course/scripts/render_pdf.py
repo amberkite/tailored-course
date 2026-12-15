@@ -811,7 +811,7 @@ footer: Figure
 
 # The automatic links (autolinks.py): its test course, without the inline image it keeps for its own test.
 AUTOLINKS_COURSE = autolinks.EN.replace(" and ![Q3 image](figures/x.svg)", "")
-AUTOLINKS_LINKS = 31  # links in the text of AUTOLINKS_COURSE: 24 made by autolinks.py (2 of them links back), 7 written by hand
+AUTOLINKS_LINKS = 32  # links in the text of AUTOLINKS_COURSE: 25 made by autolinks.py (3 of them links back), 7 written by hand
 AUTOLINKS_HAND = 7  # the hand links alone (`autolinks: no`)
 
 

@@ -22,6 +22,17 @@
 - **Test:** `scripts/test_workshop_page.py` runs the page on a mock runtime in Chromium (drop,
   refused type, delete, no zone without the capability).
 
+## 0.16.1 - 2026-12-15
+**A way back from every catch-up page.**
+- **Links back** (`autolinks.py`): a jump to a target in a secondary section now always finds the way
+  back where the reader lands. Two gaps, seen on the iPad version of the first real course: a link
+  back written at the foot of the target ("then redo question P1 of section 1", often on the next
+  page) counted as a way back, so the target got no `↩ Linked from:` line; only a link in its first
+  paragraph counts now. And a secondary section that sends to another one (the answer key to a
+  catch-up page in an annex, the thesaurus to a prerequisite) was never a caller; it is now, when the
+  two are different sections. On that course: 6 prerequisite pages gained their line (each from its
+  question and its answer, two from the thesaurus too). The autotest covers both cases.
+
 ## 0.16.0 - 2026-12-15
 **Typst is the only PDF engine; the form fields join the shared typst-pdf brick.**
 - **The Chromium PDF engine is retired** ([ADR 0005](../../docs/adr/0005-typst-only-pdf-engine.md)).
