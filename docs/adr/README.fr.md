@@ -12,3 +12,4 @@ Un fichier par décision qui structure le projet, numéroté dans l'ordre. Copie
 | [0003](0003-atelier-claude-ai-page.fr.md) | Une page claude.ai facultative, l'Atelier, sur les mêmes étapes | acceptée |
 | [0004](0004-shared-bricks.fr.md) | Briques partagées : une source, des copies épinglées, et ce qui reste à la maison | accepté ; son point Chromium remplacé par 0005 |
 | [0005](0005-typst-only-pdf-engine.fr.md) | Typst est le seul moteur PDF : le moteur Chromium est retiré | accepté |
+| [0006](0006-style-chosen-after-content.fr.md) | Le style se choisit une fois le contenu créé, comme une forme de sortie | accepté |

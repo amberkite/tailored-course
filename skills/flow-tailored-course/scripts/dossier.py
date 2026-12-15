@@ -82,9 +82,10 @@ def announce(key, lang="en"):
 def event(dossier_id, key, detail, etat="en-cours", tour=None, at=None):
     """The db_write op that adds one event to dossiers/{id}/journal: a new document each time (no
     ifVersion needed), named by its UTC time so that the page sorts them."""
-    import datetime
     step(key)
-    now = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    if not at:
+        raise DossierError("the time of the entry is passed in (at=...): the command reads the clock, not the rule")
+    now = at
     stamp = re.sub(r"[^0-9]", "", now)[:20]
     data = {"schema": "journal/1", "etape": key, "etat": etat, "detail": detail[:300], "a": now}
     if tour:
@@ -99,8 +100,9 @@ def exchange(dossier_id, texte, options=None, recommande=None, raison=None, at=N
     """The db_write op of one exchange shown in the Atelier: a question (options "cle|libellé|conséquence",
     2 to 4, one recommended) or, without options, a message. The page writes the answer in the same
     document; read it there (references/workshop.md §4)."""
-    import datetime
-    now = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    if not at:
+        raise DossierError("the time of the entry is passed in (at=...): the command reads the clock, not the rule")
+    now = at
     stamp = re.sub(r"[^0-9]", "", now)[:20]
     data = {"schema": "echange/1", "type": "question" if options else "message", "texte": texte, "a": now}
     if options:
@@ -549,15 +551,16 @@ def autotest():
            ("perimetre", dict(good["perimetre"], notions=[{"id": "X", "titre": "t", "source": "", "garder": True}]))]
     for k, d in bad:
         ok(validate(k, d) != [], f"invalid {k} accepted: {d}")
+    T = "2026-12-15T20:00:00.000000Z"
     # Exchanges: a question with its answer, a message, and what is refused.
     q = exchange("261215-abcde", "Garder 9 cours ?", ["neuf|9 cours|Un par partie", "cinq|5 cours"], "neuf", "Suit le manuel",
                  at="2026-12-15T20:00:00.000000Z")
     ok(q["path"] == "dossiers/261215-abcde/echanges/20261215200000000000-q", f"question path {q['path']}")
     ok(validate("echange", dict(q["data"], reponse="cinq", reponduLe="2026-12-15T20:01:00Z", envoi="envoyee")) == [],
        "an answered question is valid")
-    ok(exchange("x", "30 h ne suffisent pas.")["data"]["type"] == "message", "a message")
-    for bad_call in (lambda: exchange("x", "q", ["a|A", "b|B"], "z"), lambda: exchange("x", "q", ["a|A"], "a"),
-                     lambda: exchange("x", "q", ["A B|x", "b|B"], "b")):
+    ok(exchange("x", "30 h ne suffisent pas.", at=T)["data"]["type"] == "message", "a message")
+    for bad_call in (lambda: exchange("x", "q", ["a|A", "b|B"], "z", at=T), lambda: exchange("x", "q", ["a|A"], "a", at=T),
+                     lambda: exchange("x", "q", ["A B|x", "b|B"], "b", at=T), lambda: exchange("x", "no time")):
         try:
             bad_call()
             fails.append("an invalid question was accepted")
@@ -665,6 +668,11 @@ def _load_json(path):
 
 
 def main():
+    import datetime
+
+    def utc_now():
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     a = sys.argv[1:]
@@ -688,7 +696,7 @@ def main():
             return 0
         if a[:1] == ["event"] and len(a) >= 4:
             opts = dict(zip(a[4::2], a[5::2]))
-            print(json.dumps([event(a[1], a[2], a[3], opts.get("--etat", "en-cours"), opts.get("--tour"))], ensure_ascii=False))
+            print(json.dumps([event(a[1], a[2], a[3], opts.get("--etat", "en-cours"), opts.get("--tour"), utc_now())], ensure_ascii=False))
             return 0
         if a[:1] in (["question"], ["message"]) and len(a) >= 3:
             rest, options, opts = a[3:], [], {}
@@ -697,7 +705,7 @@ def main():
                 (options.append(v) if k == "--option" else opts.__setitem__(k, v))
             if a[0] == "question" and not options:
                 raise DossierError("a question needs 2 to 4 --option cle|libellé|conséquence")
-            print(json.dumps([exchange(a[1], a[2], options or None, opts.get("--recommande"), opts.get("--raison"))],
+            print(json.dumps([exchange(a[1], a[2], options or None, opts.get("--recommande"), opts.get("--raison"), utc_now())],
                              ensure_ascii=False))
             return 0
         if a[:1] == ["header"] and len(a) in (2, 4) and (len(a) == 2 or a[2] == "--objet"):
