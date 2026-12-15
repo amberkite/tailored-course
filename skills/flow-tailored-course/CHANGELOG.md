@@ -2,6 +2,10 @@
 
 ## 0.17.0 - 2026-12-15
 **The Atelier takes the course document.**
+- **Outputs chosen in the Cadrage, before production.** A new wizard step, « Ce que l’apprenant aura
+  en main », comes after the questions and before « Vérifiez avant de valider »; the check page lists
+  the outputs with « Modifier ». The last tab is now **Fichiers** (chosen outputs read-only, downloads);
+  an old `#sorties` link opens it. Tab order: Méthode, Cadrage, Style, Suivi, Fichiers.
 - **Drop zone at question B1** (« Avez-vous un document de cours ? »): an editor drops a PDF, text,
   Markdown or image file (the page's `assets` capability); the page lists it with its size, keeps
   its reference in `cadrage.documents` and answers B1 « oui ». A type the platform refuses: its

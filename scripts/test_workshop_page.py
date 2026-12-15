@@ -256,6 +256,69 @@ def question_checks(browser, origin):
     return bad
 
 
+def outputs_checks(browser, origin):
+    """Scenarios of the outputs chosen in Cadrage (validated 2026-12-15)."""
+    bad = []
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.goto(origin + "/index.html#cadrage")
+    page.wait_for_selector("#wmain .qq", timeout=15000)
+    n = len(json.loads((SKILL / "templates" / "intake.json").read_text(encoding="utf-8"))["steps"])
+    # 5: the tabs, in order
+    tabs = page.locator("#tabs a").all_inner_texts()
+    if [t.strip() for t in tabs] != ["Méthode", "Cadrage", "Style", "Suivi", "Fichiers"]:
+        bad.append(f"outputs 5: the tabs are {tabs}")
+    # 1: a Cadrage step with the 7 outputs, the 3 minimum ones ticked, written to the plan
+    for _ in range(n):
+        page.locator("#wmain .wnav .btn:not(.sec)").click()
+    page.wait_for_selector("#wmain #wuses", timeout=5000)
+    if "Ce que l’apprenant aura en main" not in page.locator("#wmain h2").inner_text():
+        bad.append("outputs 1: the step after the questions is not « Ce que l’apprenant aura en main »")
+    boxes = page.locator("#wuses input[data-out]")
+    ticked = page.evaluate("[...document.querySelectorAll('#wuses input:checked')].map(i => i.dataset.out)")
+    if boxes.count() != 7 or ticked != ["course", "deck", "mock-exam"]:
+        bad.append(f"outputs 1: {boxes.count()} outputs, ticked {ticked}")
+    page.locator("#wuses input[data-out=practice]").check()
+    page.wait_for_function(f"(window.__store['dossiers/{DOSSIER}/plan/courant'] || {{}}).sorties?.includes('practice')", timeout=5000)
+    # 2: the check page lists them, « Modifier » goes back to the step
+    page.locator("#wmain .wnav .btn:not(.sec)").click()
+    page.wait_for_selector("#chk-sorties", timeout=5000)
+    if "Page d'exercices interactive" not in page.locator("#chk-sorties").inner_text():
+        bad.append(f"outputs 2: the check row is {page.locator('#chk-sorties').inner_text()!r}")
+    page.locator("#chk-sorties button").click()
+    page.wait_for_selector("#wmain #wuses", timeout=5000)
+    # 3: no output, no validation, and the message names the step
+    for k in page.evaluate("[...document.querySelectorAll('#wuses input:checked')].map(i => i.dataset.out)"):
+        page.locator(f"#wuses input[data-out={k}]").uncheck()
+    page.locator("#wmain .wnav .btn:not(.sec)").click()
+    page.wait_for_selector("#validate", timeout=5000)
+    if page.locator("#validate").is_enabled():
+        bad.append("outputs 3: « Valider le cadrage » is active with no output")
+    gate = page.locator("#gate").inner_text() if page.locator("#gate").count() else ""
+    if "Ce que l’apprenant aura en main" not in gate:
+        bad.append(f"outputs 3: the message is {gate!r}")
+    page.close()
+    # 4: after validation, Fichiers shows the choice read-only, with no checkbox
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script("""(() => { const D = 'dossiers/%s', s = window.__store;
+  s[D] = { ...s[D], statut: 'cadrage-valide' };
+  s[D + '/plan/courant'] = { schema: 'plan/1', valeurs: {}, base: 'standard', sorties: ['course', 'deck'], confirme: true, maj: '2026-12-15T20:00:00Z' };
+})();""" % DOSSIER)
+    page.goto(origin + "/index.html#fichiers")
+    page.wait_for_selector("#uses .chosen li", timeout=15000)
+    if page.locator("#uses input").count() or page.locator("#uses .chosen li").count() != 2:
+        bad.append(f"outputs 4: Fichiers shows {page.locator('#uses').inner_text()!r}")
+    if page.locator("#v-fichiers").is_hidden():
+        bad.append("outputs 4: the Fichiers view is hidden")
+    page.goto(origin + "/index.html#sorties")
+    page.wait_for_timeout(200)
+    if page.locator("#v-fichiers").is_hidden():
+        bad.append("outputs 5: an old #sorties link does not open Fichiers")
+    page.close()
+    return bad
+
+
 def to_b1(page, origin, query=""):
     page.goto(origin + "/index.html" + query + "#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
@@ -362,6 +425,7 @@ def run():
                     bad.append("without the assets capability, the page does not say why there is no drop zone")
                 bad += suivi_checks(browser, origin)
                 bad += question_checks(browser, origin)
+                bad += outputs_checks(browser, origin)
                 browser.close()
         finally:
             server.shutdown()
@@ -371,7 +435,8 @@ def run():
         return 1
     print("page: ok (drop a PDF, refused type shown as is and not retried, .docx converted to Markdown with the "
           "formula warning, .odt stopped, delete, no zone without assets; feedback: receipt, current step, "
-          "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges)")
+          "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges; outputs chosen in Cadrage, check row, "
+          "no validation without one, Fichiers read-only, tab order)")
     return 0
 
 

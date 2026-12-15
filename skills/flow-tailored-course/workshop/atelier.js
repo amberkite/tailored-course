@@ -1,4 +1,4 @@
-// atelier.js - the Atelier: Cadrage, Style, Suivi and Sorties over one Dossier in the page's database.
+// atelier.js - the Atelier: Cadrage, Style, Suivi and Fichiers over one Dossier in the page's database.
 // The agent (the skill, in the conversation that published this page) reads and writes the same
 // documents with db_get and db_write; references/workshop.md is the protocol, schemas/*.schema.json the
 // documents, scripts/dossier.py the rules, templates/steps.json the steps and their nature (IA, Calcul,
@@ -31,7 +31,10 @@ let D = null, C = null, P = null, PL = null;  // dossier, cadrage, perimetre, pl
 let loaded = { C: false, P: false, PL: false };
 let M = null, compDir = null;            // the latest manifest of Components, and where it is unpacked
 let subs = [];
-let step = 0;                            // wizard step (0..steps, steps = check page, steps+1 = périmètre)
+let step = 0;                            // wizard step: 0..steps-1 questions, then OUT(), CHK(), SCOPE()
+const OUT = () => INTAKE.steps.length;   // « Ce que l'apprenant aura en main »: outputs, chosen before validation
+const CHK = () => OUT() + 1;             // « Vérifiez avant de valider »
+const SCOPE = () => OUT() + 2;           // Périmètre
 let D4 = 'pass';                     // never stored: only the style it leads to is kept
 const unknownIds = new Set();
 let answers = {};
@@ -213,7 +216,7 @@ function onData(key) {
     answers = { ...defaults(), ...(C?.reponses || {}) };
     docs = Array.isArray(C?.documents) ? C.documents : [];
     unknownIds.clear(); (C?.aCompleter || []).forEach(i => unknownIds.add(i));
-    if (D?.statut === 'perimetre') step = INTAKE.steps.length + 1;
+    if (D?.statut === 'perimetre') step = SCOPE();
   }
   drawAll();
 }
@@ -320,12 +323,12 @@ const answerText = q => {
 };
 function drawSteps() {
   const steps = INTAKE.steps;
-  const items = steps.map((s, i) => [L(s.title), i]).concat([['Vérifier et valider', steps.length]]);
-  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', steps.length + 1]);
+  const items = steps.map((s, i) => [L(s.title), i]).concat([['Sorties', OUT()], ['Vérifier et valider', CHK()]]);
+  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', SCOPE()]);
   $('#wsteps').innerHTML = items.map(([t, i]) => {
     const curr = i === step;
-    const done = i < steps.length && (C?.valide || (!curr && i < step));
-    const sum = done && i < steps.length ? (answerText(steps[i].questions[0]) || 'à compléter') : '';
+    const done = i <= OUT() && (C?.valide || (!curr && i < step));
+    const sum = !done ? '' : i < OUT() ? (answerText(steps[i].questions[0]) || 'à compléter') : (outsText() || 'à choisir');
     return `<li><button type="button" data-s="${i}" class="${done ? 'done' : ''}" ${curr ? 'aria-current="step"' : ''}><span class="dot">${done ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ''}</span><span>${esc(t)}${sum ? `<span class="sum">${esc(sum)}</span>` : ''}</span></button></li>`;
   }).join('');
 }
@@ -344,15 +347,27 @@ function drawCheck() {
     return `<div class="r"><dt>${esc(L(q.label))}</dt><dd>${v === null ? (q.optional ? '<span class="note">non renseigné</span>' : '<span class="todo">à compléter</span>') : esc(v)}</dd>${editable() ? `<button type="button" data-s="${i}">Modifier</button>` : ''}</div>`;
   }).join('')).join('');
   const sl = styleLabel();
-  const outs = (PL?.sorties || []).map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
-  const look = `<h3>Style et sorties</h3><div class="r"><dt>Style</dt><dd>${sl ? esc(sl) + ` <span class="note">(${PL.confirme ? 'confirmé' : 'proposé, à confirmer'})</span>` : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#style">${PL?.confirme ? 'Modifier' : 'Voir et confirmer'}</a></div><div class="r"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#sorties">Modifier</a></div>`;
+  const outs = outsText();
+  const look = `<h3>Sorties et style</h3><div class="r" id="chk-sorties"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd>${editable() ? `<button type="button" data-s="${OUT()}">Modifier</button>` : ''}</div><div class="r"><dt>Style</dt><dd>${sl ? esc(sl) + ` <span class="note">(${PL.confirme ? 'confirmé' : 'proposé, à confirmer'})</span>` : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#style">${PL?.confirme ? 'Modifier' : 'Voir et confirmer'}</a></div>`;
   const todo = steps.flatMap(s => s.questions).filter(q => q.stored !== false && !q.optional && answerText(q) === null).length;
-  const ready = PL?.confirme && (PL?.sorties || []).length;
+  const nOut = chosenOuts().length, ready = PL?.confirme && nOut;
   if (C?.valide) {
     const after = D?.statut === 'cadrage-valide' ? commandBox('cadrage-valide', 'Cadrage validé.', 'L’agent cherche les notions et les prérequis (5 à 10 minutes). Vous les validerez ici, à l’étape « Périmètre ».') : '';
-    return `<p class="count">Étape ${steps.length + 1} sur ${steps.length + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
+    return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
   }
-  return `<p class="count">Étape ${steps.length + 1} sur ${steps.length + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est rédigé avant votre validation. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate"><svg class="i"><use href="#i-warn"/></svg><span>Confirmez le style dans <b>Style</b> et choisissez au moins une sortie dans <b>Sorties</b> : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${steps.length - 1}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
+  const gate = !nOut ? 'Choisissez au moins une sortie à l’étape « Ce que l’apprenant aura en main » : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.'
+    : 'Confirmez le style dans <b>Style</b> : les fichiers seront rendus dans ce style.';
+  return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est rédigé avant votre validation. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate" id="gate"><svg class="i"><use href="#i-warn"/></svg><span>${gate}</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT()}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
+}
+const chosenOuts = () => PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key);
+const outsText = () => chosenOuts().map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
+function usesHTML(dis) {
+  const chosen = new Set(chosenOuts());
+  return INTAKE.outputs.map(o => `<label class="use"><input type="checkbox" data-out="${esc(o.key)}" ${chosen.has(o.key) ? 'checked' : ''} ${dis}><span><b>${esc(L(o.use))}</b><small>${esc(L(o.what))}</small></span><em>${o.minimum ? 'recommandé' : esc(L(o.cost))}</em></label>`).join('');
+}
+function drawOutputs() {
+  const n = chosenOuts().length;
+  return `<p class="count">Étape ${OUT() + 1} sur ${CHK() + 1}</p><h2>Ce que l’apprenant aura en main</h2><p class="why2">L’agent ne produit que ce que vous cochez ici, avant la validation. Le cours, les cartes et l’interro blanche sont recommandés ; les autres sorties coûtent du temps en plus.</p><div class="uses" id="wuses">${usesHTML(editable() ? '' : 'disabled')}</div>${n ? '' : '<p class="todo">Cochez au moins une sortie.</p>'}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT() - 1}">Retour</button><button class="btn" type="button" data-s="${CHK()}">Vérifier mes réponses</button></div>`;
 }
 function drawScope() {
   if (!P) return `<h2>Périmètre</h2><p class="why2">L’agent n’a pas encore proposé les notions. Il le fait après la validation du cadrage : suivez-le dans <a href="#suivi">Suivi</a>.</p>`;
@@ -377,12 +392,13 @@ function drawMain(focus) {
   }
   if (!loaded.C) { wm.innerHTML = '<p class="note">Chargement du cadrage…</p>'; drawSteps(); return; }
   const steps = INTAKE.steps;
-  if (step > steps.length + 1) step = 0;
-  if (step === steps.length) wm.innerHTML = drawCheck();
-  else if (step === steps.length + 1) wm.innerHTML = drawScope();
+  if (step > SCOPE()) step = 0;
+  if (step === OUT()) wm.innerHTML = drawOutputs();
+  else if (step === CHK()) wm.innerHTML = drawCheck();
+  else if (step === SCOPE()) wm.innerHTML = drawScope();
   else {
     const s = steps[step];
-    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${steps.length + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">${step === steps.length - 1 ? 'Vérifier mes réponses' : 'Continuer'}</button></div>`;
+    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${CHK() + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">Continuer</button></div>`;
   }
   const oq = openQ() || answeredQ(); if (oq) wm.insertAdjacentHTML('afterbegin', qCardHTML(oq));
   drawSteps();
@@ -399,6 +415,11 @@ function saveCadrage() {
 $('#wmain').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'f-doc') { const fs = [...t.files]; t.value = ''; uploadDocs(fs); return; }
+  if (t.dataset.out) {
+    if (!editable()) return;
+    const set = new Set(chosenOuts()); t.checked ? set.add(t.dataset.out) : set.delete(t.dataset.out);
+    writePlan({ sorties: INTAKE.outputs.map(o => o.key).filter(x => set.has(x)) }); drawMain(); drawSorties(); return;
+  }
   if (t.dataset.keep && P) {
     const [list, id] = t.dataset.keep.split(':');
     P = { ...P, [list]: P[list].map(x => x.id === id ? { ...x, garder: t.checked } : x) };
@@ -762,9 +783,9 @@ async function ensureComponents() {
 // ---- Sorties -------------------------------------------------------------------------------------
 function drawSorties() {
   if (!INTAKE) return;
-  const chosen = new Set(PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key));
-  const dis = editable() ? '' : 'disabled';
-  $('#uses').innerHTML = INTAKE.outputs.map(o => `<label class="use"><input type="checkbox" data-out="${esc(o.key)}" ${chosen.has(o.key) ? 'checked' : ''} ${dis}><span><b>${esc(L(o.use))}</b><small>${esc(L(o.what))}</small></span><em>${o.minimum ? 'recommandé' : esc(L(o.cost))}</em></label>`).join('');
+  const chosen = chosenOuts();
+  $('#uses').innerHTML = `<ul class="chosen">${chosen.map(k => { const o = INTAKE.outputs.find(x => x.key === k); return `<li><b>${esc(L(o?.use || k))}</b> <small>${esc(L(o?.what || ''))}</small></li>`; }).join('')}</ul>`
+    + (editable() ? `<p class="note">Choisies au Cadrage. <a href="#cadrage" data-goout>Les changer</a> (possible jusqu’à la validation du cadrage).</p>` : '<p class="note">Choisies au Cadrage et figées à sa validation.</p>');
   const has = !!D?.version && ['a-relire', 'relu', 'livre'].includes(D.statut);
   const files = [['course', 'Cours, PDF'], ['mock', 'Interro blanche, PDF'], ['answers', 'Corrigé de l’interro, PDF'], ['deck', 'Cartes Anki (.apkg dans un .zip)'], ['components', 'Composants, .zip']];
   $('#dl').innerHTML = files.map(([k, t]) => `<button class="btn sec" type="button" data-file="${k}" ${has && downloads ? '' : 'disabled'}><svg class="i"><use href="#i-down"/></svg>${esc(t)}</button>`).join('');
@@ -772,14 +793,9 @@ function drawSorties() {
     : has ? `Version ${D.version} déposée par l’agent. Chaque fichier est rendu ici, dans le style confirmé.` : 'Disponibles quand l’agent aura rédigé et fait relire le cours, dans le style que vous avez confirmé.';
   $('#relu').innerHTML = D?.statut === 'a-relire' ? `<div class="wnav"><button class="btn" type="button" id="reluok">J’ai relu le cours</button></div>` : D?.statut === 'relu' ? '<p class="note">Relu. Une erreur trouvée plus tard : dites-la à l’agent dans la conversation, il corrige et redépose.</p>' : '';
 }
-$('#uses').addEventListener('change', e => {
-  const k = e.target.dataset.out; if (!k || !editable()) return;
-  const set = new Set(PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key));
-  e.target.checked ? set.add(k) : set.delete(k);
-  writePlan({ sorties: INTAKE.outputs.map(o => o.key).filter(x => set.has(x)) }); drawMain();
-});
+$('#uses').addEventListener('click', e => { if (e.target.closest('[data-goout]')) { step = OUT(); drawMain(); } });
 const NAMES = { course: ['course.md', 'Course.pdf'], mock: ['mock-exam.md', 'MockExam.pdf'], answers: ['mock-exam-answers.md', 'MockExam_Answers.pdf'] };
-document.querySelector('#v-sorties').addEventListener('click', async e => {
+document.querySelector('#v-fichiers').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'reluok') {
     b.disabled = true; D = { ...D, statut: 'relu' };
@@ -874,7 +890,7 @@ function drawSuivi() {
   if (oq) html = `<h2>À vous : l’agent vous pose une question</h2>${qCardHTML(oq)}`;
   else if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Répondez aux questions et confirmez le style. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
   else if (st === 'perimetre') html = `<h2>À vous : vérifiez le périmètre</h2><p>${esc(last?.detail || 'L’agent a proposé les notions et les prérequis.')} Validez-les pour lancer la rédaction, qui prend 20 à 40 minutes.</p><div class="phrase"><a class="btn" href="#cadrage">Voir le périmètre</a></div>`;
-  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Les fichiers vous attendent dans Sorties ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#sorties">Aller aux fichiers</a></div>`;
+  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Les fichiers vous attendent dans Fichiers ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#fichiers">Aller aux fichiers</a></div>`;
   else if (agentTurn && D.commande?.envoi !== 'envoyee' && !J.some(e => e.a >= (D.commande?.le || ''))) {
     const statut = st === 'redaction' ? 'perimetre-valide' : st;
     html = `<h2>À vous : lancez l’agent</h2><p>La page n’a pas pu lui envoyer la commande. Écrivez cette phrase dans la conversation qui a créé l’Atelier.</p><div class="phrase"><code>${esc(commandWords(statut))}</code><button class="btn sec" type="button" data-copy="${esc(commandWords(statut))}">Copier</button>${comments ? `<button class="btn sec" type="button" data-resend="${esc(statut)}">Réessayer l’envoi</button>` : ''}</div>`;
@@ -919,13 +935,13 @@ setInterval(() => document.querySelectorAll('[data-since]').forEach(x => { x.tex
 function drawAll(focus) { drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
 $('#dsel').addEventListener('change', e => open(e.target.value));
 $('#dnew').addEventListener('click', newDossier);
-addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#sorties') drawSorties(); });
+addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#fichiers') drawSorties(); });
 
 (async () => {
   [INTAKE, STY, STEPS] = await Promise.all(['./intake.json', './styles.json', './steps.json'].map(u => fetch(u).then(r => r.json())));
   drawAll();
   if (location.hash === '#style') { startEngine(); drawStyle(); }
-  claude.use('assets').catch(() => null).then(a => { assets = a; assetsAsked = true; if (step < INTAKE.steps.length) drawMain(); });
+  claude.use('assets').catch(() => null).then(a => { assets = a; assetsAsked = true; if (step < OUT()) drawMain(); });
   db = await claude.use('db').catch(() => null);
   downloads = await claude.use('downloads').catch(() => null);
   comments = await claude.use('comments').catch(() => null);
@@ -946,7 +962,7 @@ addEventListener('hashchange', () => { if (location.hash === '#style') { startEn
     const versionChanged = fresh && D && fresh.version !== D.version;
     D = fresh;
     if (versionChanged) { compDir = null; M = null; }
-    if (D?.statut === 'perimetre' && step < INTAKE.steps.length) step = INTAKE.steps.length + 1;
+    if (D?.statut === 'perimetre' && step < SCOPE()) step = SCOPE();
     drawAll();
   }, err => { $('#dsave').textContent = 'Base injoignable : ' + (err?.code || err); });
 })();

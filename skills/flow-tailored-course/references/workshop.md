@@ -17,7 +17,7 @@ no rule of its own: a rule that exists only in the page is a defect (ADR 0003).
 
 | Where | What |
 |---|---|
-| The page | Méthode, Cadrage (intake wizard, Périmètre), Style (styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right: Page, Text, Spacing; the number of pages of each style; the user's own styles saved at `styles/{key}`; real preview), Suivi (steps, journal), Sorties (outputs, downloads) |
+| The page | Méthode, Cadrage (intake wizard, then the outputs step « Ce que l’apprenant aura en main », then the check page, then Périmètre), Style (styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right: Page, Text, Spacing; the number of pages of each style; the user's own styles saved at `styles/{key}`; real preview), Suivi (steps, journal), Fichiers (the chosen outputs read-only, downloads; `#sorties` still opens it) |
 | The page's database | One **Dossier** per course, documents of `schemas/*.schema.json`, checked by `scripts/dossier.py validate` |
 | The conversation (you) | Every IA step and every Calcul step that needs a shell: notions, prerequisites, design, writing, sympy, cards, deck, review, render checks |
 | The page's engine | Pyodide + typst.ts (PDF/UA-1, the same bytes as `render_typst.py`) + genanki: preview and downloads, rendered in the browser |

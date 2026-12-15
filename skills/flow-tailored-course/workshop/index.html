@@ -282,6 +282,9 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .use b{display:block}
 .use small{color:var(--soft);font-size:14px}
 .use em{font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}
+.chosen{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
+.chosen li{border-left:3px solid var(--blue);padding:4px 10px}
+.chosen small{color:var(--soft);font-size:14px}
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .skin{border:1.5px solid var(--rule);border-radius:8px;padding:8px;background:var(--bg);text-align:left}
 .skin[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
@@ -567,7 +570,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
     <a href="#cadrage"><i style="background:var(--blue)"></i>Cadrage</a>
     <a href="#style"><i style="background:var(--red)"></i>Style</a>
     <a href="#suivi"><i style="background:var(--violet)"></i>Suivi</a>
-    <a href="#sorties"><i style="background:var(--green)"></i>Sorties</a>
+    <a href="#fichiers"><i style="background:var(--green)"></i>Fichiers</a>
   </nav>
 </div></div>
 <div class="wrap dbar" id="dbar"><label for="dsel">Cours :</label><select id="dsel"><option value="">Chargement…</option></select><button type="button" id="dnew">Nouveau cours</button><span id="dsave" aria-live="polite"></span></div>
@@ -743,12 +746,12 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   </div>
 </section>
 
-<section class="view" id="v-sorties" hidden>
-  <div class="dossier"><div class="wrap"><span class="turn" id="oturn">À vous</span><span id="ostatus">Choisissez ce que l'apprenant aura en main. Les fichiers se téléchargent ici quand l'agent a déposé le cours.</span></div></div>
+<section class="view" id="v-fichiers" hidden>
+  <div class="dossier"><div class="wrap"><span class="turn" id="oturn">À vous</span><span id="ostatus">Les fichiers se téléchargent ici quand l'agent a déposé le cours.</span></div></div>
   <div class="wrap tool">
     <div class="out">
       <div>
-        <h2>Ce que l'apprenant fera avec</h2>
+        <h2>Les sorties choisies</h2>
         <div class="uses" id="uses"></div>
       </div>
       <div class="next">
