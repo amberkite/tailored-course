@@ -75,6 +75,9 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   Chromium). Formulas are MathML made at build time (`latex2mathml`); a formula made in the page
   by a number generator shows as text. Light and dark (the exercise cards stay light), readable from
   320 px wide, skip link, landmarks, one scroll-driven animation (off with reduced motion).
+- **Browsers:** Taste design from Safari and iPadOS 16.2, plain design from 15.4 (MDN compatibility
+  data, not a live Safari test: `docs/compatibility-sources.md` of the repository). For an older iPad,
+  build with `--design plain`.
 - The answers, ratings and boxes stay in the browser (local storage), never sent.
 
 ## 2b. Exercises (the `practice.json` part)
@@ -101,11 +104,12 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 
 - **When**: only for a notion whose **parameters vary** and whose behaviour is the point: a
   function and its graph, fraction bars, a geometric figure, a projectile, a pendulum, Ohm's
-  law in a circuit, a logic truth table, an algorithm step by step, a project's critical path.
+  law in a circuit, a logic truth table, an algorithm step by step, a project's critical path, the
+  sign of an expression and the solutions of an inequality.
   A notion without varying parameters gets no simulation.
 - **How**: write `Components/simulation.json` with one declarative widget per notion that needs it
   (`function-plot`, `fraction-bars`, `geometry`, `projectile`, `pendulum`, `circuit-ohm`,
-  `logic-truth-table`, `algorithm-stepper`, `critical-path`, `domain-partition`), then
+  `logic-truth-table`, `algorithm-stepper`, `critical-path`, `domain-partition`, `sign-chart`), then
   `python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"`.
   **The simulations go in the Training page (§2), each in its notion.** The exact schema is in the
   script's docstring.

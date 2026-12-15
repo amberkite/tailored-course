@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.0 - 2026-12-15
+**A simulation for inequalities.**
+- **New widget `sign-chart`** in `build_simulation_html.py` (so also in the Training page): a number
+  line with the zeros, the forbidden values and the sign of an expression between them, a sign
+  table, and the solution set of `expr > 0` (or `>=`, `<`, `<=`, chosen in the page) shaded and
+  written in interval notation. Sliders change the parameters (`a*x^2+b*x+c`). Double roots, where
+  the sign does not change, are found too. Everything is computed on the window only, and the page
+  says so: its ends are the window's, never infinity. Self-test: second-degree and rational cases.
+- **Training page on older Safari and iPad:** checked against the MDN compatibility data (not a real
+  Safari, see `docs/compatibility-sources.md`). The colours no longer depend on `light-dark()` (Safari
+  17.5): before it, the page takes the same colours from the system's light or dark setting. The top
+  bar gets a solid fallback and the `-webkit-` blur. Taste design from Safari 16.2, plain from 15.4.
+
 ## 0.13.0 - 2026-12-14
 **What the first real test taught, part 2: formula PDFs, scope, Typst layout.**
 - **New `scripts/read_source.py`** (PyMuPDF): marks each page of a source PDF as text or render (maths

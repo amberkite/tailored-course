@@ -350,7 +350,11 @@ __TASTE_HEAD__
 __CSS__
 </style>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121317);--raise:light-dark(#f4f5f7,#1b1d23);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#4f5560,#aab0bb);--rule:light-dark(#d5d9e0,#33363f);--accent:light-dark(#1d5bd8,#8fb0ff);--accent-ink:light-dark(#ffffff,#0d1220);--tint:light-dark(#e9f0fe,#1a2544);--ok:light-dark(#137a49,#7fe0ad);--ok-bg:light-dark(#e6f4ec,#12301f);--err:light-dark(#b42318,#ff8f84);--err-bg:light-dark(#fdecea,#3a1512);--warn:light-dark(#8a5300,#ffc36b);--warn-bg:light-dark(#fff4e0,#352610);--r:10px;--ease:cubic-bezier(.16,1,.3,1);--nav:56px}
+:root{color-scheme:light dark;--r:10px;--ease:cubic-bezier(.16,1,.3,1);--nav:56px;--bg:#ffffff;--raise:#f4f5f7;--ink:#16181d;--soft:#4f5560;--rule:#d5d9e0;--accent:#1d5bd8;--accent-ink:#ffffff;--tint:#e9f0fe;--ok:#137a49;--ok-bg:#e6f4ec;--err:#b42318;--err-bg:#fdecea;--warn:#8a5300;--warn-bg:#fff4e0}
+@supports (color:light-dark(#000,#fff)){:root{--bg:light-dark(#ffffff,#121317);--raise:light-dark(#f4f5f7,#1b1d23);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#4f5560,#aab0bb);--rule:light-dark(#d5d9e0,#33363f);--accent:light-dark(#1d5bd8,#8fb0ff);--accent-ink:light-dark(#ffffff,#0d1220);--tint:light-dark(#e9f0fe,#1a2544);--ok:light-dark(#137a49,#7fe0ad);--ok-bg:light-dark(#e6f4ec,#12301f);--err:light-dark(#b42318,#ff8f84);--err-bg:light-dark(#fdecea,#3a1512);--warn:light-dark(#8a5300,#ffc36b);--warn-bg:light-dark(#fff4e0,#352610)}}
+/* Safari before 17.5 has no light-dark(): the same colours by the system's scheme; on a dealt Taste palette
+   (data-scheme) only the status colours, since the palette gives the rest */
+@supports not (color:light-dark(#000,#fff)){html[data-scheme=dark]{--ok:#7fe0ad;--ok-bg:#12301f;--err:#ff8f84;--err-bg:#3a1512;--warn:#ffc36b;--warn-bg:#352610}@media (prefers-color-scheme:dark){html:not([data-scheme]){--bg:#121317;--raise:#1b1d23;--ink:#eef0f4;--soft:#aab0bb;--rule:#33363f;--accent:#8fb0ff;--accent-ink:#0d1220;--tint:#1a2544;--ok:#7fe0ad;--ok-bg:#12301f;--err:#ff8f84;--err-bg:#3a1512;--warn:#ffc36b;--warn-bg:#352610}}.slot :is(.tp-p,.tp-s){--bg:#ffffff;--raise:#f4f5f7;--ink:#16181d;--soft:#4f5560;--rule:#d5d9e0;--accent:#1d5bd8;--accent-ink:#ffffff;--tint:#e9f0fe;--ok:#137a49;--ok-bg:#e6f4ec;--err:#b42318;--err-bg:#fdecea;--warn:#8a5300;--warn-bg:#fff4e0}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--nav) + 16px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
@@ -362,7 +366,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 -apple-s
 math{font-size:1.08em}
 .skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:6px;z-index:50}
 .skip:focus{top:8px}
-.tbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--rule)}
+.tbar{position:sticky;top:0;z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(8px);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--rule)}
 .tbar .in{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:12px 16px;min-height:var(--nav);flex-wrap:wrap}
 .brand{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--soft);font-variant-numeric:tabular-nums}
