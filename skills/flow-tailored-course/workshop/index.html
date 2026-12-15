@@ -248,6 +248,16 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .qq.unk .opts,.qq.unk input{opacity:.4}
 .unkbadge{display:inline-flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;font-weight:700;color:var(--warn)}
 .unkbadge button{font-weight:400;background:none;border:0;color:var(--blue-ink);text-decoration:underline;padding:0;min-height:32px}
+.drop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:14px;border:1.5px dashed var(--rule);border-radius:8px;background:var(--bg)}
+.drop.over{border-color:var(--blue);background:var(--blue-tint)}
+.drop .note{margin:0}
+.drop-msg{flex-basis:100%;margin:0;font-size:14px;color:var(--soft)}
+.drop-msg:empty{display:none}
+.docs{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.docs li{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;overflow-wrap:anywhere}
+.docs .sg{font-size:13px;color:var(--soft)}
+.lnk{background:none;border:0;color:var(--blue-ink);text-decoration:underline;padding:0;min-height:32px;font:inherit;font-size:14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;padding-top:24px;border-top:1px solid var(--rule)}
 .wnav .btn:last-child{margin-left:auto}
 .check{border-top:2px solid var(--ink);margin:6px 0 26px}

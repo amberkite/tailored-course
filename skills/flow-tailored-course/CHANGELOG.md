@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.17.0 - 2026-12-15
+**The Atelier takes the course document.**
+- **Drop zone at question B1** (« Avez-vous un document de cours ? »): an editor drops a PDF, text,
+  Markdown or image file (the page's `assets` capability); the page lists it with its size, keeps
+  its reference in `cadrage.documents` and answers B1 « oui ». A type the platform refuses: its
+  message is shown as it is, never retried. « Supprimer » removes the reference and the file.
+  Without the capability the page shows no zone and the hint sends to the conversation.
+- **The agent reads it:** `references/workshop.md` §4 (`read_asset(id)`), and the intake recap names
+  the dropped files. `schemas/cadrage.schema.json` gains `documents` (20 at most).
+- **Declaration:** `assets: {}` joins `db`, `downloads` and `comments` (§3).
+- **Test:** `scripts/test_workshop_page.py` runs the page on a mock runtime in Chromium (drop,
+  refused type, delete, no zone without the capability).
+
 ## 0.16.0 - 2026-12-15
 **Typst is the only PDF engine; the form fields join the shared typst-pdf brick.**
 - **The Chromium PDF engine is retired** ([ADR 0005](../../docs/adr/0005-typst-only-pdf-engine.md)).

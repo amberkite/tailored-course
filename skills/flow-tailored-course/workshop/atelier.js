@@ -18,6 +18,9 @@ const today6 = () => { const d = new Date(); return String(d.getFullYear()).slic
 let db = null, downloads = null;
 let INTAKE = null, STY = null, STEPS = null;  // templates/intake.json, styles.json, templates/steps.json
 let comments = null;                     // claude.use('comments'): sends the commands to the agent
+let assets = null;                       // claude.use('assets'): the user drops the course document (B1)
+let docs = [];                           // cadrage.documents: [{id, nom, type, taille, le}]
+let dropMsg = '';                        // the last upload message, shown under the drop zone
 let J = [];                              // the journal of the current Dossier, oldest first
 let pdfDone = null;                      // the last render in this page: {pages, ms, at}
 let dossiers = [];                       // [{id, data}]
@@ -142,7 +145,7 @@ function open(id) {
   if (id === cur) return;
   subs.forEach(u => u()); subs = [];
   cur = id; D = dossiers.find(d => d.id === id)?.data || null;
-  C = P = PL = null; loaded = { C: false, P: false, PL: false }; M = null; compDir = null; answers = {}; unknownIds.clear(); step = 0;
+  C = P = PL = null; loaded = { C: false, P: false, PL: false }; M = null; compDir = null; answers = {}; docs = []; dropMsg = ''; unknownIds.clear(); step = 0;
   try { localStorage.setItem('atelier.dossier', id); } catch {}
   if (!id) { drawAll(); return; }
   const watch = (key, path, setter) => subs.push(db.doc(path).onSnapshot(s => {
@@ -162,6 +165,7 @@ function open(id) {
 function onData(key) {
   if (key === 'C') {
     answers = { ...defaults(), ...(C?.reponses || {}) };
+    docs = Array.isArray(C?.documents) ? C.documents : [];
     unknownIds.clear(); (C?.aCompleter || []).forEach(i => unknownIds.add(i));
     if (D?.statut === 'perimetre') step = INTAKE.steps.length + 1;
   }
@@ -191,11 +195,44 @@ function qHTML(q) {
       body = `<div class="chips" role="group" aria-label="Choix proposés">${sug.map(x => `<button type="button" class="chip" data-chip="${q.id}" aria-pressed="${chosen.includes(x)}" ${dis}>${esc(x)}</button>`).join('')}</div><label class="note" for="f-${q.id}">Autre, ou plusieurs, séparés par des virgules :</label>` + body;
     }
   }
+  if (q.id === 'B1') body += docsHTML();
   const tail = !editable() ? '' : unk ? `<div class="unkbadge">Marqué « à compléter » <button type="button" data-undo="${q.id}">Annuler</button></div>`
     : (q.optional || q.stored === false) ? '' : `<button type="button" class="idk2" data-idk="${q.id}">Je ne sais pas</button>`;
   const tag = q.type === 'radio' ? 'fieldset' : 'div';
   const lab = tag === 'fieldset' ? `<legend>${esc(L(q.label))}</legend>` : `<label class="lab" for="f-${q.id}">${esc(L(q.label))}</label>`;
   return `<${tag} class="qq ${unk ? 'unk' : ''}">${lab}${q.hint ? `<span class="hint">${esc(L(q.hint))}</span>` : ''}${body}${tail}</${tag}>`;
+}
+// ---- the course document (B1): dropped here when the page has the assets capability ----------------
+const DOC_TYPES = { pdf: 'application/pdf', md: 'text/markdown', markdown: 'text/markdown', txt: 'text/plain',
+  csv: 'text/csv', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+const DOC_ACCEPT = Object.keys(DOC_TYPES).map(x => '.' + x).join(',');
+const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+function docsHTML() {
+  const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
+  if (!assets || !editable()) return list;
+  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple accept="${DOC_ACCEPT}" tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, texte, Markdown ou image, 32 Mo au plus.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
+}
+async function uploadDocs(files) {
+  if (!assets || !editable()) return;
+  for (const f of files) {
+    if (docs.length >= 20) { dropMsg = 'Vingt fichiers au plus par Dossier.'; break; }
+    dropMsg = `Envoi de ${f.name}…`; drawMain();
+    try {
+      const type = f.type || DOC_TYPES[(f.name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+      const r = await assets.upload(f.type ? f : new Blob([f], { type }));  // the true type, on the first call
+      docs = [...docs, { id: String(r.id), nom: f.name.slice(0, 200), type: String(r.contentType || type).slice(0, 100), taille: r.sizeBytes ?? f.size, le: nowIso() }];
+      answers.B1 = 'yes'; unknownIds.delete('B1'); dropMsg = `${f.name} est déposé.`;
+      saveCadrage();
+    } catch (e) {
+      dropMsg = e?.message || String(e);  // unsupported_type and others: the platform's words, never retried
+    }
+  }
+  drawMain();
+}
+async function removeDoc(id) {
+  docs = docs.filter(d => d.id !== id); saveCadrage();
+  try { await assets?.delete(id); } catch {}  // the user's click; the reference is gone either way
+  dropMsg = ''; drawMain();
 }
 const answerText = q => {
   if (unknownIds.has(q.id)) return null;
@@ -279,10 +316,12 @@ function saveCadrage() {
   for (const [k, v] of Object.entries(answers)) if (k !== 'D4' && v !== '' && v != null && !unknownIds.has(k)) rep[k] = String(v);
   if (!rep.A4) rep.A4 = a4Default();
   C = { schema: 'cadrage/1', reponses: rep, aCompleter: [...unknownIds].sort(), valide: false, maj: nowIso() };
+  if (docs.length) C.documents = docs;
   save(base() + '/cadrage/courant', C);
 }
 $('#wmain').addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'f-doc') { const fs = [...t.files]; t.value = ''; uploadDocs(fs); return; }
   if (t.dataset.keep && P) {
     const [list, id] = t.dataset.keep.split(':');
     P = { ...P, [list]: P[list].map(x => x.id === id ? { ...x, garder: t.checked } : x) };
@@ -298,6 +337,15 @@ $('#wmain').addEventListener('change', e => {
   saveCadrage(); drawSteps();
   if (['A2', 'F2'].includes(q.id)) drawStyle();
 });
+for (const ev of ['dragenter', 'dragover']) $('#wmain').addEventListener(ev, e => {
+  const z = e.target.closest?.('[data-dropzone]'); if (!z) return;
+  e.preventDefault(); z.classList.add('over');
+});
+$('#wmain').addEventListener('dragleave', e => e.target.closest?.('[data-dropzone]')?.classList.remove('over'));
+$('#wmain').addEventListener('drop', e => {
+  const z = e.target.closest?.('[data-dropzone]'); if (!z) return;
+  e.preventDefault(); z.classList.remove('over'); uploadDocs([...(e.dataTransfer?.files || [])]);
+});
 $('#wmain').addEventListener('input', e => {
   const t = e.target; if (t.type !== 'text' || !editable()) return;
   answers[t.name] = t.value; unknownIds.delete(t.name); saveCadrage();
@@ -305,6 +353,8 @@ $('#wmain').addEventListener('input', e => {
 $('#wmain').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'startnew') return newDossier();
+  if (b.dataset.pick !== undefined) { $('#f-doc')?.click(); return; }
+  if (b.dataset.undoc && editable()) { b.disabled = true; return removeDoc(b.dataset.undoc); }
   if (b.dataset.chip && editable()) {
     const id = b.dataset.chip, x = b.textContent;
     const list = String(answers[id] || '').split(/\s*,\s*/).filter(Boolean);
@@ -775,6 +825,7 @@ addEventListener('hashchange', () => { if (location.hash === '#style') { startEn
   db = await claude.use('db').catch(() => null);
   downloads = await claude.use('downloads').catch(() => null);
   comments = await claude.use('comments').catch(() => null);
+  assets = await claude.use('assets').catch(() => null);
   if (!db) { $('#wmain').innerHTML = '<div class="empty"><h2>Base indisponible</h2><p class="why2">Ouvrez l’Atelier dans claude.ai, connecté avec le compte qui l’a créé. Le cadrage, le style et les téléchargements ont besoin de la base de la page.</p></div>'; drawDossiers(); return; }
   let first = true;
   const t = setTimeout(() => { if (first) $('#dsave').textContent = 'La base ne répond pas encore…'; }, 10000);

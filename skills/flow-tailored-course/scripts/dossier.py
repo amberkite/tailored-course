@@ -261,7 +261,9 @@ def recap(export, lang=None):
     lines = [
         L["title"],
         f"{L['for']} : {a('A3')}, {a('A2')}, {a('A4')}",
-        f"{L['subject']} : {a('B2')} - {L['source']} : {a('B1')}" + (f", {p['sourceProgramme']}" if p.get("sourceProgramme") else ""),
+        f"{L['subject']} : {a('B2')} - {L['source']} : {a('B1')}"
+        + "".join(f", {x['nom']}" for x in c.get("documents", []))
+        + (f", {p['sourceProgramme']}" if p.get("sourceProgramme") else ""),
         f"{L['notions']} : {notions}",
         f"{L['prereqs']} : {'; '.join(pre) or unknown}",
         f"{L['goal']} : {a('C1')} - {r.get('C2') or L['none']} - {a('C3')}",
@@ -524,6 +526,11 @@ def autotest():
         ok("Simplifier" in text and "Comparer" not in text and "Multiples" in text, f"recap {lang} scope")
         ok(("Personnalisé, d'après Standard" if lang == "fr" else "Custom, after Standard") in text, f"recap {lang} style")
         ok(len(text.splitlines()) == 13, f"recap {lang}: {len(text.splitlines())} lines")
+    with_doc = dict(good, cadrage=dict(good["cadrage"], documents=[{"id": "a1", "nom": "chapitre-3.pdf",
+                                                                       "type": "application/pdf", "taille": 1200}]))
+    ok(validate("cadrage", with_doc["cadrage"]) == [], "cadrage with a dropped document")
+    ok("chapitre-3.pdf" in recap(with_doc, "fr"), "recap names the dropped document")
+    ok(validate("cadrage", dict(good["cadrage"], documents=[{"nom": "x.pdf"}])) != [], "a document needs its id")
     ok(header(good) == ["skin: basic", "profile: pupil", "size: 12"], f"header {header(good)}")
     try:
         header({"dossier": good["dossier"]})

@@ -23,7 +23,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.16.0'
+  version: '0.17.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
