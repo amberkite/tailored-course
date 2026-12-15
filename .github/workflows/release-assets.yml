@@ -100,6 +100,12 @@ jobs:
           name="atelier-${TAG:-dev}.zip"
           (cd dist/atelier && python -m zipfile -c "../$name" .)
           (cd dist && sha256sum "$name" > "$name.sha256")
+      - name: Install what the end-to-end test needs
+        run: |
+          python -m pip install -r skills/flow-tailored-course/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Atelier end-to-end test (the 5 scenarios, in headless Chromium)
+        run: python scripts/test_workshop.py dist/atelier
       - uses: actions/upload-artifact@v4
         with:
           name: atelier
