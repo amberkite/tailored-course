@@ -66,6 +66,7 @@ MOCK = """
     upload: async blob => {
       window.__calls.upload++;
       if (blob.type === 'application/x-msdownload') { const e = new Error(%(refused)s); e.code = 'unsupported_type'; throw e; }
+      if (blob.type.startsWith('text/')) window.__lastText = await blob.text();
       n++; return { id: 'as_' + n, url: '/_blob/as_' + n, sizeBytes: blob.size, contentType: blob.type };
     },
     delete: async id => { window.__calls.delete.push(id); },
@@ -104,14 +105,23 @@ def sample_docx():
     para = lambda x: f"<w:p><w:r><w:t>{x}</w:t></w:r></w:p>"
     body = (para("Chapitre 1 : Équations")
             + f'<w:p><w:r><w:t xml:space="preserve">Formule : </w:t></w:r><m:oMath><m:r><m:t>x=2</m:t></m:r></m:oMath></w:p>'
+            + '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+              '<wp:docPr id="1" name="logo" descr="logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+              '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+              '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill>'
+              '<a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rImg"/>'
+              '</pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>'
             + para("Chapitre 2 : Parabole") + para("Le sommet."))
     files = {
         "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>'
             '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
         "_rels/.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        "word/_rels/document.xml.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>',
+        "word/media/logo.png": "PNG",
         "word/document.xml": f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="{w}" xmlns:m="{m}"><w:body>{body}</w:body></w:document>',
     }
     buf = io.BytesIO()
@@ -204,6 +214,11 @@ def run():
                     d2 = (c.get("documents") or [{}])[-1]
                     if (d2.get("nom"), d2.get("type"), d2.get("origine")) != ("cours.md", "text/markdown", "cours.docx"):
                         bad.append(f"docx: stored {d2}")
+                    sent = page.evaluate("window.__lastText")
+                    if "data:image" in sent or "[Image : logo]" not in sent or "Chapitre 2 : Parabole" not in sent:
+                        bad.append(f"docx: the Markdown sent is {sent[:300]!r}")
+                    if "image(s) ne sont pas reprises" not in msg:
+                        bad.append(f"docx: the message {msg!r} does not say the images are left out")
                     if "converti en Markdown" not in msg or "formules Word sont perdues" not in msg:
                         bad.append(f"docx: the message {msg!r} does not say converted, and formulas lost")
                     if "converti en Markdown depuis cours.docx" not in page.locator(".docs li").nth(1).inner_text():

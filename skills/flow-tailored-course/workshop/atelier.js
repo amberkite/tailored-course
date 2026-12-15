@@ -215,9 +215,12 @@ let mammothP = null;
 const loadMammoth = () => mammothP ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = './vendor/mammoth.browser.min.js'; s.onload = () => ok(window.mammoth); s.onerror = () => { mammothP = null; ko(new Error('convertisseur introuvable')); }; document.head.append(s); });
 async function docxToMarkdown(f) {
   const m = await loadMammoth();
-  const r = await m.convertToMarkdown({ arrayBuffer: await f.arrayBuffer() });
+  let images = 0;  // images are left out: embedded as base64 they made a 12 MB text the agent cannot read
+  const convertImage = m.images.imgElement(img => { images++; return Promise.resolve({ src: '', alt: img.altText || `image ${images}` }); });
+  const r = await m.convertToMarkdown({ arrayBuffer: await f.arrayBuffer() }, { convertImage });
   const maths = (r.messages || []).some(x => /officeDocument\/2006\/math/.test(x.message || ''));
-  return { md: r.value || '', maths };
+  const md = (r.value || '').replace(/!\[([^\]]*)\]\(\)/g, (_, a) => `[Image : ${a}]`);
+  return { md, maths, images };
 }
 const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
 function docsHTML() {
@@ -236,11 +239,12 @@ async function uploadDocs(files) {
     try {
       let blob = f, nom = f.name, origine = null, note = '';
       if (ext === 'docx') {
-        const { md, maths } = await docxToMarkdown(f);
+        const { md, maths, images } = await docxToMarkdown(f);
         if (!md.trim()) { dropMsg = `${f.name} : aucun texte trouvé. Exportez-le en PDF depuis Word (Fichier, Exporter) puis déposez le PDF.`; continue; }
         nom = f.name.replace(/\.docx$/i, '') + '.md'; origine = f.name;
         blob = new Blob([md], { type: 'text/markdown' });
-        if (maths) note = ' Attention : les formules Word sont perdues dans la conversion. Pour un cours avec des formules, exportez-le en PDF depuis Word (Fichier, Exporter) et déposez le PDF.';
+        if (images) note += ` Les ${images} image(s) ne sont pas reprises : pour les garder, exportez le document en PDF.`;
+        if (maths) note += ' Attention : les formules Word sont perdues dans la conversion. Pour un cours avec des formules, exportez-le en PDF depuis Word (Fichier, Exporter) et déposez le PDF.';
       }
       const type = blob.type || DOC_TYPES[ext] || 'application/octet-stream';
       const r = await assets.upload(blob.type ? blob : new Blob([blob], { type }));  // the true type, on the first call
