@@ -32,6 +32,9 @@
   - **New `scripts/mock_check.py`:** the marking of a mock exam adds up (total, sub-questions, answer
     key and its table), and no statement shares a formula or 8 words with the course. It found two
     entry-quiz sums reused in the fractions example's mock exam: changed (2/9 + 5/9, 1/3 + 1/5).
+  - **New `scripts/numbers_in.py`:** the numbers of the text that no check file computed (a typo
+    in a copied result passed every check). The check files write their values to
+    `Components/values_<writer>.json`; French and English number formats, formulas included.
   - **Sources read in part:** `sources.md` gives each section a status (`read`, `contents only`,
     `not read`); nothing rests on `not read`, the review checks it; a quote from a summarizing web
     reader is an "excerpt". Figures are previewed from the rendered PDF (another PNG converter can

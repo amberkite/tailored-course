@@ -361,7 +361,11 @@ other, each against its own check file; the verification below applies unchanged
 
 **Verification, per writer, before handing back:**
 - Mathematics, physics, any computed value: a standalone `checks_<writer>.py` (sympy) that
-  recomputes every number and every answer, and exits with code 0.
+  recomputes every number and every answer, and exits with code 0. It also writes every number it
+  computed or used (the data too) to `Components/values_<writer>.json` (`{"name": value}`); then
+  `python3 "$SKILL_DIR/scripts/numbers_in.py" <the writer's files> --values Components/values_<writer>.json`
+  lists each number of the text that no value gives at the decimals shown: a typo in a copied
+  result ("832,52" for 832,53). Fix each one, or add the missing value to the check file.
 - Non-computational subjects (regulation, method, standard): a `facts_<writer>.md` table,
   one row per fact: the claim, its source (document, section or article, edition), and
   "verbatim" or "reformulated".
