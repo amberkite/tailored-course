@@ -22,8 +22,7 @@ files and run shell commands** can run them.
 - **Python 3.10 or later** and `pip`. CI runs Python 3.11.
 - The packages of each skill: `python3 -m pip install -r skills/<skill>/requirements.txt` (Windows: `py -m pip install -r skills\<skill>\requirements.txt`). `requirements.txt` is the source of truth; the `python-packages` line in a `SKILL.md` header only summarises it.
 - Optional, for `flow-tailored-course` only: Chromium for Playwright, `python3 -m playwright install chromium`
-  (Windows: `py -m playwright install chromium`). The PDFs are laid out by Typst; Chromium serves the fallback
-  engine (`--engine chromium`) and some self-tests.
+  (Windows: `py -m playwright install chromium`). The PDFs are laid out by Typst; Chromium serves some self-tests.
 - A shell the agent may use. Without one, the skills can still run the dialogue and the design, but
   produce no file: they say so and stop.
 

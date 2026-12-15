@@ -25,7 +25,7 @@ Researched 2026-12-12, revised 2026-12-13 (0.10.0: the default `eco`). Each rule
 | Fractions (pupil, many answer zones) | Typst | 28 -> 22 (-21 %) | 25 -> 21 (-16 %) |
 | Fractions | Chromium | 27 -> 22 (-19 %) | 25 -> 20 (-20 %) |
 
-Full lines hold about 100 characters in `basic` (DDD: 103 with Typst, 101 with Chromium). Both renderers' autotests render the two examples before and after and check that `eco` gives fewer pages with the running text at 10.5 pt. The answer zones keep their height, so a course full of them gains less.
+Full lines hold about 100 characters in `basic` (DDD: 103 with Typst, 101 with Chromium). The renderer's autotest renders the two examples before and after and check that `eco` gives fewer pages with the running text at 10.5 pt. The answer zones keep their height, so a course full of them gains less.
 
 ## 1. Put labels inside the figure, cut decoration
 
@@ -80,7 +80,7 @@ Full lines hold about 100 characters in `basic` (DDD: 103 with Typst, 101 with C
 - British Dyslexia Association, Dyslexia Style Guide (via secondary sources): line spacing at least 1.5, left-aligned, not justified. **C**
 - Rello, L., Pielot, M. & Marcos, M.-C. (2016). Make it big! The effect of font size and line spacing on online readability. *CHI 2016*, 3637-3648. Line spacing matters little except at extremes; screen study. **B**
 
-**For the generator:** at 12 to 14 pt the column is computed from the size and the support (§5); at 10 and 10.5 pt it is the full width between the eco margins. The renderers' autotests measure 45 to 70 characters per line at 12 to 14 pt in every skin, support and density, and check at 10 and 10.5 pt that the running text spans the column. The Typst engine (default since 0.7.0) takes the same column from `layout.py` and makes it the page margins of each section, and draws each line as a CSS line box (line height around the baseline), so the spacing of each skin is the stylesheet's; `render_typst.py --parity` compares it with Chromium (measured 2026-12-12, skins course: 68 characters per line in every skin with Typst, 67 with Chromium, at 12 pt).
+**For the generator:** at 12 to 14 pt the column is computed from the size and the support (§5); at 10 and 10.5 pt it is the full width between the eco margins. The renderers' autotests measure 45 to 70 characters per line at 12 to 14 pt in every skin, support and density, and check at 10 and 10.5 pt that the running text spans the column. The Typst engine (default since 0.7.0) takes the same column from `layout.py` and makes it the page margins of each section, and draws each line as a CSS line box (line height around the baseline), so the spacing of each skin is the stylesheet's; measured against the retired Chromium engine on 2026-12-12 (skins course: 68 characters per line in every skin with Typst, 67 with Chromium, at 12 pt). Since 0.16.0 Typst is the only engine (ADR 0005).
 
 ## 5. The layout settings: Goldilocks, not a cockpit
 

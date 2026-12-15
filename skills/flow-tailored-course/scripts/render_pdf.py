@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
 """Render a course written in Markdown to an A4 PDF, one pagination per section.
 
-Self-contained script: standard library, Playwright and PyMuPDF only, plus `cdn_assets.py`
-(KaTeX and marked, pinned), `skins.py` (the stylesheets of ../skins/) and `layout.py` (support, size,
-density, writing, profiles) and `autolinks.py` (the automatic links) from the same skill.
-It imports nothing from any other skill or project.
+The command line of the PDF, and the course reader shared by the renderer and the layout explorer.
+The PDF is laid out by Typst (render_typst.py, the only engine since 0.16.0: ADR 0005 retired the
+Chromium engine). This script reads the source (header, sections, boxes, automatic links), checks
+the user's choice of style and layout, then hands over to render_typst.py. It also builds the HTML
+of the course (`page_html`) that the layout explorer paginates in the browser.
+
+Self-contained script: standard library, plus `cdn_assets.py` (KaTeX and marked, pinned, for the
+explorer's page), `skins.py`, `layout.py`, `autolinks.py` and `render_typst.py` from the same skill.
+It imports nothing from any other skill or project. PyMuPDF is used by the checks only.
 
 Usage:
     python3 render_pdf.py <source.md> <output.pdf> [--skin <name>] [--profile <name>]
         [--support paper|tablet] [--size 10|10.5|12|13|14] [--density airy|standard|compact|dense]
-        [--writing small|normal|large] [--offline-assets <folder>] [--engine chromium|typst]
-        [--defaults]
-    python3 render_pdf.py --autotest
+        [--writing small|normal|large] [--offline-assets <folder>] [--defaults]
+    python3 render_pdf.py --autotest       the reader and the command line
+    python3 render_typst.py --autotest     the PDF
 
 The style and the layout are the user's choice (intake F4 and F5): a source whose header has neither
-`skin:` nor `profile:`, rendered without --skin or --profile, is refused (exit 2, in both engines)
-with the message "ask the user the style (intake F4) and the layout (F5), then write `skin:` and
-`profile:` in the header". --defaults renders it anyway with the defaults (the profile eco, skin
-basic) and says so on the output.
+`skin:` nor `profile:`, rendered without --skin or --profile, is refused (exit 2) with the message
+"ask the user the style (intake F4) and the layout (F5), then write `skin:` and `profile:` in the
+header". --defaults renders it anyway with the defaults (the profile eco, skin basic) and says so on
+the output.
 
---engine picks the layout engine: typst (default since 0.7.0; render_typst.py, Typst through the
-`typst` Python package, no browser, a PDF/UA-1 file) or chromium (the fallback: this script,
-Playwright and PyMuPDF). Every skin has a Typst template; `render_typst.py --parity` compares the
-two engines skin by skin. `--autotest` without `--engine` tests this script (Chromium);
-`--engine typst --autotest` tests render_typst.py.
+`--engine typst` is still accepted (it is the only engine); `--engine chromium` is a usage error
+(exit 2) that says the engine was retired and how to rewrite a formula mitex cannot read.
 
 --skin <name> picks the look: basic (default), clean, lisible, encre (one file per skin in
 ../skins/; `python3 skins.py --list`). It wins over the `skin:` key of the header. An unknown
@@ -38,8 +40,7 @@ option > header key > profile > default; a course that names no profile gets eco
 (exit 0) with an `advice:` line on stderr and in the output. An invalid value is a usage
 error (exit 2) that lists the admitted values.
 
---offline-assets <folder> (or the environment variable FLOW_TAILORED_COURSE_ASSETS) loads local
-copies of KaTeX and marked instead of the CDN; see cdn_assets.py for the folder and its checks.
+--offline-assets <folder> is accepted and means nothing to the PDF (Typst needs no CDN).
 The fonts of a skin (Atkinson Hyperlegible for `lisible`) ship in ../assets/fonts/ and are always
 embedded: they never need the network.
 
@@ -70,18 +71,11 @@ Markers:
     French aliases from the prototype are accepted: `note` (rating), `saut` (pagebreak),
     `parent` (companion).
 
-Automatic links (autolinks.py, both engines): the statement and the answer of an exercise or a
+Automatic links (autolinks.py): the statement and the answer of an exercise or a
 quiz question are linked both ways, a mention such as "exercise 3" or "Q2" links to the item, key
 terms link to where they are explained. `autolinks: no` in the header turns this off.
 
-Rendering: marked + KaTeX in Chrome through Playwright, on your machine (the page is a local file;
-the only network use is the one-time fetch of the two libraries from the CDN, with an integrity
-hash: an altered script is refused, so the learner header in the page never reaches a third party) (falls back to the Chromium that
-Playwright ships), then PyMuPDF adds the footer "Section N · Title - page i/Y" on every page, a link
-back to the contents, the bookmarks, and keeps the PDF tagged.
-
-Requirements: python3, playwright (with Chrome or `playwright install chromium`), PyMuPDF (fitz),
-network access to cdn.jsdelivr.net for marked and KaTeX, unless --offline-assets is given.
+Requirements: python3 and the `typst` Python package (requirements.txt); no browser, no network.
 
 Exit codes: 0 success, 1 rendering or check failure (KaTeX error, missing image, internal link
 without target, section not found, malformed `links` pair or unknown target, failed autotest),
@@ -389,99 +383,6 @@ Promise.all([...document.images].map(i => i.decode().catch(() => null))).then(()
 </script></body></html>"""
 
 
-def launch_browser(p):
-    """Chrome first, then the Chromium bundled with Playwright."""
-    try:
-        return p.chromium.launch(channel="chrome")
-    except Exception as e:  # Chrome not installed or not launchable
-        print(f"note: Chrome unavailable ({str(e).splitlines()[0][:80]}), using Playwright's Chromium")
-        return p.chromium.launch()
-
-
-def render(md_path, pdf_path, skin=None, options=None, browser=None):
-    """Render md_path to pdf_path. Returns (exit code, info dict).
-
-    skin: name of a skin of ../skins/; None takes `skin:` from the header, else the profile's, else
-    `basic`. options: the layout chosen on the command line (profile, support, size, density,
-    writing), which wins over the header. browser: a Playwright browser to reuse (one is launched
-    otherwise)."""
-    md_path, pdf_path = pathlib.Path(md_path), pathlib.Path(pdf_path)
-    if not md_path.is_file():
-        print(f"error: source not found: {md_path}")
-        return 2, {}
-    try:
-        meta, sections = read_course(md_path)
-    except (OSError, UnicodeDecodeError) as e:
-        print(f"error: cannot read {md_path}: {e}")
-        return 2, {}
-    if not sections:
-        print("error: no section found (a section starts with a line `# Title`)")
-        return 2, {}
-    code, sections = link_course(meta, sections)
-    if code:
-        return code, {}
-    try:
-        lay = layout.resolve(meta, dict(options or {}, skin=skin))
-    except (layout.LayoutError, skins.SkinError) as e:
-        print(f"error: {e}")
-        return 2, {}
-    skin = lay["skin"]
-    labels = load_labels(meta.get("lang", "en"))
-    tmp = pathlib.Path(tempfile.mkdtemp())
-    try:
-        (tmp / "c.html").write_text(page_html(meta, sections, md_path.resolve().parent, labels, skin, lay),
-                                    encoding="utf-8")
-        raw = tmp / "raw.pdf"
-        if browser is not None:
-            problem = print_page(browser, tmp / "c.html", raw)
-        else:
-            from playwright.sync_api import sync_playwright
-            with sync_playwright() as p:
-                own = launch_browser(p)
-                try:
-                    problem = print_page(own, tmp / "c.html", raw)
-                finally:
-                    own.close()
-        if problem:
-            print(problem)
-            return 1, {}
-        code, info = finish(raw, pdf_path, meta, sections, labels, skin, lay)
-        if code == 0:
-            info["skin"] = skin
-            info["layout"] = dict(lay["settings"], profile=lay["profile"])
-            info["advice"] = list(lay["notes"])
-            for line in lay["notes"]:  # also in the output, next to the stderr line from layout.resolve()
-                print(line)
-        return code, info
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
-def print_page(browser, html_path, raw):
-    """Print the HTML page to raw (PDF); return an error message, or '' when all is well."""
-    for attempt in (1, 2):
-        pg = browser.new_page()
-        logs = []
-        pg.on("console", lambda m: logs.append(f"{m.type}: {m.text}"))
-        pg.on("pageerror", lambda e: logs.append(f"pageerror: {e}"))
-        try:
-            pg.goto(html_path.as_uri(), wait_until="networkidle")
-            pg.wait_for_function("window.ready === true", timeout=60000)
-            break
-        except Exception as e:  # a shared CI runner (Windows, 2026-12-12) once never finished the layout
-            pg.close()
-            if attempt == 2:
-                return f"FAILED: the page never finished its layout ({type(e).__name__}); console: {logs[-5:]}"
-    try:
-        err, broken, images = pg.evaluate("window.err"), pg.evaluate("window.broken"), pg.evaluate("window.images")
-        if err or broken or images:
-            return f"FAILED: {err} formula(s) in error; internal links without target: {broken}; missing images: {images}"
-        pg.pdf(path=str(raw), format="A4", print_background=True, prefer_css_page_size=True, tagged=True, outline=True)
-        return ""
-    finally:
-        pg.close()
-
-
 # ---- the course's footer text: one font chain, one fit, for both engines -------------------------
 
 FONTS_DIR = HERE.parent / "assets" / "fonts"
@@ -600,116 +501,16 @@ def fit_footer(text, room, size, width_fn):
     return text[:lo].rstrip() + ELLIPSIS, FOOTER_FLOOR
 
 
-def fitz_width(skin):
-    """A width function (text, size) -> pt over the footer chain, with PyMuPDF."""
-    import fitz
-    fonts = {}
-
-    def width(text, size):
-        total = 0.0
-        for f, run in footer_runs(text, skin):
-            fonts.setdefault(f, fitz.Font(fontfile=str(f)))
-            total += fonts[f].text_length(run, fontsize=size)
-        return total
-    return width
-
-
 def footer_fit(meta, skin, lay, labels, size):
-    """(text, size) of the course's footer text, the same in both engines: measured by Typst when the
-    package is there (the engine of the PDF by default), else by PyMuPDF with the same fonts."""
+    """(text, size) of the course's footer text, measured by Typst with the shipped fonts."""
     text, missing = footer_text(meta, skin)
     if missing:
         print(f"note: the footer text holds characters no shipped font has, printed as '?': {' '.join(missing)}",
               file=sys.stderr)
     if not text:
         return "", size
-    try:
-        import render_typst
-        return render_typst.footer_fit(text, skin, lay, labels, size)
-    except Exception:  # no typst package: PyMuPDF measures the same fonts
-        width = fitz_width(skin)
-        return fit_footer(text, footer_room(lay, labels, size, width), size, width)
-
-
-def finish(raw, pdf_path, meta, sections, labels, skin=None, lay=None):
-    import fitz
-    doc = fitz.open(raw)
-    start = {}
-    for i, page in enumerate(doc):
-        for n in range(len(sections)):
-            if n not in start and page.search_for(f"@@SEC{n}@@"):
-                start[n] = i
-    missing = sorted(set(range(len(sections))) - set(start))
-    if missing:
-        print(f"FAILED: sections not found in the PDF: {missing}")
-        return 1, {}
-    bounds = [(-1, labels["contents"], 0, start[0])] + [
-        (n, sections[n][0], start[n], start.get(n + 1, len(doc))) for n in range(len(sections))]
-    toc = [[1, labels["contents"], 1]] + [[1, f"{n}. {t}", a + 1] for n, t, a, _ in bounds if n >= 0]
-    foot = skins.footer(skin)
-    blue, grey, rule, fs = foot["accent"], foot["text"], foot["rule"], foot["size"]
-    word, page_word = labels["section"], labels["page"]
-    if lay is None:
-        lay = layout.resolve({}, {"skin": skin} if skin else {}, quiet=True)
-    own, own_size = footer_fit(meta, skin, lay, labels, fs)  # the footer text and its size, fitted once
-    runs = footer_runs(own, skin)
-    run_fonts = {f: (f"tcf{i}", fitz.Font(fontfile=str(f))) for i, f in enumerate(dict.fromkeys(f for f, _ in runs))}
-    for n, title, a, b in bounds:
-        for j, i in enumerate(range(a, b)):
-            page = doc[i]
-            # every marker of the page: in compact density several sections may start on one page
-            for r in (r for m in range(len(sections)) for r in page.search_for(f"@@SEC{m}@@")):
-                page.add_redact_annot(r, fill=False)  # no white patch on a tinted page
-            links = page.get_links()
-            page.apply_redactions(images=0, graphics=0)
-            if len(page.get_links()) < len(links):  # redaction drops links: put them back
-                for l in page.get_links():
-                    page.delete_link(l)
-                for l in links:
-                    page.insert_link(l)
-            w, h = page.rect.width, page.rect.height
-            x0 = layout.footer_inset(lay)
-            if foot["page"] != (1.0, 1.0, 1.0):  # tinted sheet: fill the margins too, under the content
-                page.draw_rect(page.rect, color=None, fill=foot["page"], overlay=False)
-            # The course's own footer text, when given, stands at the left of every page; else the
-            # section number and title (the contents page keeps the empty text).
-            text = own
-            left = text if (text or n < 0) else f"{word} {n} · {title}"
-            right = f"{word} {n} - {page_word} {j + 1}/{b - a}" if n >= 0 else f"{page_word} {j + 1}/{b - a}"
-            page.draw_line((x0, h - 40), (w - x0, h - 38), color=rule, width=0.5)
-            tw = fitz.get_text_length(right, fontname="helv", fontsize=fs)
-            page.insert_text((w - x0 - tw, h - 26), right, fontsize=fs, fontname="helv", color=blue)
-            end = w - x0 - tw  # where the text at the left must stop
-            if n >= 0:
-                back = labels["back_to_contents"]
-                bw = fitz.get_text_length(back, fontname="helv", fontsize=fs)
-                # with a footer text, the link sits just left of the page number, leaving the room to it
-                x = (end - 14 - bw) if text else (w / 2 - bw / 2 + 25)
-                end = x
-                page.insert_text((x, h - 26), back, fontsize=fs, fontname="helv", color=blue)
-                page.insert_link({"kind": fitz.LINK_GOTO, "page": 0, "from": fitz.Rect(x - 2, h - 35, x + bw + 2, h - 22)})
-            if text:  # in the shipped fonts, as Typst draws it, fitted by footer_fit
-                x = x0
-                for f, run in runs:
-                    name, font = run_fonts[f]
-                    page.insert_text((x, h - 27), run, fontsize=own_size, fontname=name, fontfile=str(f), color=grey)
-                    x += font.text_length(run, fontsize=own_size)
-            else:
-                page.insert_text((x0, h - 27), left, fontsize=fs, fontname="helv", color=grey)
-    doc.set_toc(toc)
-    # Neutral, reproducible metadata: no browser build, no operating system, no creation time.
-    doc.set_metadata({"title": meta.get("title", ""), "author": "", "subject": "", "keywords": "",
-                      "creator": "flow-tailored-course", "producer": "flow-tailored-course",
-                      "creationDate": "", "modDate": ""})
-    doc.save(pdf_path, garbage=3, deflate=True)
-    internal = sum(1 for p in doc for l in p.get_links() if l["kind"] != fitz.LINK_URI)
-    info = {"pages": len(doc), "sections": len(sections), "internal_links": internal,
-            "per_section": [(n, t, b - a) for n, t, a, b in bounds]}
-    print(f"written: {pathlib.Path(pdf_path).name} - {len(doc)} pages, {len(sections)} sections, {internal} internal links")
-    for n, t, a, b in bounds:
-        print(f"  {'S' + str(n) if n >= 0 else '--'} {t}: {b - a} page(s)")
-    doc.close()  # Windows: an open PDF cannot be overwritten or deleted (CI, 2026-12-12)
-    return 0, info
+    import render_typst
+    return render_typst.footer_fit(text, skin, lay, labels, size)
 
 
 def line_measure(pdf_path):
@@ -1329,196 +1130,45 @@ A ____ to fill in. Back to [section 0](#s0).
 """
 
 
-def layout_checks(d, src):
-    """The layout settings: measure in every combination, compact shorter than airy, tablet page,
-    priority of the settings, invalid values."""
-    import contextlib
-    import io
-    import itertools
-    import fitz
-    from playwright.sync_api import sync_playwright
-    bad, pages = [], {}
-    with sync_playwright() as p:
-        browser = launch_browser(p)
-        try:
-            for skin, sup, size, den in itertools.product(skins.available(), layout.AXES["support"],
-                                                          layout.AXES["size"], layout.AXES["density"]):
-                pdf = d / "grid.pdf"
-                opts = {"support": sup, "size": size, "density": den}
-                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
-                    code, info = render(src, pdf, skin, opts, browser)
-                tag = f"{skin}/{sup}/{size}/{den}"
-                if skin == "lisible" and float(size) < layout.READABLE_FLOOR:  # advice, never a refusal
-                    if code != 0 or "print.md §3" not in out.getvalue() or "advice:" not in err.getvalue() \
-                            or not info.get("advice"):
-                        bad.append(f"layout {tag}: exit {code}, want 0 with the advice (under 12 pt with lisible)")
-                        continue
-                if code != 0:
-                    bad.append(f"layout {tag}: render failed with code {code}")
-                    continue
-                pages[(skin, sup, size, den)] = info["pages"]
-                problem = measure_problem(pdf, layout.resolve({}, dict(opts, skin=skin), quiet=True),
-                                          f"layout {tag}")
-                if problem:
-                    bad.append(problem)
-                doc = fitz.open(pdf)
-                if "@@" in "".join(pg.get_text() for pg in doc):
-                    bad.append(f"layout {tag}: raw marker left in the text")
-                if sup == "tablet" and size == "12" and den == "standard":
-                    w, h = doc[0].rect.width / 72 * 25.4, doc[0].rect.height / 72 * 25.4
-                    if abs(w - 180) > 1 or abs(h - 240) > 1:
-                        bad.append(f"layout {tag}: tablet page {w:.0f} x {h:.0f} mm, want 180 x 240")
-                    left = min(b[0] for b in doc[0].get_text("blocks")) / 72 * 25.4
-                    if left > 12:
-                        bad.append(f"layout {tag}: the cover starts {left:.0f} mm from the edge (print margin left)")
-                doc.close()  # Windows: grid.pdf is overwritten on the next pass
-            # priority: the option beats the header, which beats the profile
-            head = src.read_text(encoding="utf-8").replace("lang: en", "lang: en\nprofile: pupil\nsize: 14", 1)
-            prio = d / "prio.md"
-            prio.write_text(head, encoding="utf-8")
-            with contextlib.redirect_stdout(io.StringIO()):
-                code, info = render(prio, d / "prio.pdf", None, {"density": "compact"}, browser)
-            want = {"support": "paper", "size": "14", "density": "compact", "writing": "normal", "profile": "pupil"}
-            if code != 0 or info.get("layout") != want or info.get("skin") != "basic":
-                bad.append(f"layout priority: got {info.get('layout')} in {info.get('skin')}")
-            for meta_line, opt in (("density: tight", {}), ("", {"size": "11"}), ("profile: kid", {})):
-                wrong = d / "wrong.md"
-                wrong.write_text(src.read_text(encoding="utf-8").replace("lang: en", "lang: en\n" + meta_line, 1),
-                                 encoding="utf-8")
-                with contextlib.redirect_stdout(io.StringIO()) as out:
-                    code, _ = render(wrong, d / "wrong.pdf", None, opt, browser)
-                if code != 2 or "admitted" not in out.getvalue():
-                    bad.append(f"layout: invalid {meta_line or opt} gave code {code} without the admitted values")
-        finally:
-            browser.close()
-    for skin in skins.available():
-        airy, compact = pages.get((skin, "paper", "12", "airy")), pages.get((skin, "paper", "12", "compact"))
-        if airy and compact and not compact < airy:
-            bad.append(f"layout {skin}: compact ({compact} pages) not shorter than airy ({airy})")
-        dense = pages.get((skin, "paper", "12", "dense"))
-        if dense and compact and dense > compact:
-            bad.append(f"layout {skin}: dense ({dense} pages) longer than compact ({compact})")
-        eco = pages.get((skin, "paper", "10.5", "compact"))
-        if eco and compact and eco > compact:
-            bad.append(f"layout {skin}: 10.5 pt compact ({eco} pages) longer than 12 pt compact ({compact})")
-    return bad
-
-
 def autotest():
-    import fitz
+    """The reader and the command line: --engine, the retired Chromium engine, the page the layout
+    explorer gets. The PDF itself is tested by render_typst.py --autotest."""
     bad = []
-    with tempfile.TemporaryDirectory() as d:
-        d = pathlib.Path(d)
-        for lang, text in COURSES.items():
-            src, pdf = d / f"{lang}.md", d / f"{lang}.pdf"
-            src.write_text(text, encoding="utf-8")
-            (d / "figures").mkdir(exist_ok=True)
-            (d / "figures" / "square.svg").write_text(
-                '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#4e79a7"/></svg>',
-                encoding="utf-8")
-            code, info = render(src, pdf)
-            if code != 0:
-                bad.append(f"{lang}: render failed with code {code}")
-                continue
-            labels = load_labels(lang)
-            with fitz.open(pdf) as doc:
-                full = "\n".join(p.get_text() for p in doc)
-            for n, _, count in info["per_section"]:
-                if n < 0:
-                    continue
-                for j in range(count):
-                    want = f"{labels['section']} {n} - {labels['page']} {j + 1}/{count}"
-                    if want not in full:
-                        bad.append(f"{lang}: footer missing: {want}")
-            if info["internal_links"] <= 0:
-                bad.append(f"{lang}: no internal link")
-            if not is_tagged(pdf):
-                bad.append(f"{lang}: PDF not tagged")
-            if lang in ("lists", "figure_para", "question"):
-                if "**" in full or re.search(r"(?m)^\s*[-*+] ", full):
-                    bad.append(f"{lang}: raw Markdown left in the PDF text (** or a '- ' list marker)")
-                words = (("Bold paragraph straight after the figure", "list item one", "list item two")
-                         if lang == "figure_para" else
-                         ("Question 9", "Le cas", "donnée deux", "(a) Classe", "(b) Nomme", "Question 10")
-                         if lang == "question" else
-                         ("alpha", "beta", "gamma", "delta", "numbered", "one", "step", "straight after a figure", "straight after a page break", "Right after the box"))
-                for word in words:
-                    if word not in full:
-                        bad.append(f"{lang}: list text lost: {word}")
-            if "@@" in full:
-                bad.append(f"{lang}: leftover '@@' marker in the text")
-            if labels["back_to_contents"] not in full:
-                bad.append(f"{lang}: contents link label missing")
-            md_meta = doc.metadata or {}
-            if "Chrome" in (md_meta.get("creator") or "") or "Chrome" in (md_meta.get("producer") or ""):
-                bad.append(f"{lang}: browser identity left in the PDF metadata")
-        # Every skin renders every feature, with no dead link and a measure of 45 to 70 characters.
-        src = d / "skins.md"
-        src.write_text(SKINS_COURSE, encoding="utf-8")
-        for skin in skins.available():
-            pdf = d / f"skin-{skin}.pdf"
-            code, info = render(src, pdf, skin)
-            if code != 0:
-                bad.append(f"skin {skin}: render failed with code {code}")
-                continue
-            if info.get("skin") != skin:
-                bad.append(f"skin {skin}: rendered with {info.get('skin')}")
-            doc = fitz.open(pdf)
-            full = "\n".join(p.get_text() for p in doc)
-            for word in ("Question 1", "(a) Compute", "Pitfall", "For the person helping", "Again", "Cheat"):
-                if word not in full:
-                    bad.append(f"skin {skin}: text lost: {word}")
-            if "@@" in full or "**" in full:
-                bad.append(f"skin {skin}: raw marker left in the text")
-            dead = [l for p in doc for l in p.get_links()
-                    if l["kind"] == fitz.LINK_GOTO and not 0 <= l.get("page", -1) < len(doc)]
-            if dead or info["internal_links"] <= 0:
-                bad.append(f"skin {skin}: dead or missing internal links ({len(dead)} dead)")
-            if skin == "lisible" and not any("Atkinson" in f[3] for p in doc for f in p.get_fonts()):
-                bad.append("skin lisible: Atkinson Hyperlegible not embedded")
-            doc.close()  # Windows: the PDF is overwritten by the next skin
-            problem = measure_problem(pdf, layout.resolve({}, {"skin": skin}, quiet=True), f"skin {skin}")
-            if problem:
-                bad.append(problem)
-        code, _ = render(src, d / "nope.pdf", "nope")
-        if code != 2:
-            bad.append("an unknown skin did not stop with exit code 2")
-        bad += autolinks_checks(render, d, "chromium")
-        printed, seen = print_checks(render, d, "chromium")
-        bad += printed
-        # The footer text of both engines: the same characters at the same size, page for page.
-        import render_typst
-        typst_bad, typst_seen = print_checks(render_typst.render, d, "typst")
-        bad += typst_bad
-        for tag in seen:
-            if seen[tag] != typst_seen.get(tag):
-                bad.append(f"footer {tag}: Chromium {seen[tag]}, Typst {typst_seen.get(tag)}")
-        bad += layout_checks(d, src)
-        eco_bad, eco_rows = eco_checks(render, d, "chromium")
-        bad += eco_bad
-        print("\n".join(eco_rows))
-    bad += guard_checks("chromium")
-    for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=chromium"], "chromium"), ([], DEFAULT_ENGINE)):
+    for argv, want in ((["a", "--engine", "typst"], "typst"), (["--engine=typst"], "typst"), ([], DEFAULT_ENGINE)):
         if pop_engine_arg(argv)[0] != want:
             bad.append(f"--engine: {argv} did not give {want}")
-    try:
-        pop_engine_arg(["--engine", "latex"])
-        bad.append("--engine accepted an unknown engine")
-    except ValueError:
-        pass
-    page = page_html({"title": "t"}, [("s", "", "x")], pathlib.Path("."), load_labels("en"))
-    if not cdn_assets.offline_dir():
-        bad += cdn_assets.check_page_sri(page)
-        if page.count('integrity="sha384-') != 3:
-            bad.append("page: expected 3 integrity attributes (katex css, katex js, marked)")
+    for argv, word in ((["--engine", "latex"], "unknown engine"), (["--engine", "chromium"], "retired")):
+        try:
+            pop_engine_arg(argv)
+            bad.append(f"--engine accepted {argv[1]}")
+        except ValueError as e:
+            if word not in str(e):
+                bad.append(f"--engine {argv[1]}: message without '{word}': {e}")
+    with tempfile.TemporaryDirectory() as d:
+        src = pathlib.Path(d) / "c.md"
+        src.write_text(COURSES["en"], encoding="utf-8")
+        meta, sections = read_course(src)
+        code, sections = link_course(meta, sections)
+        if code or not sections:
+            bad.append(f"the test course could not be read and linked (exit {code})")
+        else:
+            page = page_html(meta, sections, pathlib.Path(d), load_labels("en"))
+            if "@@SEC$" not in page or "window.ready" not in page:
+                bad.append("page_html: no section marker or no ready flag (the layout explorer needs them)")
+            if not cdn_assets.offline_dir():
+                bad += cdn_assets.check_page_sri(page)
+                if page.count('integrity="sha384-') != 3:
+                    bad.append("page: expected 3 integrity attributes (katex css, katex js, marked)")
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
-    print("autotest: ok")
+    print("autotest: ok (reader, --engine, Chromium retired, explorer page)")
     return 0
 
 
-ENGINES = ("chromium", "typst")
+ENGINES = ("typst",)
+RETIRED = {"chromium": "the Chromium engine was retired in 0.16.0 (ADR 0005): Typst renders every course; "
+                       "rewrite a formula mitex cannot read (references/print.md)"}
 DEFAULT_ENGINE = "typst"
 
 
@@ -1535,6 +1185,8 @@ def pop_engine_arg(argv):
             else:
                 raise ValueError("--engine needs a value")
             engine = engine.strip().lower()
+            if engine in RETIRED:
+                raise ValueError(RETIRED[engine])
             if engine not in ENGINES:
                 raise ValueError(f"unknown engine '{engine}'; admitted engines: {', '.join(ENGINES)}")
             continue
@@ -1547,41 +1199,15 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
-        engine, argv = pop_engine_arg(sys.argv[1:])
+        _, argv = pop_engine_arg(sys.argv[1:])
     except ValueError as e:
         print(f"error: {e}")
         return 2
-    explicit = any(a == "--engine" or a.startswith("--engine=") for a in sys.argv[1:])
-    if engine == "typst" and not (argv == ["--autotest"] and not explicit):
-        import render_typst
-        sys.argv = [sys.argv[0]] + argv
-        return render_typst.main()
-    try:
-        defaults, args = pop_defaults_arg(argv)
-        args = cdn_assets.pop_offline_arg(args)
-        skin, args = skins.pop_skin_arg(args)
-        if skin:
-            skins.resolve(skin)
-        options, args = layout.pop_layout_args(args)
-    except (cdn_assets.AssetError, skins.SkinError, layout.LayoutError) as e:
-        print(f"error: {e}")
-        return 2
-    if args == ["--autotest"]:
+    if argv == ["--autotest"]:
         return autotest()
-    if len(args) != 2 or args[0].startswith("-"):
-        print(__doc__)
-        return 2
-    refused = choice_guard(args[0], skin, options, defaults)
-    if refused:
-        return refused
-    try:
-        if cdn_assets.offline_dir():
-            for note in cdn_assets.check_offline():
-                print("note:", note)
-        return render(args[0], args[1], skin, options)[0]
-    except cdn_assets.AssetError as e:
-        print(f"error: {e}")
-        return 2
+    import render_typst
+    sys.argv = [sys.argv[0]] + argv
+    return render_typst.main()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.0 - 2026-12-15
+**Typst is the only PDF engine; the form fields join the shared typst-pdf brick.**
+- **The Chromium PDF engine is retired** ([ADR 0005](../../docs/adr/0005-typst-only-pdf-engine.md)).
+  `render_pdf.py` stays the command line and the course reader and always hands over to
+  `render_typst.py`; `--engine typst` is still accepted, `--engine chromium` is a usage error (exit 2)
+  that says how to rewrite a formula mitex cannot read. `render_typst.py --parity` is gone. The PDF
+  needs no browser; Playwright stays for the self-tests of the HTML pages and the layout explorer.
+- **Layout explorer:** still paginates the course's HTML with Paged.js; its self-test measures the
+  gap to the Typst PDF only (five combinations, same page count, measured 2026-12-15).
+- **Typst autotest:** now also checks the priority of the layout settings (option over header over
+  profile) and the refusal of an invalid value, which only the Chromium autotest checked.
+- **Form fields from the shared brick:** `pdf_fields.add_fields` moves to
+  `assets/typst-pdf/pdf_fields.py` (a pinned copy, sha256 checked by `scripts/pdf_fields.py
+  --autotest`), with the labels given by the skill. The PDF is the same, byte for byte.
+- `svg_kit.py` stays in the skill: a single user, and no drawing library would do more for the
+  agent's figures (ADR 0004).
+
 ## 0.15.0 - 2026-12-15
 **Typst reads every formula measured so far; the second real test.**
 - **Two formulas no longer need Chromium:** `\overparen{AB}` (an arc) becomes `\overset{\frown}{AB}`

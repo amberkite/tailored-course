@@ -32,8 +32,7 @@ Each skill has its own README in English and French, with install steps and an e
    `/plugin marketplace add amberkite/tailored-course` then `/plugin install tailored-learning@tailored-course`.
 2. **Install the Python packages**, in the skill folder: `python3 -m pip install -r requirements.txt`
    (Windows: `py -m pip install -r requirements.txt`). Chromium for Playwright is optional
-   (`python3 -m playwright install chromium`): only the fallback PDF engine of `flow-tailored-course`
-   (`--engine chromium`) and some self-tests use it.
+   (`python3 -m playwright install chromium`): only some self-tests of `flow-tailored-course` use it (the PDF needs no browser).
 3. **Ask your agent** in plain words, for example: *"My daughter is 13. She adds numerators and
    denominators when adding fractions. She loves horses. Can you make her a course?"*
 

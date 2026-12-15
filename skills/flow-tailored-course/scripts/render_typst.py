@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render a course written in Markdown to an A4 PDF with Typst, one pagination per section.
 
-The Typst engine of render_pdf.py: same source format, same options, same exit codes; no browser.
+The PDF engine of the skill (the only one since 0.16.0, ADR 0005; render_pdf.py calls it): no browser.
 Typst lays out the page, numbers the pages per section, writes the bookmarks, the internal links
 and a PDF/UA-1 file (tagged, checked by the compiler) in one pass.
 
@@ -16,13 +16,12 @@ Usage:
         [--support paper|tablet] [--size 10|10.5|12|13|14] [--density airy|standard|compact|dense]
         [--writing small|normal|large] [--offline-assets <folder>] [--defaults]
     python3 render_typst.py --autotest
-    python3 render_typst.py --parity      (Typst against Chromium, every skin; needs Playwright)
 
 Same options as render_pdf.py (see its help), the same refusal of a source that names neither
 `skin:` nor `profile:` (exit 2, unless --defaults). --offline-assets is accepted and ignored: Typst
 needs no CDN. Every skin has its Typst template, ../skins/<name>.typ (its theme), completed by
-../skins/_common.typ (the functions shared by every skin). A skin without template would be a
-usage error (exit 2) that names the Chromium engine as the way out (`render_pdf.py --engine chromium`).
+../skins/_common.typ (the functions shared by every skin). A skin without template is a usage error
+(exit 2).
 
 Offline by construction: Markdown goes through the Typst package cmarker, LaTeX through mitex;
 both ship in ../assets/typst-packages/ (with their licences) and are loaded from there, never from
@@ -126,8 +125,8 @@ def template(skin):
     path = SKINS_DIR / f"{skin}.typ"
     if skin.startswith("_") or not path.is_file():
         have = ", ".join(sorted(p.stem for p in SKINS_DIR.glob("*.typ") if not p.stem.startswith("_")))
-        raise UsageError(f"skin '{skin}' has no Typst template yet (skins with one: {have}); "
-                         "use the Chromium engine: render_pdf.py --engine chromium")
+        raise UsageError(f"skin '{skin}' has no Typst template (skins with one: {have}); "
+                         "a new skin needs skins/<name>.typ (references/print.md)")
     tokens = SKINS_DIR / "tokens" / f"{skin}.typ"  # `tok`, generated from tokens/<skin>.json (tools/tokens)
     if not tokens.is_file():
         raise UsageError(f"skin '{skin}' has no generated tokens (skins/tokens/{skin}.typ); run the build of tools/tokens")
@@ -601,8 +600,8 @@ def compile_pdf(doc, root, pdf_path):
 
 
 def render(md_path, pdf_path, skin=None, options=None, browser=None):
-    """Render md_path to pdf_path. Returns (exit code, info dict), like render_pdf.render.
-    browser: ignored (the signature of render_pdf.render)."""
+    """Render md_path to pdf_path. Returns (exit code, info dict).
+    browser: ignored (kept so that older callers still work)."""
     md_path, pdf_path = pathlib.Path(md_path), pathlib.Path(pdf_path)
     if not md_path.is_file():
         print(f"error: source not found: {md_path}")
@@ -637,7 +636,7 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     unknown = sorted({u for _, _, c in sections for u in unknown_macros(c)})
     if unknown:
         print(f"FAILED: LaTeX macro(s) unknown to mitex, the Typst LaTeX reader: {', '.join(unknown)} "
-              "(rewrite the formula with supported commands, or render with --engine chromium)")
+              "(rewrite the formula with supported commands: references/print.md, LaTeX for mitex)")
         return 1, {}
     missing = []
     try:
@@ -861,13 +860,13 @@ def autotest():
             al = render_pdf.load_labels("en")["autolinks"]
             bad += contract(f"autolinks course, {name}", d / "autolinks.pdf", info, render_pdf.load_labels("en"),
                             (al["to_answer"], al["to_statement"]), name)[0]
-        # Usage errors: a missing template points to Chromium, an unknown skin, an unknown macro; a broken link.
+        # Usage errors: a missing template names the file to write, an unknown skin, an unknown macro; a broken link.
         try:
             template("_common")
             bad.append("_common is not a skin, yet it was taken as one")
         except UsageError as e:
-            if "chromium" not in str(e):
-                bad.append("a skin without template must point to the Chromium engine")
+            if "skins/<name>.typ" not in str(e):
+                bad.append("a skin without template must say which file to write")
         with contextlib.redirect_stdout(io.StringIO()):
             code, _ = render(src, d / "x.pdf", "nope")
         if code != 2:
@@ -969,6 +968,7 @@ def autotest():
         print("\n".join(eco_rows))
         shutil.rmtree(d / "figures", ignore_errors=True)
     bad += render_pdf.guard_checks("typst")
+    bad += priority_checks()
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
@@ -977,71 +977,29 @@ def autotest():
     return 0
 
 
-PARITY_TOLERANCE = 0.10  # pages, Typst against Chromium
-
-
-def parity():
-    """Typst against Chromium, every skin, on the skins course and the public examples: pages within
-    10 %, the line length of the layout in both (render_pdf.measure_problem), the footers, internal links and bookmarks of the
-    contract, PDF/UA-1 for Typst. Prints a table (pages, size, seconds); needs Playwright and Chromium."""
+def priority_checks():
+    """The option beats the header, which beats the profile; an invalid value lists the admitted ones."""
     import contextlib
     import io
-    import time
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        print("PARITY FAILED: Playwright is missing (the Chromium engine is the reference)")
-        return 1
-    bad, rows = [], []
-    with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
-        browser = render_pdf.launch_browser(p)
-        skins_md = d / "skins.md"
-        skins_md.write_text(render_pdf.SKINS_COURSE, encoding="utf-8")
-        courses = [("skins", skins_md)] + [(x.parent.parent.name, x)
-                                           for x in sorted(SKILL.glob("examples/*/Components/course.md"))]
-        # The mock exams (a few pages): reported, not gated, as one page is already 15 % of them.
-        courses += [(x.parent.parent.name + "/" + x.stem.replace("mock-exam", "mock"), x)
-                    for x in sorted(SKILL.glob("examples/*/Components/mock-exam*.md"))]
-        for name in sorted(skins.available()):
-            for tag, src in courses:
-                facts = {}
-                for engine in ("chromium", "typst"):
-                    pdf = d / f"{engine}.pdf"
-                    t0 = time.perf_counter()
-                    with contextlib.redirect_stdout(io.StringIO()):
-                        if engine == "typst":
-                            code, info = render(src, pdf, name)
-                        else:
-                            code, info = render_pdf.render(src, pdf, name, None, browser)
-                    secs = time.perf_counter() - t0
-                    if code != 0:
-                        bad.append(f"{name}/{tag}/{engine}: render failed with code {code}")
-                        break
-                    facts[engine] = (info["pages"], pdf.stat().st_size, secs, render_pdf.line_measure(pdf))
-                    problem = render_pdf.measure_problem(pdf, layout.resolve(render_pdf.read_course(src)[0],
-                                                                             {"skin": name}, quiet=True), f"{name}/{tag}/{engine}")
-                    if problem:
-                        bad.append(problem)
-                    if engine == "typst":
-                        lang = render_pdf.read_course(src)[0].get("lang", "en")
-                        bad += contract(f"{name}/{tag}", pdf, info, render_pdf.load_labels(lang), (), name)[0]
-                if len(facts) < 2:
-                    continue
-                (cp, cs, ct, cm), (tp, ts, tt, tm) = facts["chromium"], facts["typst"]
-                rows.append(f"{name:8} {tag:26} pages {cp:3} -> {tp:3} ({(tp - cp) / cp:+.0%})  "
-                            f"{cs / 1024:6.0f} -> {ts / 1024:5.0f} KB  {ct:5.1f} -> {tt:4.1f} s  "
-                            f"{cm:4.1f} / {tm:4.1f} car.")
-                if "/mock" not in tag and abs(tp - cp) > PARITY_TOLERANCE * cp + 1e-9:
-                    bad.append(f"{name}/{tag}: {tp} pages with Typst, {cp} with Chromium (beyond 10 %)")
-        browser.close()
-    print("skin     course                     Chromium -> Typst: pages, size, time; characters per line")
-    print("\n".join(rows))
-    if bad:
-        print("PARITY FAILED:\n  " + "\n  ".join(bad))
-        return 1
-    print(f"parity: ok ({len(rows)} pairs, pages within {PARITY_TOLERANCE:.0%}, PDF/UA-1)")
-    return 0
+        base = render_pdf.SKINS_COURSE
+        prio = d / "prio.md"
+        prio.write_text(base.replace("lang: en", "lang: en\nprofile: pupil\nsize: 14", 1), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code, info = render(prio, d / "prio.pdf", None, {"density": "compact"})
+        want = {"support": "paper", "size": "14", "density": "compact", "writing": "normal", "profile": "pupil"}
+        if code != 0 or info.get("layout") != want or info.get("skin") != "basic":
+            bad.append(f"layout priority: got {info.get('layout')} in {info.get('skin')}")
+        for meta_line, opt in (("density: tight", {}), ("", {"size": "11"}), ("profile: kid", {})):
+            wrong = d / "wrong.md"
+            wrong.write_text(base.replace("lang: en", "lang: en\n" + meta_line, 1), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                code, _ = render(wrong, d / "wrong.pdf", None, opt)
+            if code != 2 or "admitted" not in out.getvalue():
+                bad.append(f"layout: invalid {meta_line or opt} gave code {code} without the admitted values")
+    return bad
 
 
 def main():
@@ -1059,8 +1017,6 @@ def main():
         return 2
     if args == ["--autotest"]:
         return autotest()
-    if args == ["--parity"]:
-        return parity()
     if len(args) != 2 or args[0].startswith("-"):
         print(__doc__)
         return 2
