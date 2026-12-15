@@ -2,6 +2,11 @@
 
 ## 0.17.0 - 2026-12-15
 **The Atelier takes the course document.**
+- **The Atelier follows the five steps in order** (Geoffroy, 2026-12-15): 1 Sujet, 2 Sorties attendues,
+  3 Génération, 4 Mise en forme, 5 PDF. Tabs: Méthode, « 1-2 Sujet et sorties », « 3 Génération »,
+  « 4 Mise en forme », « 5 PDF et fichiers ». Validating the intake no longer waits for a style; the
+  layout is chosen on the generated course, and Suivi shows « Mise en forme » after the generation.
+  The plan, with its outputs, is written when the intake is validated.
 - **Outputs chosen in the Cadrage, before production.** A new wizard step, « Ce que l’apprenant aura
   en main », comes after the questions and before « Vérifiez avant de valider »; the check page lists
   the outputs with « Modifier ». The last tab is now **Fichiers** (chosen outputs read-only, downloads);

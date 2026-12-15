@@ -17,7 +17,7 @@ no rule of its own: a rule that exists only in the page is a defect (ADR 0003).
 
 | Where | What |
 |---|---|
-| The page | Méthode, Cadrage (intake wizard, then the outputs step « Ce que l’apprenant aura en main », then the check page, then Périmètre), Style (styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right: Page, Text, Spacing; the number of pages of each style; the user's own styles saved at `styles/{key}`; real preview), Suivi (steps, journal), Fichiers (the chosen outputs read-only, downloads; `#sorties` still opens it) |
+| The page | Méthode, then the five steps in order: **1-2 Sujet et sorties** (intake wizard, then the outputs step « Ce que l’apprenant aura en main », then the check page; validating needs at least one output, never a style; then Périmètre), **3 Génération** (Suivi: steps, journal, exchanges), **4 Mise en forme** (Style, chosen on the generated course: styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right; the user's own styles saved at `styles/{key}`; real preview), **5 PDF et fichiers** (the chosen outputs read-only, downloads; `#sorties` still opens it) |
 | The page's database | One **Dossier** per course, documents of `schemas/*.schema.json`, checked by `scripts/dossier.py validate` |
 | The conversation (you) | Every IA step and every Calcul step that needs a shell: notions, prerequisites, design, writing, sympy, cards, deck, review, render checks |
 | The page's engine | Pyodide + typst.ts (PDF/UA-1, the same bytes as `render_typst.py`) + genanki: preview and downloads, rendered in the browser |
@@ -76,7 +76,8 @@ instructions beyond "this Dossier moved".
 
 1. `db_get dossiers/{id}`: the Dossier is the reference. Check the status you expect
    (`cadrage-valide` or `perimetre-valide`); otherwise answer in one line what the page shows and stop.
-   Write the style of each output from the plan: `dossier.py header FILE` for `course.md`,
+   Write the style of each output from the plan (at this point the proposed style: the user chooses the
+   layout after the generation, and the page renders the PDFs in the plan's style at download time): `dossier.py header FILE` for `course.md`,
    `dossier.py header FILE --objet interro` for the mock exam and its key, and
    `dossier.py skin FILE --objet cartes` for the `"skin"` key of `cards.json` (the font and colours
    of the cards; Anki keeps its own text size).

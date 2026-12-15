@@ -266,7 +266,7 @@ def outputs_checks(browser, origin):
     n = len(json.loads((SKILL / "templates" / "intake.json").read_text(encoding="utf-8"))["steps"])
     # 5: the tabs, in order
     tabs = page.locator("#tabs a").all_inner_texts()
-    if [t.strip() for t in tabs] != ["Méthode", "Cadrage", "Style", "Suivi", "Fichiers"]:
+    if [" ".join(t.split()) for t in tabs] != ["Méthode", "1-2 Sujet et sorties", "3 Génération", "4 Mise en forme", "5 PDF et fichiers"]:
         bad.append(f"outputs 5: the tabs are {tabs}")
     # 1: a Cadrage step with the 7 outputs, the 3 minimum ones ticked, written to the plan
     for _ in range(n):
@@ -285,6 +285,11 @@ def outputs_checks(browser, origin):
     page.wait_for_selector("#chk-sorties", timeout=5000)
     if "Page d'exercices interactive" not in page.locator("#chk-sorties").inner_text():
         bad.append(f"outputs 2: the check row is {page.locator('#chk-sorties').inner_text()!r}")
+    # the sequence: subject, outputs, then generation; the layout comes after, so it does not block
+    if not page.locator("#validate").is_enabled():
+        bad.append("sequence: « Valider le cadrage » waits for a style, which comes after the generation")
+    if "Style" in page.locator("#wmain dl.check").inner_text():
+        bad.append("sequence: the check page still asks for the style")
     page.locator("#chk-sorties button").click()
     page.wait_for_selector("#wmain #wuses", timeout=5000)
     # 3: no output, no validation, and the message names the step

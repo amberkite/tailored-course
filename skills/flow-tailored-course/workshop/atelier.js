@@ -348,16 +348,15 @@ function drawCheck() {
   }).join('')).join('');
   const sl = styleLabel();
   const outs = outsText();
-  const look = `<h3>Sorties et style</h3><div class="r" id="chk-sorties"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd>${editable() ? `<button type="button" data-s="${OUT()}">Modifier</button>` : ''}</div><div class="r"><dt>Style</dt><dd>${sl ? esc(sl) + ` <span class="note">(${PL.confirme ? 'confirmé' : 'proposé, à confirmer'})</span>` : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#style">${PL?.confirme ? 'Modifier' : 'Voir et confirmer'}</a></div>`;
+  const look = `<h3>Sorties</h3><div class="r" id="chk-sorties"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd>${editable() ? `<button type="button" data-s="${OUT()}">Modifier</button>` : ''}</div>`;
   const todo = steps.flatMap(s => s.questions).filter(q => q.stored !== false && !q.optional && answerText(q) === null).length;
-  const nOut = chosenOuts().length, ready = PL?.confirme && nOut;
+  const nOut = chosenOuts().length, ready = nOut > 0;
   if (C?.valide) {
     const after = D?.statut === 'cadrage-valide' ? commandBox('cadrage-valide', 'Cadrage validé.', 'L’agent cherche les notions et les prérequis (5 à 10 minutes). Vous les validerez ici, à l’étape « Périmètre ».') : '';
     return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
   }
-  const gate = !nOut ? 'Choisissez au moins une sortie à l’étape « Ce que l’apprenant aura en main » : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.'
-    : 'Confirmez le style dans <b>Style</b> : les fichiers seront rendus dans ce style.';
-  return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est rédigé avant votre validation. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate" id="gate"><svg class="i"><use href="#i-warn"/></svg><span>${gate}</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT()}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
+  const gate = 'Choisissez au moins une sortie à l’étape « Ce que l’apprenant aura en main » : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.';
+  return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est généré avant votre validation. La mise en forme se choisit ensuite, sur le cours généré. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate" id="gate"><svg class="i"><use href="#i-warn"/></svg><span>${gate}</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT()}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
 }
 const chosenOuts = () => PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key);
 const outsText = () => chosenOuts().map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
@@ -465,6 +464,8 @@ $('#wmain').addEventListener('click', async e => {
   else if (b.dataset.resend) { b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll(); }
   else if (b.id === 'validate') {
     saveCadrage();
+    writePlan({ sorties: chosenOuts() });  // the outputs are in the plan before the agent starts, ticked or by default
+    await saveNow(base() + '/plan/courant', PL);
     C = { ...C, valide: true, valideLe: nowIso() };
     b.disabled = true;
     try {
@@ -790,7 +791,7 @@ function drawSorties() {
   const files = [['course', 'Cours, PDF'], ['mock', 'Interro blanche, PDF'], ['answers', 'Corrigé de l’interro, PDF'], ['deck', 'Cartes Anki (.apkg dans un .zip)'], ['components', 'Composants, .zip']];
   $('#dl').innerHTML = files.map(([k, t]) => `<button class="btn sec" type="button" data-file="${k}" ${has && downloads ? '' : 'disabled'}><svg class="i"><use href="#i-down"/></svg>${esc(t)}</button>`).join('');
   $('#filesnote').textContent = !downloads ? 'Le téléchargement n’est pas disponible dans cette vue (ouvrez l’Atelier dans claude.ai, connecté).'
-    : has ? `Version ${D.version} déposée par l’agent. Chaque fichier est rendu ici, dans le style confirmé.` : 'Disponibles quand l’agent aura rédigé et fait relire le cours, dans le style que vous avez confirmé.';
+    : has ? `Version ${D.version} déposée par l’agent. Chaque fichier est rendu ici, ${PL?.confirme ? 'dans la mise en forme confirmée' : 'dans la mise en forme proposée (non confirmée : voyez l’étape 4, Mise en forme)'}.` : 'Disponibles quand l’agent aura généré et fait relire le cours, et que vous aurez choisi la mise en forme.';
   $('#relu').innerHTML = D?.statut === 'a-relire' ? `<div class="wnav"><button class="btn" type="button" id="reluok">J’ai relu le cours</button></div>` : D?.statut === 'relu' ? '<p class="note">Relu. Une erreur trouvée plus tard : dites-la à l’agent dans la conversation, il corrige et redépose.</p>' : '';
 }
 $('#uses').addEventListener('click', e => { if (e.target.closest('[data-goout]')) { step = OUT(); drawMain(); } });
@@ -853,7 +854,7 @@ function stepState(key) {
   const fromJournal = last ? (last.etat === 'fait' ? 'done' : last.etat === 'erreur' ? 'err' : last.etat === 'attente' ? 'wait' : 'cur') : null;
   switch (key) {
     case 'cad': return C?.valide ? 'done' : D?.statut === 'cadrage' ? 'wait' : 'todo';
-    case 'sty': return PL?.confirme ? 'done' : 'todo';
+    case 'sty': return PL?.confirme ? 'done' : atLeast('a-relire') ? 'wait' : 'todo';
     case 'per': return P?.valide ? 'done' : D?.statut === 'perimetre' ? 'wait' : 'todo';
     case 'pdf': return pdfDone ? 'done' : atLeast('a-relire') ? 'todo' : 'todo';
     case 'hum': return atLeast('relu') ? 'done' : D?.statut === 'a-relire' ? 'wait' : 'todo';
@@ -888,9 +889,9 @@ function drawSuivi() {
   let cls = 'you', html;
   const oq = openQ();
   if (oq) html = `<h2>À vous : l’agent vous pose une question</h2>${qCardHTML(oq)}`;
-  else if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Répondez aux questions et confirmez le style. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
+  else if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Décrivez le sujet et choisissez les sorties. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
   else if (st === 'perimetre') html = `<h2>À vous : vérifiez le périmètre</h2><p>${esc(last?.detail || 'L’agent a proposé les notions et les prérequis.')} Validez-les pour lancer la rédaction, qui prend 20 à 40 minutes.</p><div class="phrase"><a class="btn" href="#cadrage">Voir le périmètre</a></div>`;
-  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Les fichiers vous attendent dans Fichiers ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#fichiers">Aller aux fichiers</a></div>`;
+  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Choisissez la mise en forme sur votre cours, puis téléchargez les PDF ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#style">Choisir la mise en forme</a><a class="btn sec" href="#fichiers">Aller aux PDF</a></div>`;
   else if (agentTurn && D.commande?.envoi !== 'envoyee' && !J.some(e => e.a >= (D.commande?.le || ''))) {
     const statut = st === 'redaction' ? 'perimetre-valide' : st;
     html = `<h2>À vous : lancez l’agent</h2><p>La page n’a pas pu lui envoyer la commande. Écrivez cette phrase dans la conversation qui a créé l’Atelier.</p><div class="phrase"><code>${esc(commandWords(statut))}</code><button class="btn sec" type="button" data-copy="${esc(commandWords(statut))}">Copier</button>${comments ? `<button class="btn sec" type="button" data-resend="${esc(statut)}">Réessayer l’envoi</button>` : ''}</div>`;

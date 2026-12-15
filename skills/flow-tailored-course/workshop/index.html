@@ -282,6 +282,7 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .use b{display:block}
 .use small{color:var(--soft);font-size:14px}
 .use em{font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}
+.tabs .tn{font-size:12px;font-weight:600;color:var(--soft);margin-right:5px;font-variant-numeric:tabular-nums}
 .chosen{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
 .chosen li{border-left:3px solid var(--blue);padding:4px 10px}
 .chosen small{color:var(--soft);font-size:14px}
@@ -567,10 +568,10 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   <div class="brand">Atelier<small id="brandsub">Tailored Course</small></div>
   <nav class="tabs" aria-label="Zones de l'Atelier" id="tabs">
     <a href="#methode"><i style="background:var(--yellow)"></i>Méthode</a>
-    <a href="#cadrage"><i style="background:var(--blue)"></i>Cadrage</a>
-    <a href="#style"><i style="background:var(--red)"></i>Style</a>
-    <a href="#suivi"><i style="background:var(--violet)"></i>Suivi</a>
-    <a href="#fichiers"><i style="background:var(--green)"></i>Fichiers</a>
+    <a href="#cadrage"><i style="background:var(--blue)"></i><span class="tn">1-2</span>Sujet et sorties</a>
+    <a href="#suivi"><i style="background:var(--violet)"></i><span class="tn">3</span>Génération</a>
+    <a href="#style"><i style="background:var(--red)"></i><span class="tn">4</span>Mise en forme</a>
+    <a href="#fichiers"><i style="background:var(--green)"></i><span class="tn">5</span>PDF et fichiers</a>
   </nav>
 </div></div>
 <div class="wrap dbar" id="dbar"><label for="dsel">Cours :</label><select id="dsel"><option value="">Chargement…</option></select><button type="button" id="dnew">Nouveau cours</button><span id="dsave" aria-live="polite"></span></div>
@@ -714,9 +715,9 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
         <div class="advice" id="advice"><svg class="i"><use href="#i-warn"/></svg><span id="advicetext"></span></div>
         <div class="pvconfirm">
           <button class="btn" type="button" id="confirm">Confirmer ce style</button>
-          <a class="btn sec" id="tocadrage" href="#cadrage" hidden>Retour au cadrage</a>
+          <a class="btn sec" id="tocadrage" href="#fichiers" hidden>Aller aux PDF</a>
         </div>
-        <p class="remind"><svg class="i"><use href="#i-book"/></svg><span id="pvwhat">Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n'est pas encore rédigé.</span></p>
+        <p class="remind"><svg class="i"><use href="#i-book"/></svg><span id="pvwhat">Ces pages sont un exemple : votre cours n'est pas encore généré. La mise en forme se choisit après la génération, sur votre cours.</span></p>
       </aside>
     </div>
   </div>
