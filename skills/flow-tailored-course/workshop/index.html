@@ -248,6 +248,16 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .qq.unk .opts,.qq.unk input{opacity:.4}
 .unkbadge{display:inline-flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;font-weight:700;color:var(--warn)}
 .unkbadge button{font-weight:400;background:none;border:0;color:var(--blue-ink);text-decoration:underline;padding:0;min-height:32px}
+.drop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:14px;border:1.5px dashed var(--rule);border-radius:8px;background:var(--bg)}
+.drop.over{border-color:var(--blue);background:var(--blue-tint)}
+.drop .note{margin:0}
+.drop-msg{flex-basis:100%;margin:0;font-size:14px;color:var(--soft)}
+.drop-msg:empty{display:none}
+.docs{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.docs li{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;overflow-wrap:anywhere}
+.docs .sg{font-size:13px;color:var(--soft)}
+.lnk{background:none;border:0;color:var(--blue-ink);text-decoration:underline;padding:0;min-height:32px;font:inherit;font-size:14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;padding-top:24px;border-top:1px solid var(--rule)}
 .wnav .btn:last-child{margin-left:auto}
 .check{border-top:2px solid var(--ink);margin:6px 0 26px}
@@ -272,6 +282,10 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .use b{display:block}
 .use small{color:var(--soft);font-size:14px}
 .use em{font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}
+.tabs .tn{font-size:12px;font-weight:600;color:var(--soft);margin-right:5px;font-variant-numeric:tabular-nums}
+.chosen{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
+.chosen li{border-left:3px solid var(--blue);padding:4px 10px}
+.chosen small{color:var(--soft);font-size:14px}
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .skin{border:1.5px solid var(--rule);border-radius:8px;padding:8px;background:var(--bg);text-align:left}
 .skin[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
@@ -452,6 +466,25 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 .st.done .dot{background:var(--ink);border-color:var(--ink)}
 .st.done .dot svg{width:14px;height:14px;stroke:var(--bg);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .st.cur .dot{border-color:#6a3fd0;border-width:2px}
+.st.err .dot{border-color:var(--warn);background:light-dark(#fff8ec,#2a2213)}
+.st.err .dot svg{width:12px;height:12px;stroke:var(--warn);stroke-width:2.6;fill:none;stroke-linecap:round}
+.st.err .det{color:var(--warn)}
+.qcard{border:1.5px solid var(--blue);background:var(--blue-tint);border-radius:10px;padding:14px 16px;margin:0 0 18px;display:grid;gap:8px}
+.qcard.done{border-color:var(--rule);background:var(--bg)}
+.qcard .qk{margin:0;font-size:13px;font-weight:700;color:var(--blue-ink);display:flex;gap:6px;align-items:center}
+.qcard .qk .i,.qcard .qa .i{width:16px;height:16px}
+.qcard .qt{margin:0;font-size:17px;color:var(--ink)}
+.qcard .qa{margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)}
+.qopts{display:grid;gap:8px}
+.qopt{font:inherit;text-align:left;display:grid;gap:2px;padding:10px 14px;min-height:46px;border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.qopt:hover{border-color:var(--blue)}
+.qopt.rec{border-color:var(--blue)}
+.qopt small{color:var(--soft);font-size:14px}
+.qopt .def{font-size:12px;font-weight:700;color:var(--blue-ink)}
+.svdone{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:15px}
+.svdone li{display:flex;gap:8px;align-items:baseline}
+.svdone .i{width:14px;height:14px;flex:none;color:var(--ok,#1b7f4b)}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}}
 .st.wait .dot{border-color:var(--blue);border-width:2px;background:var(--blue-tint)}
 .st b{display:block}
 .st small{display:block;font-size:14px;color:var(--soft)}
@@ -535,10 +568,10 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   <div class="brand">Atelier<small id="brandsub">Tailored Course</small></div>
   <nav class="tabs" aria-label="Zones de l'Atelier" id="tabs">
     <a href="#methode"><i style="background:var(--yellow)"></i>Méthode</a>
-    <a href="#cadrage"><i style="background:var(--blue)"></i>Cadrage</a>
-    <a href="#style"><i style="background:var(--red)"></i>Style</a>
-    <a href="#suivi"><i style="background:var(--violet)"></i>Suivi</a>
-    <a href="#sorties"><i style="background:var(--green)"></i>Sorties</a>
+    <a href="#cadrage"><i style="background:var(--blue)"></i><span class="tn">1-2</span>Sujet et sorties</a>
+    <a href="#suivi"><i style="background:var(--violet)"></i><span class="tn">3</span>Génération</a>
+    <a href="#style"><i style="background:var(--red)"></i><span class="tn">4</span>Mise en forme</a>
+    <a href="#fichiers"><i style="background:var(--green)"></i><span class="tn">5</span>PDF et fichiers</a>
   </nav>
 </div></div>
 <div class="wrap dbar" id="dbar"><label for="dsel">Cours :</label><select id="dsel"><option value="">Chargement…</option></select><button type="button" id="dnew">Nouveau cours</button><span id="dsave" aria-live="polite"></span></div>
@@ -682,9 +715,9 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
         <div class="advice" id="advice"><svg class="i"><use href="#i-warn"/></svg><span id="advicetext"></span></div>
         <div class="pvconfirm">
           <button class="btn" type="button" id="confirm">Confirmer ce style</button>
-          <a class="btn sec" id="tocadrage" href="#cadrage" hidden>Retour au cadrage</a>
+          <a class="btn sec" id="tocadrage" href="#fichiers" hidden>Aller aux PDF</a>
         </div>
-        <p class="remind"><svg class="i"><use href="#i-book"/></svg><span id="pvwhat">Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n'est pas encore rédigé.</span></p>
+        <p class="remind"><svg class="i"><use href="#i-book"/></svg><span id="pvwhat">Ces pages sont un exemple : votre cours n'est pas encore généré. La mise en forme se choisit après la génération, sur votre cours.</span></p>
       </aside>
     </div>
   </div>
@@ -705,6 +738,8 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
           <div><dt><span class="kb k-calc"><svg class="i"><use href="#i-chip"/></svg>Calcul</span></dt><dd>Un programme, pas une IA. Même entrée, même résultat, en quelques secondes.</dd></div>
           <div><dt><span class="kb k-you"><svg class="i"><use href="#i-person"/></svg>Vous</span></dt><dd>Rien n'avance sans vous. Chaque validation envoie une commande à l'agent et lance un nouveau tour.</dd></div>
         </dl>
+        <h2 class="jh">Échanges avec l’agent</h2>
+        <ol class="journal" id="svechanges" aria-label="Questions et messages de l’agent"></ol>
         <h2 class="jh">Journal</h2>
         <ol class="journal" id="svjournal" aria-label="Journal de l’agent"></ol>
       </aside>
@@ -712,12 +747,12 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   </div>
 </section>
 
-<section class="view" id="v-sorties" hidden>
-  <div class="dossier"><div class="wrap"><span class="turn" id="oturn">À vous</span><span id="ostatus">Choisissez ce que l'apprenant aura en main. Les fichiers se téléchargent ici quand l'agent a déposé le cours.</span></div></div>
+<section class="view" id="v-fichiers" hidden>
+  <div class="dossier"><div class="wrap"><span class="turn" id="oturn">À vous</span><span id="ostatus">Les fichiers se téléchargent ici quand l'agent a déposé le cours.</span></div></div>
   <div class="wrap tool">
     <div class="out">
       <div>
-        <h2>Ce que l'apprenant fera avec</h2>
+        <h2>Les sorties choisies</h2>
         <div class="uses" id="uses"></div>
       </div>
       <div class="next">

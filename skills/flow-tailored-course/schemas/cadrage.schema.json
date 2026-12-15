@@ -44,6 +44,48 @@
   "maj": {
    "type": "string",
    "maxLength": 40
+  },
+  "documents": {
+   "description": "Files the user dropped in the Atelier (assets capability). The agent reads each with read_asset(id). Never personal data beyond the file name.",
+   "type": "array",
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "nom"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "nom": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "type": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "taille": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "le": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "origine": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "The file the user dropped, when the page converted it (a .docx becomes Markdown)."
+     }
+    }
+   }
   }
  }
 }

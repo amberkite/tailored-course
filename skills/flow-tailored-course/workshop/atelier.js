@@ -1,4 +1,4 @@
-// atelier.js - the Atelier: Cadrage, Style, Suivi and Sorties over one Dossier in the page's database.
+// atelier.js - the Atelier: Cadrage, Style, Suivi and Fichiers over one Dossier in the page's database.
 // The agent (the skill, in the conversation that published this page) reads and writes the same
 // documents with db_get and db_write; references/workshop.md is the protocol, schemas/*.schema.json the
 // documents, scripts/dossier.py the rules, templates/steps.json the steps and their nature (IA, Calcul,
@@ -18,6 +18,11 @@ const today6 = () => { const d = new Date(); return String(d.getFullYear()).slic
 let db = null, downloads = null;
 let INTAKE = null, STY = null, STEPS = null;  // templates/intake.json, styles.json, templates/steps.json
 let comments = null;                     // claude.use('comments'): sends the commands to the agent
+let assets = null;                       // claude.use('assets'): the user drops the course document (B1)
+let docs = [];                           // cadrage.documents: [{id, nom, type, taille, le}]
+let assetsAsked = false;                 // claude.use('assets') has answered (a namespace or null)
+let dropMsg = '';                        // the last upload message, shown under the drop zone
+let X = [];                              // the exchanges of the current Dossier (questions, messages), oldest first
 let J = [];                              // the journal of the current Dossier, oldest first
 let pdfDone = null;                      // the last render in this page: {pages, ms, at}
 let dossiers = [];                       // [{id, data}]
@@ -26,7 +31,10 @@ let D = null, C = null, P = null, PL = null;  // dossier, cadrage, perimetre, pl
 let loaded = { C: false, P: false, PL: false };
 let M = null, compDir = null;            // the latest manifest of Components, and where it is unpacked
 let subs = [];
-let step = 0;                            // wizard step (0..steps, steps = check page, steps+1 = périmètre)
+let step = 0;                            // wizard step: 0..steps-1 questions, then OUT(), CHK(), SCOPE()
+const OUT = () => INTAKE.steps.length;   // « Ce que l'apprenant aura en main »: outputs, chosen before validation
+const CHK = () => OUT() + 1;             // « Vérifiez avant de valider »
+const SCOPE = () => OUT() + 2;           // Périmètre
 let D4 = 'pass';                     // never stored: only the style it leads to is kept
 const unknownIds = new Set();
 let answers = {};
@@ -74,7 +82,8 @@ const TURN = {
 };
 function drawTurn() {
   const st = D?.statut || 'cadrage';
-  const [who, label, msg] = TURN[st] || TURN.cadrage;
+  let [who, label, msg] = TURN[st] || TURN.cadrage;
+  if (openQ()) [who, label, msg] = ['user', 'À vous', 'L’agent vous pose une question : répondez dans la carte.'];
   for (const [t, s] of [['#cturn', '#cstatus'], ['#sturn', '#sstatus'], ['#oturn', '#ostatus'], ['#svturn', '#svstatus']]) {
     $(t).textContent = label; $(t).className = 'turn ' + (who === 'user' ? '' : who);
     $(s).textContent = D ? (D.message ? `${msg} Message de l’agent : ${D.message}` : msg) : 'Aucun cours ouvert.';
@@ -82,12 +91,51 @@ function drawTurn() {
   $('#brandsub').textContent = D?.titre || 'Tailored Course';
 }
 
+// ---- the agent's questions and messages (dossiers/{id}/echanges) -----------------------------------
+// The agent asks here what it would otherwise ask in the conversation; the answer is written in the same
+// document, then the page sends the command « réponse donnée » (or shows the words to copy).
+const openQ = () => X.find(x => x.type === 'question' && !x.reponse) || null;
+// The last answer the agent has not read yet (no `lu`): its card stays, closed, with the choice made.
+const answeredQ = () => [...X].reverse().find(x => x.type === 'question' && x.reponse && !x.lu) || null;
+function qCardHTML(q) {
+  if (!q) return '';
+  const opts = q.options || [];
+  if (q.reponse) {
+    const o = opts.find(x => x.cle === q.reponse);
+    const sent = q.envoi === 'envoyee' ? 'Réponse envoyée à l’agent.' : `La page n’a pas pu prévenir l’agent. Écrivez dans la conversation : <code>${esc(commandWords('reponse'))}</code> <button class="btn sec" type="button" data-copy="${esc(commandWords('reponse'))}">Copier</button>`;
+    return `<div class="qcard done" data-q="${esc(q.id)}"><p class="qk">${icon('i-agent')}Question de l’agent · ${esc(hhmm(q.a))}</p><p class="qt">${esc(q.texte)}</p><p class="qa">${icon('i-ok')}Votre réponse : <b>${esc(o?.libelle || q.reponse)}</b>, à ${esc(hhmm(q.reponduLe))}</p><p class="note">${sent}</p></div>`;
+  }
+  return `<div class="qcard" data-q="${esc(q.id)}" role="group" aria-label="Question de l’agent"><p class="qk">${icon('i-agent')}Question de l’agent · ${esc(hhmm(q.a))}</p><p class="qt">${esc(q.texte)}</p><div class="qopts">${opts.map(o => `<button type="button" class="qopt${o.cle === q.recommande ? ' rec' : ''}" data-ans="${esc(o.cle)}"><b>${esc(o.libelle)}</b>${o.cle === q.recommande ? ' <span class="def">(recommandé)</span>' : ''}${o.consequence ? `<small>${esc(o.consequence)}</small>` : ''}</button>`).join('')}</div>${q.raison ? `<p class="note">Pourquoi cette recommandation : ${esc(q.raison)}</p>` : ''}</div>`;
+}
+function exchangesHTML() {
+  return X.slice().reverse().map(x => {
+    if (x.type === 'message') return `<li><span class="age">${esc(hhmm(x.a))} · l’agent</span> ${esc(x.texte)}</li>`;
+    const o = (x.options || []).find(y => y.cle === x.reponse);
+    return `<li><span class="age">${esc(hhmm(x.a))} · question</span> ${esc(x.texte)}${x.reponse ? `<br><span class="age">${esc(hhmm(x.reponduLe))} · vous</span> ${esc(o?.libelle || x.reponse)}` : ' <b>(en attente de votre réponse)</b>'}</li>`;
+  }).join('') || '<li>Aucun échange pour l’instant.</li>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ans]'); if (!b || !db || !cur) return;
+  const card = b.closest('[data-q]'), q = X.find(x => x.id === card?.dataset.q); if (!q || q.reponse) return;
+  card.querySelectorAll('button').forEach(x => { x.disabled = true; });
+  const path = base() + '/echanges/' + q.id;
+  const answer = { reponse: b.dataset.ans, reponduLe: nowIso() };
+  try {
+    await db.doc(path).update(answer);
+    Object.assign(q, answer);
+    const { envoi } = await sendCommand('reponse', b);
+    q.envoi = envoi;
+    await db.doc(path).update({ envoi }).catch(() => {});
+  } catch (err) { card.querySelectorAll('button').forEach(x => { x.disabled = false; }); $('#dsave').textContent = 'Réponse non enregistrée : ' + (err?.code || err); }
+  drawAll();
+});
+
 // ---- commands to the agent ------------------------------------------------------------------------
 // The words of a command come from templates/steps.json (« cadrage validé », « périmètre validé »); the
 // Dossier id follows, so the agent knows which one to reread. The agent treats the comment as data:
 // it rereads the Dossier in the database, never acts on anything else the text could say.
 const commandWords = statut => L(STEPS?.commands?.[statut]) || statut;
-const commandText = statut => `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
+const commandText = statut => statut === 'reponse' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis la réponse dans les échanges du Dossier (base de l’Atelier), puis continue (references/workshop.md).` : `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
 async function canSend() {
   if (!comments) return 'off';
   try { return await comments.canSendToClaude(); } catch { return 'off'; }
@@ -142,14 +190,18 @@ function open(id) {
   if (id === cur) return;
   subs.forEach(u => u()); subs = [];
   cur = id; D = dossiers.find(d => d.id === id)?.data || null;
-  C = P = PL = null; loaded = { C: false, P: false, PL: false }; M = null; compDir = null; answers = {}; unknownIds.clear(); step = 0;
+  C = P = PL = null; loaded = { C: false, P: false, PL: false }; M = null; compDir = null; answers = {}; docs = []; dropMsg = ''; unknownIds.clear(); step = 0;
   try { localStorage.setItem('atelier.dossier', id); } catch {}
   if (!id) { drawAll(); return; }
   const watch = (key, path, setter) => subs.push(db.doc(path).onSnapshot(s => {
     if (s.metadata.hasPendingWrites) return;  // our own write: the page already shows it
     setter(s.exists ? s.data() : null); if (!s.metadata.fromCache) loaded[key] = true; onData(key);
   }, () => { loaded[key] = true; onData(key); }));
-  J = [];
+  J = []; X = [];
+  subs.push(db.collection(base() + '/echanges').onSnapshot(s => {
+    X = s.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() })).filter(x => x && x.texte && x.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
+    drawAll();
+  }, () => {}));
   subs.push(db.collection(base() + '/journal').onSnapshot(s => {
     J = s.docs.filter(d => d.exists).map(d => d.data()).filter(e => e && e.etape && e.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
     drawSuivi(); drawTurn();
@@ -162,8 +214,9 @@ function open(id) {
 function onData(key) {
   if (key === 'C') {
     answers = { ...defaults(), ...(C?.reponses || {}) };
+    docs = Array.isArray(C?.documents) ? C.documents : [];
     unknownIds.clear(); (C?.aCompleter || []).forEach(i => unknownIds.add(i));
-    if (D?.statut === 'perimetre') step = INTAKE.steps.length + 1;
+    if (D?.statut === 'perimetre') step = SCOPE();
   }
   drawAll();
 }
@@ -191,11 +244,74 @@ function qHTML(q) {
       body = `<div class="chips" role="group" aria-label="Choix proposés">${sug.map(x => `<button type="button" class="chip" data-chip="${q.id}" aria-pressed="${chosen.includes(x)}" ${dis}>${esc(x)}</button>`).join('')}</div><label class="note" for="f-${q.id}">Autre, ou plusieurs, séparés par des virgules :</label>` + body;
     }
   }
+  if (q.id === 'B1') body += docsHTML();
   const tail = !editable() ? '' : unk ? `<div class="unkbadge">Marqué « à compléter » <button type="button" data-undo="${q.id}">Annuler</button></div>`
     : (q.optional || q.stored === false) ? '' : `<button type="button" class="idk2" data-idk="${q.id}">Je ne sais pas</button>`;
   const tag = q.type === 'radio' ? 'fieldset' : 'div';
   const lab = tag === 'fieldset' ? `<legend>${esc(L(q.label))}</legend>` : `<label class="lab" for="f-${q.id}">${esc(L(q.label))}</label>`;
   return `<${tag} class="qq ${unk ? 'unk' : ''}">${lab}${q.hint ? `<span class="hint">${esc(L(q.hint))}</span>` : ''}${body}${tail}</${tag}>`;
+}
+// ---- the course document (B1): dropped here when the page has the assets capability ----------------
+const DOC_TYPES = { pdf: 'application/pdf', md: 'text/markdown', markdown: 'text/markdown', txt: 'text/plain',
+  csv: 'text/csv', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+// Office files: the platform's assets refuse them (contract 0.2.110). Said before any upload, with the way out.
+const OFFICE = new Set(['doc', 'odt', 'rtf', 'ppt', 'pptx', 'odp', 'xls', 'xlsx', 'ods', 'pages', 'key']);
+const OFFICE_MSG = n => `${n} : la plateforme claude.ai n’accepte pas ce format ici. Exportez-le en PDF depuis Word (Fichier, Exporter) puis déposez le PDF. Ou déposez ce fichier dans la conversation : l’agent le lit.`;
+// A .docx is converted to Markdown in this page (mammoth.js, served with the Atelier) before any upload:
+// only the Markdown text is sent. Word equations (OMML) are lost: the page says so, PDF keeps them.
+let mammothP = null;
+const loadMammoth = () => mammothP ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = './vendor/mammoth.browser.min.js'; s.onload = () => ok(window.mammoth); s.onerror = () => { mammothP = null; ko(new Error('convertisseur introuvable')); }; document.head.append(s); });
+async function docxToMarkdown(f) {
+  const m = await loadMammoth();
+  let images = 0;  // images are left out: embedded as base64 they made a 12 MB text the agent cannot read
+  const convertImage = m.images.imgElement(img => { images++; return Promise.resolve({ src: '', alt: img.altText || `image ${images}` }); });
+  const r = await m.convertToMarkdown({ arrayBuffer: await f.arrayBuffer() }, { convertImage });
+  const maths = (r.messages || []).some(x => /officeDocument\/2006\/math/.test(x.message || ''));
+  const md = (r.value || '').replace(/!\[([^\]]*)\]\(\)/g, (_, a) => `[Image : ${a}]`);
+  return { md, maths, images };
+}
+const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+function docsHTML() {
+  const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}${d.origine ? ' · converti en Markdown depuis ' + esc(d.origine) : ''}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
+  if (!editable()) return list;
+  if (!assets) return `<p class="note drop-off">${assetsAsked ? 'Le dépôt de fichier n’est pas disponible dans cette vue. Ouvrez l’Atelier sur claude.ai, connecté avec le compte qui l’a créé, ou déposez le fichier dans la conversation.' : 'Chargement de la zone de dépôt…'}</p>${list}`;
+  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, Word (.docx, converti en Markdown), texte, Markdown ou image, 32 Mo au plus. Un cours avec des formules Word : exportez-le plutôt en PDF.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
+}
+async function uploadDocs(files) {
+  if (!assets || !editable()) return;
+  for (const f of files) {
+    if (docs.length >= 20) { dropMsg = 'Vingt fichiers au plus par Dossier.'; break; }
+    if (OFFICE.has((f.name.split('.').pop() || '').toLowerCase())) { dropMsg = OFFICE_MSG(f.name); continue; }
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    dropMsg = ext === 'docx' ? `Conversion de ${f.name} en Markdown…` : `Envoi de ${f.name}…`; drawMain();
+    try {
+      let blob = f, nom = f.name, origine = null, note = '';
+      if (ext === 'docx') {
+        const { md, maths, images } = await docxToMarkdown(f);
+        if (!md.trim()) { dropMsg = `${f.name} : aucun texte trouvé. Exportez-le en PDF depuis Word (Fichier, Exporter) puis déposez le PDF.`; continue; }
+        nom = f.name.replace(/\.docx$/i, '') + '.md'; origine = f.name;
+        blob = new Blob([md], { type: 'text/markdown' });
+        if (images) note += ` Les ${images} image(s) ne sont pas reprises : pour les garder, exportez le document en PDF.`;
+        if (maths) note += ' Attention : les formules Word sont perdues dans la conversion. Pour un cours avec des formules, exportez-le en PDF depuis Word (Fichier, Exporter) et déposez le PDF.';
+      }
+      const type = blob.type || DOC_TYPES[ext] || 'application/octet-stream';
+      const r = await assets.upload(blob.type ? blob : new Blob([blob], { type }));  // the true type, on the first call
+      const d = { id: String(r.id), nom: nom.slice(0, 200), type: String(r.contentType || type).slice(0, 100), taille: r.sizeBytes ?? blob.size, le: nowIso() };
+      if (origine) d.origine = origine.slice(0, 200);
+      docs = [...docs, d];
+      answers.B1 = 'yes'; unknownIds.delete('B1');
+      dropMsg = origine ? `${origine} est converti en Markdown et déposé.${note}` : `${f.name} est déposé.`;
+      saveCadrage();
+    } catch (e) {
+      dropMsg = e?.message || String(e);  // unsupported_type and others: the platform's words, never retried
+    }
+  }
+  drawMain();
+}
+async function removeDoc(id) {
+  docs = docs.filter(d => d.id !== id); saveCadrage();
+  try { await assets?.delete(id); } catch {}  // the user's click; the reference is gone either way
+  dropMsg = ''; drawMain();
 }
 const answerText = q => {
   if (unknownIds.has(q.id)) return null;
@@ -207,12 +323,12 @@ const answerText = q => {
 };
 function drawSteps() {
   const steps = INTAKE.steps;
-  const items = steps.map((s, i) => [L(s.title), i]).concat([['Vérifier et valider', steps.length]]);
-  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', steps.length + 1]);
+  const items = steps.map((s, i) => [L(s.title), i]).concat([['Sorties', OUT()], ['Vérifier et valider', CHK()]]);
+  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', SCOPE()]);
   $('#wsteps').innerHTML = items.map(([t, i]) => {
     const curr = i === step;
-    const done = i < steps.length && (C?.valide || (!curr && i < step));
-    const sum = done && i < steps.length ? (answerText(steps[i].questions[0]) || 'à compléter') : '';
+    const done = i <= OUT() && (C?.valide || (!curr && i < step));
+    const sum = !done ? '' : i < OUT() ? (answerText(steps[i].questions[0]) || 'à compléter') : (outsText() || 'à choisir');
     return `<li><button type="button" data-s="${i}" class="${done ? 'done' : ''}" ${curr ? 'aria-current="step"' : ''}><span class="dot">${done ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ''}</span><span>${esc(t)}${sum ? `<span class="sum">${esc(sum)}</span>` : ''}</span></button></li>`;
   }).join('');
 }
@@ -231,15 +347,26 @@ function drawCheck() {
     return `<div class="r"><dt>${esc(L(q.label))}</dt><dd>${v === null ? (q.optional ? '<span class="note">non renseigné</span>' : '<span class="todo">à compléter</span>') : esc(v)}</dd>${editable() ? `<button type="button" data-s="${i}">Modifier</button>` : ''}</div>`;
   }).join('')).join('');
   const sl = styleLabel();
-  const outs = (PL?.sorties || []).map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
-  const look = `<h3>Style et sorties</h3><div class="r"><dt>Style</dt><dd>${sl ? esc(sl) + ` <span class="note">(${PL.confirme ? 'confirmé' : 'proposé, à confirmer'})</span>` : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#style">${PL?.confirme ? 'Modifier' : 'Voir et confirmer'}</a></div><div class="r"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd><a class="btn sec" href="#sorties">Modifier</a></div>`;
+  const outs = outsText();
+  const look = `<h3>Sorties</h3><div class="r" id="chk-sorties"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd>${editable() ? `<button type="button" data-s="${OUT()}">Modifier</button>` : ''}</div>`;
   const todo = steps.flatMap(s => s.questions).filter(q => q.stored !== false && !q.optional && answerText(q) === null).length;
-  const ready = PL?.confirme && (PL?.sorties || []).length;
+  const nOut = chosenOuts().length, ready = nOut > 0;
   if (C?.valide) {
     const after = D?.statut === 'cadrage-valide' ? commandBox('cadrage-valide', 'Cadrage validé.', 'L’agent cherche les notions et les prérequis (5 à 10 minutes). Vous les validerez ici, à l’étape « Périmètre ».') : '';
-    return `<p class="count">Étape ${steps.length + 1} sur ${steps.length + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
+    return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
   }
-  return `<p class="count">Étape ${steps.length + 1} sur ${steps.length + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est rédigé avant votre validation. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate"><svg class="i"><use href="#i-warn"/></svg><span>Confirmez le style dans <b>Style</b> et choisissez au moins une sortie dans <b>Sorties</b> : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${steps.length - 1}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
+  const gate = 'Choisissez au moins une sortie à l’étape « Ce que l’apprenant aura en main » : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.';
+  return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est généré avant votre validation. La mise en forme se choisit ensuite, sur le cours généré. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate" id="gate"><svg class="i"><use href="#i-warn"/></svg><span>${gate}</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT()}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
+}
+const chosenOuts = () => PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key);
+const outsText = () => chosenOuts().map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
+function usesHTML(dis) {
+  const chosen = new Set(chosenOuts());
+  return INTAKE.outputs.map(o => `<label class="use"><input type="checkbox" data-out="${esc(o.key)}" ${chosen.has(o.key) ? 'checked' : ''} ${dis}><span><b>${esc(L(o.use))}</b><small>${esc(L(o.what))}</small></span><em>${o.minimum ? 'recommandé' : esc(L(o.cost))}</em></label>`).join('');
+}
+function drawOutputs() {
+  const n = chosenOuts().length;
+  return `<p class="count">Étape ${OUT() + 1} sur ${CHK() + 1}</p><h2>Ce que l’apprenant aura en main</h2><p class="why2">L’agent ne produit que ce que vous cochez ici, avant la validation. Le cours, les cartes et l’interro blanche sont recommandés ; les autres sorties coûtent du temps en plus.</p><div class="uses" id="wuses">${usesHTML(editable() ? '' : 'disabled')}</div>${n ? '' : '<p class="todo">Cochez au moins une sortie.</p>'}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT() - 1}">Retour</button><button class="btn" type="button" data-s="${CHK()}">Vérifier mes réponses</button></div>`;
 }
 function drawScope() {
   if (!P) return `<h2>Périmètre</h2><p class="why2">L’agent n’a pas encore proposé les notions. Il le fait après la validation du cadrage : suivez-le dans <a href="#suivi">Suivi</a>.</p>`;
@@ -264,13 +391,15 @@ function drawMain(focus) {
   }
   if (!loaded.C) { wm.innerHTML = '<p class="note">Chargement du cadrage…</p>'; drawSteps(); return; }
   const steps = INTAKE.steps;
-  if (step > steps.length + 1) step = 0;
-  if (step === steps.length) wm.innerHTML = drawCheck();
-  else if (step === steps.length + 1) wm.innerHTML = drawScope();
+  if (step > SCOPE()) step = 0;
+  if (step === OUT()) wm.innerHTML = drawOutputs();
+  else if (step === CHK()) wm.innerHTML = drawCheck();
+  else if (step === SCOPE()) wm.innerHTML = drawScope();
   else {
     const s = steps[step];
-    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${steps.length + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">${step === steps.length - 1 ? 'Vérifier mes réponses' : 'Continuer'}</button></div>`;
+    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${CHK() + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">Continuer</button></div>`;
   }
+  const oq = openQ() || answeredQ(); if (oq) wm.insertAdjacentHTML('afterbegin', qCardHTML(oq));
   drawSteps();
   if (focus) { wm.focus(); scrollTo({ top: 0 }); }
 }
@@ -279,10 +408,17 @@ function saveCadrage() {
   for (const [k, v] of Object.entries(answers)) if (k !== 'D4' && v !== '' && v != null && !unknownIds.has(k)) rep[k] = String(v);
   if (!rep.A4) rep.A4 = a4Default();
   C = { schema: 'cadrage/1', reponses: rep, aCompleter: [...unknownIds].sort(), valide: false, maj: nowIso() };
+  if (docs.length) C.documents = docs;
   save(base() + '/cadrage/courant', C);
 }
 $('#wmain').addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'f-doc') { const fs = [...t.files]; t.value = ''; uploadDocs(fs); return; }
+  if (t.dataset.out) {
+    if (!editable()) return;
+    const set = new Set(chosenOuts()); t.checked ? set.add(t.dataset.out) : set.delete(t.dataset.out);
+    writePlan({ sorties: INTAKE.outputs.map(o => o.key).filter(x => set.has(x)) }); drawMain(); drawSorties(); return;
+  }
   if (t.dataset.keep && P) {
     const [list, id] = t.dataset.keep.split(':');
     P = { ...P, [list]: P[list].map(x => x.id === id ? { ...x, garder: t.checked } : x) };
@@ -298,6 +434,15 @@ $('#wmain').addEventListener('change', e => {
   saveCadrage(); drawSteps();
   if (['A2', 'F2'].includes(q.id)) drawStyle();
 });
+for (const ev of ['dragenter', 'dragover']) $('#wmain').addEventListener(ev, e => {
+  const z = e.target.closest?.('[data-dropzone]'); if (!z) return;
+  e.preventDefault(); z.classList.add('over');
+});
+$('#wmain').addEventListener('dragleave', e => e.target.closest?.('[data-dropzone]')?.classList.remove('over'));
+$('#wmain').addEventListener('drop', e => {
+  const z = e.target.closest?.('[data-dropzone]'); if (!z) return;
+  e.preventDefault(); z.classList.remove('over'); uploadDocs([...(e.dataTransfer?.files || [])]);
+});
 $('#wmain').addEventListener('input', e => {
   const t = e.target; if (t.type !== 'text' || !editable()) return;
   answers[t.name] = t.value; unknownIds.delete(t.name); saveCadrage();
@@ -305,6 +450,8 @@ $('#wmain').addEventListener('input', e => {
 $('#wmain').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'startnew') return newDossier();
+  if (b.dataset.pick !== undefined) { $('#f-doc')?.click(); return; }
+  if (b.dataset.undoc && editable()) { b.disabled = true; return removeDoc(b.dataset.undoc); }
   if (b.dataset.chip && editable()) {
     const id = b.dataset.chip, x = b.textContent;
     const list = String(answers[id] || '').split(/\s*,\s*/).filter(Boolean);
@@ -317,6 +464,8 @@ $('#wmain').addEventListener('click', async e => {
   else if (b.dataset.resend) { b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll(); }
   else if (b.id === 'validate') {
     saveCadrage();
+    writePlan({ sorties: chosenOuts() });  // the outputs are in the plan before the agent starts, ticked or by default
+    await saveNow(base() + '/plan/courant', PL);
     C = { ...C, valide: true, valideLe: nowIso() };
     b.disabled = true;
     try {
@@ -595,15 +744,23 @@ async function drawCard(dir, token) {
 }
 
 // ---- Components deposited by the agent -------------------------------------------------------------
-let compLoading = null;
+let compLoading = null, compLoadingFor = null;
+// One load at a time, for the open Dossier only. A load started for another Dossier (the page opened
+// on the demo, then the user picked their course) never sets M and compDir for the one now open: that
+// race served the demo course under the user's name (2026-12-15).
+const wantDir = () => (D?.version && cur ? `/w/d/${cur}/v${D.version}` : null);
 async function ensureComponents() {
-  if (!D?.version || !cur) return;
-  const want = `/w/d/${cur}/v${D.version}`;
-  if (compDir === want) return;
-  if (compLoading) return compLoading;
+  let want = wantDir();
+  if (!want || compDir === want) return;
+  if (compLoading && compLoadingFor !== want) await compLoading.catch(() => {});
+  want = wantDir();
+  if (!want || compDir === want) return;
+  if (compLoading && compLoadingFor === want) return compLoading;
+  const path = `${base()}/composants/v${D.version}`, version = D.version, partBase = base();
+  compLoadingFor = want;
   compLoading = (async () => {
     const eng = startEngine(); await eng.ready;
-    const ms = await db.doc(`${base()}/composants/v${D.version}`).get();
+    const ms = await db.doc(path).get();
     if (!ms.exists) return;
     const man = ms.data();
     if (man.transport === 'fichier') {
@@ -613,38 +770,33 @@ async function ensureComponents() {
     } else {
       const parts = [];
       for (let i = 0; i < man.parties; i++) {
-        const s = await db.doc(`${base()}/composants/v${D.version}-${String(i).padStart(3, '0')}`).get();
-        if (!s.exists) throw new Error(`partie ${i} absente : la version ${D.version} est peut-être encore en cours de dépôt`);
+        const s = await db.doc(`${partBase}/composants/v${version}-${String(i).padStart(3, '0')}`).get();
+        if (!s.exists) throw new Error(`partie ${i} absente : la version ${version} est peut-être encore en cours de dépôt`);
         parts.push(s.data().texte);
       }
       await eng.join(man, parts, want);
     }
-    M = man; compDir = want;
-  })().catch(err => { $('#diag').hidden = false; $('#diag').className = 'diag err'; $('#diag').textContent = 'Le cours déposé n’a pas pu être lu : ' + (err?.message || err); }).finally(() => { compLoading = null; });
+    if (wantDir() === want) { M = man; compDir = want; }  // still the open Dossier
+  })().catch(err => { $('#diag').hidden = false; $('#diag').className = 'diag err'; $('#diag').textContent = 'Le cours déposé n’a pas pu être lu : ' + (err?.message || err); }).finally(() => { compLoading = null; compLoadingFor = null; });
   return compLoading;
 }
 
 // ---- Sorties -------------------------------------------------------------------------------------
 function drawSorties() {
   if (!INTAKE) return;
-  const chosen = new Set(PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key));
-  const dis = editable() ? '' : 'disabled';
-  $('#uses').innerHTML = INTAKE.outputs.map(o => `<label class="use"><input type="checkbox" data-out="${esc(o.key)}" ${chosen.has(o.key) ? 'checked' : ''} ${dis}><span><b>${esc(L(o.use))}</b><small>${esc(L(o.what))}</small></span><em>${o.minimum ? 'recommandé' : esc(L(o.cost))}</em></label>`).join('');
+  const chosen = chosenOuts();
+  $('#uses').innerHTML = `<ul class="chosen">${chosen.map(k => { const o = INTAKE.outputs.find(x => x.key === k); return `<li><b>${esc(L(o?.use || k))}</b> <small>${esc(L(o?.what || ''))}</small></li>`; }).join('')}</ul>`
+    + (editable() ? `<p class="note">Choisies au Cadrage. <a href="#cadrage" data-goout>Les changer</a> (possible jusqu’à la validation du cadrage).</p>` : '<p class="note">Choisies au Cadrage et figées à sa validation.</p>');
   const has = !!D?.version && ['a-relire', 'relu', 'livre'].includes(D.statut);
   const files = [['course', 'Cours, PDF'], ['mock', 'Interro blanche, PDF'], ['answers', 'Corrigé de l’interro, PDF'], ['deck', 'Cartes Anki (.apkg dans un .zip)'], ['components', 'Composants, .zip']];
   $('#dl').innerHTML = files.map(([k, t]) => `<button class="btn sec" type="button" data-file="${k}" ${has && downloads ? '' : 'disabled'}><svg class="i"><use href="#i-down"/></svg>${esc(t)}</button>`).join('');
   $('#filesnote').textContent = !downloads ? 'Le téléchargement n’est pas disponible dans cette vue (ouvrez l’Atelier dans claude.ai, connecté).'
-    : has ? `Version ${D.version} déposée par l’agent. Chaque fichier est rendu ici, dans le style confirmé.` : 'Disponibles quand l’agent aura rédigé et fait relire le cours, dans le style que vous avez confirmé.';
+    : has ? `Version ${D.version} déposée par l’agent. Chaque fichier est rendu ici, ${PL?.confirme ? 'dans la mise en forme confirmée' : 'dans la mise en forme proposée (non confirmée : voyez l’étape 4, Mise en forme)'}.` : 'Disponibles quand l’agent aura généré et fait relire le cours, et que vous aurez choisi la mise en forme.';
   $('#relu').innerHTML = D?.statut === 'a-relire' ? `<div class="wnav"><button class="btn" type="button" id="reluok">J’ai relu le cours</button></div>` : D?.statut === 'relu' ? '<p class="note">Relu. Une erreur trouvée plus tard : dites-la à l’agent dans la conversation, il corrige et redépose.</p>' : '';
 }
-$('#uses').addEventListener('change', e => {
-  const k = e.target.dataset.out; if (!k || !editable()) return;
-  const set = new Set(PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key));
-  e.target.checked ? set.add(k) : set.delete(k);
-  writePlan({ sorties: INTAKE.outputs.map(o => o.key).filter(x => set.has(x)) }); drawMain();
-});
+$('#uses').addEventListener('click', e => { if (e.target.closest('[data-goout]')) { step = OUT(); drawMain(); } });
 const NAMES = { course: ['course.md', 'Course.pdf'], mock: ['mock-exam.md', 'MockExam.pdf'], answers: ['mock-exam-answers.md', 'MockExam_Answers.pdf'] };
-document.querySelector('#v-sorties').addEventListener('click', async e => {
+document.querySelector('#v-fichiers').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'reluok') {
     b.disabled = true; D = { ...D, statut: 'relu' };
@@ -655,7 +807,7 @@ document.querySelector('#v-sorties').addEventListener('click', async e => {
   b.disabled = true;
   try {
     const eng = startEngine(); await eng.ready; await ensureComponents();
-    if (!compDir) throw new Error('le cours déposé n’est pas lisible');
+    if (!compDir || compDir !== wantDir()) throw new Error('le cours déposé n’est pas lisible');
     const stem = `${M.date}_${M.sujet}_`;
     let data, name;
     if (NAMES[k]) {
@@ -702,7 +854,7 @@ function stepState(key) {
   const fromJournal = last ? (last.etat === 'fait' ? 'done' : last.etat === 'erreur' ? 'err' : last.etat === 'attente' ? 'wait' : 'cur') : null;
   switch (key) {
     case 'cad': return C?.valide ? 'done' : D?.statut === 'cadrage' ? 'wait' : 'todo';
-    case 'sty': return PL?.confirme ? 'done' : 'todo';
+    case 'sty': return PL?.confirme ? 'done' : atLeast('a-relire') ? 'wait' : 'todo';
     case 'per': return P?.valide ? 'done' : D?.statut === 'perimetre' ? 'wait' : 'todo';
     case 'pdf': return pdfDone ? 'done' : atLeast('a-relire') ? 'todo' : 'todo';
     case 'hum': return atLeast('relu') ? 'done' : D?.statut === 'a-relire' ? 'wait' : 'todo';
@@ -720,13 +872,14 @@ function drawSuivi() {
   if (pdfDone) lastOf.pdf = { detail: `${pdfDone.pages} pages compilées ici en ${(pdfDone.ms / 1000).toFixed(1).replace('.', ',')} s.`, a: pdfDone.at };
   $('#svlist').innerHTML = STEPS.groups.map(g => `<li class="grp"><b>${esc(L(g.title))}</b><span>${esc(L(g.sub))}</span></li>` + g.steps.map(st => {
     const state = stepState(st.key), e = lastOf[st.key];
-    const dot = state === 'done' ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : state === 'cur' ? '<span class="pulse"></span>' : '';
-    return `<li class="st ${state === 'err' ? 'wait' : state}"><span class="dot">${dot}</span><span><b>${esc(L(st.name))}</b><small>${esc(L(st.what))}</small>${e ? `<span class="det">${state === 'err' ? 'Erreur : ' : ''}${esc(e.detail)}</span>` : ''}</span><span class="meta">${kb(st.nature)}<span class="where">${st.where === 'page' ? 'dans cette page' : 'dans la conversation'}${e?.a ? ' · ' + esc(hhmm(e.a)) : ''}</span></span></li>`;
+    const dot = state === 'done' ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : state === 'err' ? '<svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>' : state === 'cur' ? '<span class="pulse"></span>' : '';
+    return `<li class="st ${state}"><span class="dot">${dot}</span><span><b>${esc(L(st.name))}</b><small>${esc(L(st.what))}</small>${e ? `<span class="det">${state === 'err' ? 'Erreur : ' : ''}${esc(e.detail)}</span>` : ''}</span><span class="meta">${kb(st.nature)}<span class="where">${st.where === 'page' ? 'dans cette page' : 'dans la conversation'}${e?.a ? ' · ' + esc(hhmm(e.a)) : ''}</span></span></li>`;
   }).join('')).join('');
   $('#svjournal').innerHTML = J.slice(-20).reverse().map(e => {
     const st = allSteps().find(x => x.key === e.etape);
     return `<li>${esc(hhmm(e.a))} · ${esc(L(st?.name) || e.etape)} : ${esc(e.detail)}</li>`;
   }).join('') || '<li>Aucun événement pour l’instant.</li>';
+  const ex = $('#svechanges'); if (ex) ex.innerHTML = exchangesHTML();
   const now = $('#svnow');
   if (!D) { now.className = 'svnow'; now.innerHTML = '<h2>Aucun cours ouvert</h2>'; return; }
   const st = D.statut, agentTurn = ['cadrage-valide', 'perimetre-valide', 'redaction'].includes(st);
@@ -734,25 +887,35 @@ function drawSuivi() {
   const since = [last?.a, D.commande?.le].filter(Boolean).sort().pop();
   const quiet = since ? minutesSince(since) : 0;
   let cls = 'you', html;
-  if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Répondez aux questions et confirmez le style. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
+  const oq = openQ();
+  if (oq) html = `<h2>À vous : l’agent vous pose une question</h2>${qCardHTML(oq)}`;
+  else if (st === 'cadrage') html = `<h2>À vous : finissez le cadrage</h2><p>Décrivez le sujet et choisissez les sorties. L’agent ne commence qu’après votre validation.</p><div class="phrase"><a class="btn" href="#cadrage">Aller au cadrage</a></div>`;
   else if (st === 'perimetre') html = `<h2>À vous : vérifiez le périmètre</h2><p>${esc(last?.detail || 'L’agent a proposé les notions et les prérequis.')} Validez-les pour lancer la rédaction, qui prend 20 à 40 minutes.</p><div class="phrase"><a class="btn" href="#cadrage">Voir le périmètre</a></div>`;
-  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Les fichiers vous attendent dans Sorties ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#sorties">Aller aux fichiers</a></div>`;
+  else if (['a-relire', 'relu', 'livre'].includes(st)) html = `<h2>Le cours est prêt</h2><p>L’agent ne travaille plus. Choisissez la mise en forme sur votre cours, puis téléchargez les PDF ; lisez-les avant de les donner.</p><div class="phrase"><a class="btn" href="#style">Choisir la mise en forme</a><a class="btn sec" href="#fichiers">Aller aux PDF</a></div>`;
   else if (agentTurn && D.commande?.envoi !== 'envoyee' && !J.some(e => e.a >= (D.commande?.le || ''))) {
     const statut = st === 'redaction' ? 'perimetre-valide' : st;
     html = `<h2>À vous : lancez l’agent</h2><p>La page n’a pas pu lui envoyer la commande. Écrivez cette phrase dans la conversation qui a créé l’Atelier.</p><div class="phrase"><code>${esc(commandWords(statut))}</code><button class="btn sec" type="button" data-copy="${esc(commandWords(statut))}">Copier</button>${comments ? `<button class="btn sec" type="button" data-resend="${esc(statut)}">Réessayer l’envoi</button>` : ''}</div>`;
   } else if (agentTurn && quiet >= STALE_MIN) {
     cls = 'stale';
     const lst = last && allSteps().find(x => x.key === last.etape);
-    html = `<h2>Pas de nouvelle depuis ${quiet} minutes</h2><p>L’agent attend peut-être une réponse de votre part dans la conversation, ou la conversation a été interrompue. Allez y jeter un œil ; rien n’est perdu, le Dossier garde tout.</p>${lst ? `<p class="age">Dernière étape : ${esc(L(lst.name))}, à ${esc(hhmm(last.a))}</p>` : ''}`;
+    const words = commandWords(st === 'redaction' ? 'perimetre-valide' : st);
+    html = `<h2>Pas de nouvelle depuis ${quiet} minutes</h2><p>L’agent attend peut-être une réponse de votre part dans la conversation, ou la conversation a été interrompue. Ouvrez la conversation de l’agent. Si elle est arrêtée, écrivez-y cette phrase : rien n’est perdu, le Dossier garde tout.</p><div class="phrase"><code>${esc(words)}</code><button class="btn sec" type="button" data-copy="${esc(words)}">Copier</button></div>${lst ? `<p class="age">Dernière étape : ${esc(L(lst.name))}, à ${esc(hhmm(last.a))}</p>` : ''}`;
   } else if (agentTurn) {
     cls = 'work';
     const cur = last && allSteps().find(x => x.key === last.etape);
     const age = quiet ? `Dernière nouvelle il y a ${quiet} min` : 'Dernière nouvelle à l’instant';
-    html = cur && last.a >= (D.commande?.le || '')
-      ? `<h2><span class="pulse"></span>${esc(L(cur.name))} ${kb(cur.nature)}</h2><p>${esc(last.detail)}</p><p class="age">${age}</p>`
+    const sent = D.commande?.le || '', after = J.filter(e => e.a >= sent);
+    const receipt = after.length ? `Commande envoyée à ${esc(hhmm(sent))} · reçue par l’agent à ${esc(hhmm(after[0].a))}` : '';
+    const started = cur ? after.filter(e => e.etape === cur.key)[0] : null;
+    const elapsed = started && last.etat !== 'fait' ? ` · étape en cours depuis <span class="tick" data-since="${esc(started.a)}">${clock(started.a)}</span>` : '';
+    const done = after.filter(e => e.etat === 'fait').map(e => allSteps().find(x => x.key === e.etape)).filter(Boolean);
+    const doneList = done.length ? `<ul class="svdone">${[...new Set(done)].map(s => `<li>${icon('i-ok')}${esc(L(s.name))} : ${esc(after.filter(e => e.etape === s.key && e.etat === 'fait').pop().detail)}</li>`).join('')}</ul>` : '';
+    html = cur && last.a >= sent
+      ? `<h2>${last.etat === 'fait' ? '' : '<span class="pulse"></span>'}${esc(L(cur.name))} ${kb(cur.nature)}</h2><p>${esc(last.detail)}</p>${doneList}<p class="age">${age}${elapsed}</p><p class="age">${receipt}</p>`
       : `<h2><span class="pulse"></span>Commande envoyée à l’agent</h2><p>Il relit le Dossier avant de commencer. La première étape apparaîtra ici.</p><p class="age">Commande envoyée à ${esc(hhmm(D.commande?.le))}</p>`;
   } else html = '<h2>En attente</h2>';
-  now.className = 'svnow ' + cls; now.innerHTML = html;
+  const aq = !oq && answeredQ();
+  now.className = 'svnow ' + cls; now.innerHTML = (aq ? qCardHTML(aq) : '') + html;
   const tab = $('#tabs a[href="#suivi"]');
   if (tab) tab.dataset.state = cls;
 }
@@ -761,17 +924,25 @@ $('#svnow').addEventListener('click', async e => {
   b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll();
 });
 setInterval(() => { if (!$('#v-suivi').hidden) drawSuivi(); }, 5000);
+// A clock that moves every second while the agent works: the wait is never silent.
+function clock(iso) {
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, '0');
+  return h ? `${h} h ${String(m).padStart(2, '0')} min ${ss} s` : `${m} min ${ss} s`;
+}
+setInterval(() => document.querySelectorAll('[data-since]').forEach(x => { x.textContent = clock(x.dataset.since); }), 1000);
 
 // ---- wiring ---------------------------------------------------------------------------------------
 function drawAll(focus) { drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
 $('#dsel').addEventListener('change', e => open(e.target.value));
 $('#dnew').addEventListener('click', newDossier);
-addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#sorties') drawSorties(); });
+addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#fichiers') drawSorties(); });
 
 (async () => {
   [INTAKE, STY, STEPS] = await Promise.all(['./intake.json', './styles.json', './steps.json'].map(u => fetch(u).then(r => r.json())));
   drawAll();
   if (location.hash === '#style') { startEngine(); drawStyle(); }
+  claude.use('assets').catch(() => null).then(a => { assets = a; assetsAsked = true; if (step < OUT()) drawMain(); });
   db = await claude.use('db').catch(() => null);
   downloads = await claude.use('downloads').catch(() => null);
   comments = await claude.use('comments').catch(() => null);
@@ -792,7 +963,7 @@ addEventListener('hashchange', () => { if (location.hash === '#style') { startEn
     const versionChanged = fresh && D && fresh.version !== D.version;
     D = fresh;
     if (versionChanged) { compDir = null; M = null; }
-    if (D?.statut === 'perimetre' && step < INTAKE.steps.length) step = INTAKE.steps.length + 1;
+    if (D?.statut === 'perimetre' && step < SCOPE()) step = SCOPE();
     drawAll();
   }, err => { $('#dsave').textContent = 'Base injoignable : ' + (err?.code || err); });
 })();

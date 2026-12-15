@@ -78,8 +78,9 @@ else {
 const ro = new ResizeObserver(measure); ro.observe(document.body);
 requestAnimationFrame(tick);
 
-const names = ['methode', 'cadrage', 'style', 'suivi', 'sorties'];
+const names = ['methode', 'cadrage', 'style', 'suivi', 'fichiers'];
 const route = () => {
+  if (location.hash === '#sorties') { history.replaceState(null, '', '#fichiers'); }  // old links
   const v = location.hash.slice(1), name = names.includes(v) ? v : 'methode';
   $$('section.view').forEach(s => s.hidden = s.id !== 'v-' + name);
   $$('#tabs a').forEach(a => a.getAttribute('href') === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));

@@ -25,15 +25,15 @@
       "en": "Do you have a course document?"
      },
      "hint": {
-      "fr": "Un cours, un syllabus, un référentiel. Déposez-le dans la conversation, pas ici : l'agent le lira.",
-      "en": "A course, a syllabus, a framework. Drop it in the conversation, not here: the agent reads it."
+      "fr": "Un cours, un syllabus, un référentiel. Déposez-le ici, ou dans la conversation : l'agent le lira en entier. S'il a plusieurs chapitres, vous choisirez lequel au périmètre.",
+      "en": "A course, a syllabus, a framework. Drop it here, or in the conversation: the agent reads all of it. If it has several chapters, you pick one at the scope step."
      },
      "options": [
       [
        "yes",
        {
-        "fr": "Oui, je le dépose dans la conversation",
-        "en": "Yes, I drop it in the conversation"
+        "fr": "Oui, je le dépose (ici ou dans la conversation)",
+        "en": "Yes, I drop it (here or in the conversation)"
        }
       ],
       [
@@ -319,7 +319,7 @@
        "yes",
        {
         "fr": "Oui, je la dépose dans la conversation",
-        "en": "Yes, I drop it in the conversation"
+        "en": "Yes, I drop it (here or in the conversation)"
        }
       ],
       [
