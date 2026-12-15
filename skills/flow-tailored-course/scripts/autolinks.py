@@ -42,9 +42,10 @@ then reach the engines untouched):
     Links back   the main path sends the reader to secondary sections (answer keys, Anki guide,
                  thesaurus, annexes: `render.autolinks.secondary`, or the header key `secondary: 5, 7`)
                  and must bring them back: a target in a secondary section gets one line
-                 `↩ Linked from: [A](#a) · [B](#b)` (label `came_from`) with a link to each place of a
-                 main section that links to it and that it does not link to already (the item, else
-                 the heading, else the section the link sits in). Never in a main section.
+                 `↩ Linked from: [A](#a) · [B](#b)` (label `came_from`) with a link to each place of
+                 another section that links to it (a secondary one included) and that its first
+                 paragraph does not link to already (the item, else the heading, else the section the
+                 link sits in). Never in a main section.
     Anchors      a bold-label item that a link points to gets `<!-- anchor: name -->` in front of
                  its label; render_pdf.py turns the marker into an `id`, render_typst.py into a
                  Typst label (never inside code; the first of a name wins, a `note:` names the
@@ -631,8 +632,8 @@ def secondary_sections(meta, sections, cfg, answer):
 
 
 def back_links(sections, vocab, answer, secondary):
-    """5. The way back from a secondary section to the main path. A link from A, in a main section, to
-    B, in a secondary one (`secondary_sections`), where B's block holds no link to A,
+    """5. The way back from a secondary section. A link from A, in any other section, to B, in a
+    secondary one (`secondary_sections`), where the first paragraph of B's block holds no link to A,
     adds `↩ Linked from: [A](#a) · ...` (label `came_from`) at B: on the line after B's heading (after
     its own statement/answer link), after the first paragraph of B's bold label, or at the top of B's section for a `#s<n>`
     target. A is the item the link sits in (when it has an anchor), else its heading, else its
@@ -692,20 +693,34 @@ def back_links(sections, vocab, answer, secondary):
             j += 1
         return s, max(i, 0), j
 
+    def head_end(s, t0, t1):
+        """End of what the reader sees on landing: the heading or label line and the first
+        paragraph after it. Only a link there counts as a way back already written; one at the
+        foot of the block (often on the next page) does not."""
+        j, seen = t0 + 1, False
+        while j < t1:
+            ln = lines[s][j].strip()
+            if ln and not (ln.startswith("↩") or re.match(r"\[[→←][^\]]*\]\(#", ln)):
+                seen = True
+            elif not ln and seen:
+                break
+            j += 1
+        return j
+
     sources = {}
     for target, item, head, sec, s, i in ctx_of:
         if target not in where:
             continue
         src = item or head
         ts, t0, t1 = block(target)
-        if src[0] == target or (s == ts and t0 <= i < t1) or not secondary[ts] or secondary[s]:
+        if src[0] == target or (s == ts and t0 <= i < t1) or not secondary[ts] or (secondary[s] and s == ts):
             continue
         sources.setdefault(target, []).append((src, head, sec))
     adds = {}
     for target, pairs in sources.items():
         chosen = list(dict.fromkeys(p[0] for p in pairs))
         ts, t0, t1 = block(target)
-        text = "\n".join(lines[ts][t0:t1])
+        text = "\n".join(lines[ts][t0:head_end(ts, t0, t1)])
         chosen = [c for c in chosen if f"](#{c[0]})" not in text and c[0] != target]
         if chosen:
             adds[target] = f"↩ {vocab.came_from} " + " · ".join(f"[{name}](#{a})" for a, name in chosen)
@@ -1014,7 +1029,8 @@ def autotest():
         ("statement -> answer (label)", "<!-- anchor: tc-question-1 -->**Q1.** What is a [slope](#notion-1-the-slope)? [→ answer](#tc-answer-question-1) <!-- rating -->"),
         ("back to the main path (heading)", "## Catch-up 2\n\n↩ Linked from: [Q1](#tc-question-1)\n\nRead"),
         ("back to the main path (section)", "↩ Linked from: [Exercise 2](#exercise-2)\n\n**Quiz.**"),
-        ("no way back already linked", "## Catch-up 1\nThe [rise]"),
+        ("way back from another secondary section, none already linked at the top",
+         "## Catch-up 1\n\n↩ Linked from: [Exercise 1 (answer)](#tc-answer-exercise-1)\n\nThe [rise]"),
         ("answer -> statement (label)", "<!-- anchor: tc-answer-question-1 -->**Q1.** [← statement](#tc-question-1) Rise"),
         ("statement -> answer (heading)", "A rise there.\n\n[→ answer](#tc-answer-exercise-1)\n\n### Exercise 2"),
         ("answer -> heading statement", "**Exercise 1.** [← statement](#exercise-1-guided-the-walker)"),
@@ -1049,8 +1065,15 @@ def autotest():
     if dead_links(out):
         bad.append(f"en: links without target: {dead_links(out)}")
     added = len(links_of(out)) - len(links_of(secs))
-    if added != 24:  # 7 short links (both ways, the quiz), 9 mentions, 6 key terms, 2 links back
-        bad.append(f"en: {added} internal links added, want 24")
+    if added != 25:  # 7 short links (both ways, the quiz), 9 mentions, 6 key terms, 3 links back
+        bad.append(f"en: {added} internal links added, want 25")
+    if "[Exercise 2](#exercise-2)" in body.split("## Catch-up 1")[1].split("The [rise]")[0]:
+        bad.append("en: a link back to a place the target's first paragraph already links to")
+    foot = EN.replace("The rise, again. Back to [Exercise 2](#exercise-2).",
+                      "The rise, again.\n\nThen back to [Exercise 2](#exercise-2).")
+    annex = apply(*parse(foot), en)[-1][2]
+    if "↩ Linked from: [Exercise 2](#exercise-2) · [Exercise 1 (answer)]" not in annex:
+        bad.append("en: a link back at the foot of the target was taken as the way back")
     if any("↩" in c for t, _, c in out if t not in ("Answer key", "Annex A")):
         bad.append("en: a link back in a main section")
     if any("↩" in c for _, _, c in apply({**meta, "secondary": "none"}, secs, en)):

@@ -229,15 +229,18 @@ says `autolinks: no`, and then the PDF is what it was without them):
   last line of an exercise; the `← statement` link of the answer stays right after its label.
 - **Links back, from the secondary sections only.** The main path (how-to, self-assessments,
   notions, practice, cheat sheet) sends the reader to secondary sections (answer key, Anki guide,
-  thesaurus, annexes) and must bring them back. A target in a secondary section that a main section
-  links to, without a link back already, gets one line `↩ Linked from: [A](#a) · ...` (French
-  `↩ Vient de :`, key `came_from`) with a link to every main place that calls it: under its heading,
-  after the first paragraph of its bold label, or at the top of its section for `#s<n>`. Never in a
-  main section, never from one secondary section to another. Secondary sections: the answer keys
-  and the titles holding a word of `render.autolinks.secondary` ("answer key", "Anki", "thesaurus",
-  "annex"...), or the header key `secondary: 5, 6, 7, 9`. A jump from main to main (gap map to a
-  notion) has no written way back: the PDF reader's back button covers it. Never write these lines
-  by hand.
+  thesaurus, annexes) and must bring them back. A target in a secondary section that another section
+  links to, without a link back already in the first paragraph the reader lands on, gets one line
+  `↩ Linked from: [A](#a) · ...` (French `↩ Vient de :`, key `came_from`) with a link to every place
+  that calls it from another section: under its heading, after the first paragraph of its bold label,
+  or at the top of its section for `#s<n>`. Never in a main section, never within one section. A
+  secondary section that sends to another one (the answer key to a catch-up page in an annex) is a
+  caller too: a PDF reader on a tablet often has no back button. A link back written at the foot of
+  the target ("then redo question P1") does not count: the reader lands at the top. Secondary
+  sections: the answer keys and the titles holding a word of `render.autolinks.secondary` ("answer
+  key", "Anki", "thesaurus", "annex"...), or the header key `secondary: 5, 6, 7, 9`. A jump from main
+  to main (gap map to a notion) has no written way back: the PDF reader's back button covers it.
+  Never write these lines by hand.
 
 **Boxes to tick, always.** Every self-assessment has boxes to tick, never an empty cell. The
 renderers fill a table by themselves: in a column whose header holds "note" ("rating" in English),
