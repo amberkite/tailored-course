@@ -6,7 +6,11 @@
   Markdown or image file (the page's `assets` capability); the page lists it with its size, keeps
   its reference in `cadrage.documents` and answers B1 « oui ». A type the platform refuses: its
   message is shown as it is, never retried. A Word, OpenDocument or PowerPoint file is stopped before
-  the upload (the platform takes none) with the way out: export it as PDF, or join it in the conversation. « Supprimer » removes the reference and the file.
+  the upload (the platform takes none) with the way out: export it as PDF, or join it in the conversation.
+- **A .docx is converted to Markdown in the page** (mammoth.js 1.13.1, BSD-2-Clause, pinned in
+  `build_workshop.py`, served as `vendor/`): only the Markdown is uploaded, `documents[].origine`
+  keeps the original name. Word equations (OMML) are lost: the page says so and advises PDF for a
+  course with formulas. The file picker takes any file; each refusal says what to do. « Supprimer » removes the reference and the file.
   Without the capability the page shows no zone and the hint sends to the conversation.
 - **The agent reads it:** `references/workshop.md` §4 (`read_asset(id)`), and the intake recap names
   the dropped files. `schemas/cadrage.schema.json` gains `documents` (20 at most).

@@ -11,6 +11,9 @@ a small mock (an in-memory db and an `assets` store) and runs the scenarios vali
   2. Given the drop zone, when the platform refuses the type, then the page shows the platform's
      message as it is and does not retry (one upload call).
   +  Without the assets capability, the page shows no drop zone and says why (and where to drop it).
+  3. A .docx is converted to Markdown in the page (mammoth.js) and only the Markdown is uploaded; the
+     page names the original file and warns that Word equations are lost. Other Office files are
+     stopped before any upload, with the way out (PDF, or the conversation).
   +  "Supprimer" removes the reference and deletes the file.
 
 Usage:
@@ -84,8 +87,38 @@ def assemble(d):
         shutil.copy(SKILL / "workshop" / n, d / n)
     for n in ("intake.json", "steps.json"):
         shutil.copy(SKILL / "templates" / n, d / n)
+    (d / "vendor").mkdir()
+    cache = pathlib.Path(tempfile.gettempdir()) / "tc-atelier-cache"
+    for k, v in build_workshop.mammoth_files(build_workshop.fetch(*build_workshop.MAMMOTH, cache)).items():
+        (d / "vendor" / k).write_bytes(v)
     styles = build_workshop.styles_json()
     (d / "styles.json").write_bytes(styles if isinstance(styles, bytes) else json.dumps(styles).encode("utf-8"))
+
+
+def sample_docx():
+    """A minimal .docx (no library): two chapters, one Word equation (OMML) in the first."""
+    import io
+    import zipfile
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    m = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+    para = lambda x: f"<w:p><w:r><w:t>{x}</w:t></w:r></w:p>"
+    body = (para("Chapitre 1 : Équations")
+            + f'<w:p><w:r><w:t xml:space="preserve">Formule : </w:t></w:r><m:oMath><m:r><m:t>x=2</m:t></m:r></m:oMath></w:p>'
+            + para("Chapitre 2 : Parabole") + para("Le sommet."))
+    files = {
+        "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        "_rels/.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+        "word/document.xml": f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="{w}" xmlns:m="{m}"><w:body>{body}</w:body></w:document>',
+    }
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, x in files.items():
+            z.writestr(n, x.encode("utf-8"))
+    return buf.getvalue()
 
 
 def b1_step():
@@ -161,20 +194,36 @@ def run():
                         bad.append(f"scenario 2: the message is {msg!r}, want the platform's {REFUSED!r}")
                     if calls != 1:
                         bad.append(f"scenario 2: {calls} upload calls for one refused file, want 1")
-                    # a Word file: said before any upload, with the way out
-                    before = page.evaluate("window.__calls.upload")
+                    # 3: a .docx is converted to Markdown in the page; only the Markdown is uploaded
                     page.set_input_files("#f-doc", files=[{"name": "cours.docx", "mimeType":
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "buffer": b"PK"}])
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "buffer": sample_docx()}])
+                    page.wait_for_function("document.querySelectorAll('.docs li').length === 2", timeout=10000)
+                    page.wait_for_timeout(800)
+                    msg = page.locator(".drop-msg").inner_text()
+                    c = page.evaluate(f"window.__store['dossiers/{DOSSIER}/cadrage/courant']")
+                    d2 = (c.get("documents") or [{}])[-1]
+                    if (d2.get("nom"), d2.get("type"), d2.get("origine")) != ("cours.md", "text/markdown", "cours.docx"):
+                        bad.append(f"docx: stored {d2}")
+                    if "converti en Markdown" not in msg or "formules Word sont perdues" not in msg:
+                        bad.append(f"docx: the message {msg!r} does not say converted, and formulas lost")
+                    if "converti en Markdown depuis cours.docx" not in page.locator(".docs li").nth(1).inner_text():
+                        bad.append("docx: the list does not name the original file")
+                    if dossier.validate("cadrage", c):
+                        bad.append(f"docx: the cadrage is not valid: {dossier.validate('cadrage', c)}")
+                    # an .odt: stopped before any upload, with the way out
+                    before = page.evaluate("window.__calls.upload")
+                    page.set_input_files("#f-doc", files=[{"name": "cours.odt", "mimeType":
+                        "application/vnd.oasis.opendocument.text", "buffer": b"PK"}])
                     page.wait_for_timeout(300)
                     msg = page.locator(".drop-msg").inner_text()
-                    if "PDF" not in msg or "cours.docx" not in msg or page.evaluate("window.__calls.upload") != before:
-                        bad.append(f"word file: message {msg!r}, {page.evaluate('window.__calls.upload') - before} upload calls")
+                    if "PDF" not in msg or "cours.odt" not in msg or page.evaluate("window.__calls.upload") != before:
+                        bad.append(f"odt: message {msg!r}, {page.evaluate('window.__calls.upload') - before} upload calls")
                     # delete
                     page.locator("[data-undoc]").first.click()
-                    page.wait_for_function("!document.querySelector('.docs li')", timeout=5000)
+                    page.wait_for_function("document.querySelectorAll('.docs li').length === 1", timeout=5000)
                     page.wait_for_timeout(800)
                     c = page.evaluate(f"window.__store['dossiers/{DOSSIER}/cadrage/courant']")
-                    if c.get("documents") or page.evaluate("window.__calls.delete") != ["as_1"]:
+                    if [x["nom"] for x in c.get("documents") or []] != ["cours.md"] or page.evaluate("window.__calls.delete") != ["as_1"]:
                         bad.append(f"delete: documents {c.get('documents')}, deleted {page.evaluate('window.__calls.delete')}")
                 # without assets
                 page2 = browser.new_page()
@@ -191,7 +240,8 @@ def run():
     if bad:
         print("PAGE TEST FAILED:\n  " + "\n  ".join(bad))
         return 1
-    print("page: ok (drop a PDF, refused type shown as is and not retried, delete, no zone without assets)")
+    print("page: ok (drop a PDF, refused type shown as is and not retried, .docx converted to Markdown with the "
+          "formula warning, .odt stopped, delete, no zone without assets)")
     return 0
 
 

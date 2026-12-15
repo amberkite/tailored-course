@@ -207,27 +207,48 @@ function qHTML(q) {
 const DOC_TYPES = { pdf: 'application/pdf', md: 'text/markdown', markdown: 'text/markdown', txt: 'text/plain',
   csv: 'text/csv', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 // Office files: the platform's assets refuse them (contract 0.2.110). Said before any upload, with the way out.
-const OFFICE = new Set(['doc', 'docx', 'odt', 'rtf', 'ppt', 'pptx', 'odp', 'xls', 'xlsx', 'ods', 'pages', 'key']);
+const OFFICE = new Set(['doc', 'odt', 'rtf', 'ppt', 'pptx', 'odp', 'xls', 'xlsx', 'ods', 'pages', 'key']);
 const OFFICE_MSG = n => `${n} : la plateforme claude.ai n’accepte pas ce format ici. Exportez-le en PDF depuis Word (Fichier, Exporter) puis déposez le PDF. Ou déposez ce fichier dans la conversation : l’agent le lit.`;
-const DOC_ACCEPT = Object.keys(DOC_TYPES).map(x => '.' + x).join(',');
+// A .docx is converted to Markdown in this page (mammoth.js, served with the Atelier) before any upload:
+// only the Markdown text is sent. Word equations (OMML) are lost: the page says so, PDF keeps them.
+let mammothP = null;
+const loadMammoth = () => mammothP ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = './vendor/mammoth.browser.min.js'; s.onload = () => ok(window.mammoth); s.onerror = () => { mammothP = null; ko(new Error('convertisseur introuvable')); }; document.head.append(s); });
+async function docxToMarkdown(f) {
+  const m = await loadMammoth();
+  const r = await m.convertToMarkdown({ arrayBuffer: await f.arrayBuffer() });
+  const maths = (r.messages || []).some(x => /officeDocument\/2006\/math/.test(x.message || ''));
+  return { md: r.value || '', maths };
+}
 const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
 function docsHTML() {
-  const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
+  const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}${d.origine ? ' · converti en Markdown depuis ' + esc(d.origine) : ''}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
   if (!editable()) return list;
   if (!assets) return `<p class="note drop-off">${assetsAsked ? 'Le dépôt de fichier n’est pas disponible dans cette vue. Ouvrez l’Atelier sur claude.ai, connecté avec le compte qui l’a créé, ou déposez le fichier dans la conversation.' : 'Chargement de la zone de dépôt…'}</p>${list}`;
-  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple accept="${DOC_ACCEPT}" tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, texte, Markdown ou image, 32 Mo au plus. Un .docx ? Exportez-le en PDF depuis Word (Fichier, Exporter), ou joignez-le dans la conversation.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
+  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, Word (.docx, converti en Markdown), texte, Markdown ou image, 32 Mo au plus. Un cours avec des formules Word : exportez-le plutôt en PDF.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
 }
 async function uploadDocs(files) {
   if (!assets || !editable()) return;
   for (const f of files) {
     if (docs.length >= 20) { dropMsg = 'Vingt fichiers au plus par Dossier.'; break; }
     if (OFFICE.has((f.name.split('.').pop() || '').toLowerCase())) { dropMsg = OFFICE_MSG(f.name); continue; }
-    dropMsg = `Envoi de ${f.name}…`; drawMain();
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    dropMsg = ext === 'docx' ? `Conversion de ${f.name} en Markdown…` : `Envoi de ${f.name}…`; drawMain();
     try {
-      const type = f.type || DOC_TYPES[(f.name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
-      const r = await assets.upload(f.type ? f : new Blob([f], { type }));  // the true type, on the first call
-      docs = [...docs, { id: String(r.id), nom: f.name.slice(0, 200), type: String(r.contentType || type).slice(0, 100), taille: r.sizeBytes ?? f.size, le: nowIso() }];
-      answers.B1 = 'yes'; unknownIds.delete('B1'); dropMsg = `${f.name} est déposé.`;
+      let blob = f, nom = f.name, origine = null, note = '';
+      if (ext === 'docx') {
+        const { md, maths } = await docxToMarkdown(f);
+        if (!md.trim()) { dropMsg = `${f.name} : aucun texte trouvé. Exportez-le en PDF depuis Word (Fichier, Exporter) puis déposez le PDF.`; continue; }
+        nom = f.name.replace(/\.docx$/i, '') + '.md'; origine = f.name;
+        blob = new Blob([md], { type: 'text/markdown' });
+        if (maths) note = ' Attention : les formules Word sont perdues dans la conversion. Pour un cours avec des formules, exportez-le en PDF depuis Word (Fichier, Exporter) et déposez le PDF.';
+      }
+      const type = blob.type || DOC_TYPES[ext] || 'application/octet-stream';
+      const r = await assets.upload(blob.type ? blob : new Blob([blob], { type }));  // the true type, on the first call
+      const d = { id: String(r.id), nom: nom.slice(0, 200), type: String(r.contentType || type).slice(0, 100), taille: r.sizeBytes ?? blob.size, le: nowIso() };
+      if (origine) d.origine = origine.slice(0, 200);
+      docs = [...docs, d];
+      answers.B1 = 'yes'; unknownIds.delete('B1');
+      dropMsg = origine ? `${origine} est converti en Markdown et déposé.${note}` : `${f.name} est déposé.`;
       saveCadrage();
     } catch (e) {
       dropMsg = e?.message || String(e);  // unsupported_type and others: the platform's words, never retried
