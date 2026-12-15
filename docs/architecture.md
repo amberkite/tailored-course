@@ -36,20 +36,20 @@ A context may import itself, an earlier context and `shared`; never a later one.
 | Context | Modules | upstream imports | cycles | network | disk | clock | unsourced numbers |
 |---|---|---|---|---|---|---|---|
 | source | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| course | 5 | 1 | 0 | 0 | 9 | 1 | 0 |
+| course | 5 | 1 | 0 | 0 | 9 | 0 | 0 |
 | presentation | 3 | 0 | 0 | 0 | 6 | 0 | 6 |
 | rendering | 7 | 0 | 1 | 0 | 33 | 0 | 4 |
 | practice | 4 | 0 | 0 | 0 | 25 | 0 | 0 |
 | exports | 2 | 0 | 0 | 0 | 11 | 0 | 1 |
 | shared | 6 | 0 | 0 | 0 | 11 | 0 | 2 |
 | surfaces | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 31 | **1** | **1** | **0** | **95** | **1** | **14** |
+| **total** | 31 | **1** | **1** | **0** | **95** | **0** | **14** |
 
 - **upstream imports**: `dossier` (course) imports `styles` (presentation) to name the chosen style.
 - **cycles**: `autolinks`, `render_pdf` and `render_typst` import each other.
 - **disk**: file reads and writes outside a command's shell (`main`, `autotest`) and outside an
   adapter. Every script is still a command whose core is not split from its shell.
-- **clock**: `dossier` reads `datetime.now` in its core.
+- **clock**: none left; `dossier` used to read `datetime.now` in its core, the command now passes the time in.
 - **unsourced numbers**: module constants that set the output (`LINE_HEIGHT`, `SPACING`, `PAGE`,
   `ASCENT`...) with no source in the docstring or on their line.
 
@@ -70,7 +70,7 @@ Not counted by the tool, checked by hand:
    this page); the three other checks were already pure. What is left is `dossier`, to clean once the
    open Atelier work on it has landed: the style is no longer asked in the intake but at the render
    step, and the output plan moves to presentation ([ADR 0006](adr/0006-style-chosen-after-content.md); removes the upstream import); the time of an event is passed in, not read (clock); reading and writing
-   files moves to the command shell (disk). The course rules then run as pure functions.
+   files moves to the command shell (disk). The clock is done: the time of a journal entry or an exchange is passed in. The course rules then run as pure functions.
 2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
    course reader to its own module.
 3. **presentation**: source the 6 layout numbers (`references/print.md` or the maintainer's

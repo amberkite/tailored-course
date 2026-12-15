@@ -34,7 +34,7 @@ Un contexte peut importer lui-même, un contexte plus amont et `shared` ; jamais
 ## Les comptes (mesurés le 2026-12-16)
 
 Le tableau et les définitions sont ceux de la [version anglaise](architecture.md#the-counts-measured-2026-12-16) ;
-total : 1 import vers l'aval, 1 cycle, 0 réseau, 95 accès disque, 1 horloge, 14 nombres sans source.
+total : 1 import vers l'aval, 1 cycle, 0 réseau, 95 accès disque, 0 horloge, 14 nombres sans source.
 
 Hors outil, relevé à la main :
 
@@ -53,7 +53,7 @@ Hors outil, relevé à la main :
    qui ajoute cette page) ; les trois autres contrôles étaient déjà purs. Reste `dossier`, à nettoyer
    une fois fusionné le travail en cours sur l'Atelier : le style ne se demande plus au cadrage mais à
    l'étape de rendu, et le plan de sortie passe dans `presentation` ([ADR 0006](adr/0006-style-chosen-after-content.fr.md) ; fin de l'import vers l'aval) ; l'heure d'un événement est passée en paramètre (horloge) ; lire et écrire
-   les fichiers passe dans la coquille de la commande (disque). Les règles du cours deviennent des
+   les fichiers passe dans la coquille de la commande (disque). L'horloge est faite : l'heure d'une entrée du journal ou d'un échange est passée en paramètre. Les règles du cours deviennent des
    fonctions pures.
 2. **rendering** : casser le cycle `autolinks` / `render_pdf` / `render_typst` en sortant le lecteur de
    cours commun dans son propre module.
