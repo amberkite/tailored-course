@@ -834,6 +834,8 @@ def browser_check(path):
         # the wheel, below 1280 px: the page alone scrolls, by exactly the wheel step, never back (a
         # scroll call during the scroll would pull it back)
         pg.set_viewport_size({"width": 1100, "height": 800})
+        pg.evaluate("location.hash = ''")  # the same hash twice fires no hashchange
+        pg.wait_for_timeout(50)
         pg.evaluate(f"location.hash = '#{sim}'")
         pg.wait_for_timeout(100)
         if pg.evaluate("getComputedStyle(document.querySelector('.notion:not([hidden]) .np__body')).overflowY") != "visible":
@@ -845,6 +847,8 @@ def browser_check(path):
         body = "document.querySelector('.notion:not([hidden]) .np__body')"
         for height in (560, 460):  # fonts differ between machines: a lower window when the step fits
             pg.set_viewport_size({"width": 1400, "height": height})
+            pg.evaluate("location.hash = ''")  # the same hash twice fires no hashchange
+            pg.wait_for_timeout(50)
             pg.evaluate(f"location.hash = '#{sim}'")
             pg.wait_for_timeout(100)
             sizes = pg.evaluate(f"[{body}.scrollHeight, {body}.clientHeight]")
