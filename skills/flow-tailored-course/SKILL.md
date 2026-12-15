@@ -272,6 +272,12 @@ is a setting (`support: tablet`), not a style.
   checked against the official text". **No web search available?** Ask the user for the programme, the table of
   contents or the exam outline, and mark the notion list "from the user's document, not
   checked against an official source".
+- **Read in part, or only through a tool that summarizes** (a long guide cut off after some pages, a
+  web reader that refuses verbatim text): write in `Components/sources.md`, for each source and
+  each section used, one status: `read`, `contents only` or `not read`. Quote only the excerpts the
+  tool returned, marked "excerpt"; for a longer quotation of a public legal text, ask the user for
+  the official PDF and read it with `read_source.py`. No statement of the course rests on a section
+  marked `not read`; the review (step 9) checks it.
 - Propose the list of notions (3 to 7 for one course: Waitzkin's "smaller circles", depth
   over breadth), in teaching order, each with its source reference.
 - **More than 7 notions** (the user asks for "the whole programme", or the document holds more):
@@ -377,8 +383,10 @@ module docstring), output to
 `Components/figures/<name>.svg`. Labels go inside the figure, next to what they name.
 A quiz figure never shows the answer. Every image line has a caption that says what to
 observe: `![What to see](figures/name.svg)`.
-- **Done when**: every `figures/*.svg` referenced in `course.md` exists, and a PNG preview
-  shows no overlapping labels and no answer leaked into a quiz figure.
+- **Done when**: every `figures/*.svg` referenced in `course.md` exists, and a preview shows no
+  overlapping labels and no answer leaked into a quiz figure. Look at the figures in the rendered
+  PDF (or a PNG made from it): a PNG made from the SVG by another library can drop the arrow heads
+  (`marker-end`) that the PDF draws.
 
 ### 6. Write the cards
 Write `Components/cards.json` (schema in `references/anki-guide.md` §5): 6 to 10 cards per
@@ -504,6 +512,8 @@ or B with their list when the fix is large), reassemble, rerun the checks and th
 **No subagents in your environment?** Do the review yourself in a separate pass, after a pause
 in the work: reread only the outputs, the source and the checklist, as if someone else wrote
 them, and tell the user in the recap that this review was not independent.
+The reviewer also checks that no statement rests on a source section marked `not read` in
+`Components/sources.md`.
 - **Done when**: every finding is fixed, or set aside with its reason told to the user.
 
 ### 10. Deliver
