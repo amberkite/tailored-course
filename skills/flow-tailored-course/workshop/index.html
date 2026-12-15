@@ -462,6 +462,13 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 .st.done .dot{background:var(--ink);border-color:var(--ink)}
 .st.done .dot svg{width:14px;height:14px;stroke:var(--bg);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .st.cur .dot{border-color:#6a3fd0;border-width:2px}
+.st.err .dot{border-color:var(--warn);background:light-dark(#fff8ec,#2a2213)}
+.st.err .dot svg{width:12px;height:12px;stroke:var(--warn);stroke-width:2.6;fill:none;stroke-linecap:round}
+.st.err .det{color:var(--warn)}
+.svdone{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:15px}
+.svdone li{display:flex;gap:8px;align-items:baseline}
+.svdone .i{width:14px;height:14px;flex:none;color:var(--ok,#1b7f4b)}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}}
 .st.wait .dot{border-color:var(--blue);border-width:2px;background:var(--blue-tint)}
 .st b{display:block}
 .st small{display:block;font-size:14px;color:var(--soft)}

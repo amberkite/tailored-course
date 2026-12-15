@@ -801,8 +801,8 @@ function drawSuivi() {
   if (pdfDone) lastOf.pdf = { detail: `${pdfDone.pages} pages compilées ici en ${(pdfDone.ms / 1000).toFixed(1).replace('.', ',')} s.`, a: pdfDone.at };
   $('#svlist').innerHTML = STEPS.groups.map(g => `<li class="grp"><b>${esc(L(g.title))}</b><span>${esc(L(g.sub))}</span></li>` + g.steps.map(st => {
     const state = stepState(st.key), e = lastOf[st.key];
-    const dot = state === 'done' ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : state === 'cur' ? '<span class="pulse"></span>' : '';
-    return `<li class="st ${state === 'err' ? 'wait' : state}"><span class="dot">${dot}</span><span><b>${esc(L(st.name))}</b><small>${esc(L(st.what))}</small>${e ? `<span class="det">${state === 'err' ? 'Erreur : ' : ''}${esc(e.detail)}</span>` : ''}</span><span class="meta">${kb(st.nature)}<span class="where">${st.where === 'page' ? 'dans cette page' : 'dans la conversation'}${e?.a ? ' · ' + esc(hhmm(e.a)) : ''}</span></span></li>`;
+    const dot = state === 'done' ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : state === 'err' ? '<svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>' : state === 'cur' ? '<span class="pulse"></span>' : '';
+    return `<li class="st ${state}"><span class="dot">${dot}</span><span><b>${esc(L(st.name))}</b><small>${esc(L(st.what))}</small>${e ? `<span class="det">${state === 'err' ? 'Erreur : ' : ''}${esc(e.detail)}</span>` : ''}</span><span class="meta">${kb(st.nature)}<span class="where">${st.where === 'page' ? 'dans cette page' : 'dans la conversation'}${e?.a ? ' · ' + esc(hhmm(e.a)) : ''}</span></span></li>`;
   }).join('')).join('');
   $('#svjournal').innerHTML = J.slice(-20).reverse().map(e => {
     const st = allSteps().find(x => x.key === e.etape);
@@ -824,13 +824,20 @@ function drawSuivi() {
   } else if (agentTurn && quiet >= STALE_MIN) {
     cls = 'stale';
     const lst = last && allSteps().find(x => x.key === last.etape);
-    html = `<h2>Pas de nouvelle depuis ${quiet} minutes</h2><p>L’agent attend peut-être une réponse de votre part dans la conversation, ou la conversation a été interrompue. Allez y jeter un œil ; rien n’est perdu, le Dossier garde tout.</p>${lst ? `<p class="age">Dernière étape : ${esc(L(lst.name))}, à ${esc(hhmm(last.a))}</p>` : ''}`;
+    const words = commandWords(st === 'redaction' ? 'perimetre-valide' : st);
+    html = `<h2>Pas de nouvelle depuis ${quiet} minutes</h2><p>L’agent attend peut-être une réponse de votre part dans la conversation, ou la conversation a été interrompue. Ouvrez la conversation de l’agent. Si elle est arrêtée, écrivez-y cette phrase : rien n’est perdu, le Dossier garde tout.</p><div class="phrase"><code>${esc(words)}</code><button class="btn sec" type="button" data-copy="${esc(words)}">Copier</button></div>${lst ? `<p class="age">Dernière étape : ${esc(L(lst.name))}, à ${esc(hhmm(last.a))}</p>` : ''}`;
   } else if (agentTurn) {
     cls = 'work';
     const cur = last && allSteps().find(x => x.key === last.etape);
     const age = quiet ? `Dernière nouvelle il y a ${quiet} min` : 'Dernière nouvelle à l’instant';
-    html = cur && last.a >= (D.commande?.le || '')
-      ? `<h2><span class="pulse"></span>${esc(L(cur.name))} ${kb(cur.nature)}</h2><p>${esc(last.detail)}</p><p class="age">${age}</p>`
+    const sent = D.commande?.le || '', after = J.filter(e => e.a >= sent);
+    const receipt = after.length ? `Commande envoyée à ${esc(hhmm(sent))} · reçue par l’agent à ${esc(hhmm(after[0].a))}` : '';
+    const started = cur ? after.filter(e => e.etape === cur.key)[0] : null;
+    const elapsed = started ? ` · étape commencée il y a ${minutesSince(started.a)} min` : '';
+    const done = after.filter(e => e.etat === 'fait').map(e => allSteps().find(x => x.key === e.etape)).filter(Boolean);
+    const doneList = done.length ? `<ul class="svdone">${[...new Set(done)].map(s => `<li>${icon('i-ok')}${esc(L(s.name))} : ${esc(after.filter(e => e.etape === s.key && e.etat === 'fait').pop().detail)}</li>`).join('')}</ul>` : '';
+    html = cur && last.a >= sent
+      ? `<h2>${last.etat === 'fait' ? '' : '<span class="pulse"></span>'}${esc(L(cur.name))} ${kb(cur.nature)}</h2><p>${esc(last.detail)}</p>${doneList}<p class="age">${age}${elapsed}</p><p class="age">${receipt}</p>`
       : `<h2><span class="pulse"></span>Commande envoyée à l’agent</h2><p>Il relit le Dossier avant de commencer. La première étape apparaîtra ici.</p><p class="age">Commande envoyée à ${esc(hhmm(D.commande?.le))}</p>`;
   } else html = '<h2>En attente</h2>';
   now.className = 'svnow ' + cls; now.innerHTML = html;

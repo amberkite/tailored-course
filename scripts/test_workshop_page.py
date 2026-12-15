@@ -15,6 +15,9 @@ a small mock (an in-memory db and an `assets` store) and runs the scenarios vali
      page names the original file and warns that Word equations are lost. Other Office files are
      stopped before any upload, with the way out (PDF, or the conversation).
   +  "Supprimer" removes the reference and deletes the file.
+  Feedback loop (Suivi, validated 2026-12-15): the receipt "reçue par l'agent à HH:MM", the current
+  step with its animation (none when less motion is asked) and elapsed time, each step done with its
+  real result, and after 10 minutes without news a sentence to copy.
 
 Usage:
     python3 scripts/test_workshop_page.py              run the scenarios (needs Playwright + Chromium)
@@ -144,6 +147,49 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
         return "text/javascript" if str(path).endswith((".js", ".mjs")) else super().guess_type(path)
 
 
+def seed_suivi(minutes_ago):
+    """The agent's round 1 under way: command sent, a step done, a step started (or an error)."""
+    return """(() => {
+  const t = m => new Date(Date.now() - m * 60000).toISOString(), D = 'dossiers/%(d)s';
+  const s = window.__store, ago = %(m)d;
+  s[D] = { ...s[D], statut: 'cadrage-valide', commande: { envoi: 'envoyee', le: t(ago + 3), texte: 'x' } };
+  s[D + '/journal/1-not'] = { schema: 'journal/1', etape: 'not', etat: 'en-cours', detail: 'Lecture', a: t(ago + 2), tour: 1 };
+  s[D + '/journal/2-not'] = { schema: 'journal/1', etape: 'not', etat: 'fait', detail: '6 notions proposées', a: t(ago + 1), tour: 1 };
+  s[D + '/journal/3-pre'] = { schema: 'journal/1', etape: 'pre', etat: 'en-cours', detail: 'Prérequis de N1', a: t(ago), tour: 1 };
+})();""" % {"d": DOSSIER, "m": minutes_ago}
+
+
+def suivi_checks(browser, origin):
+    """Scenarios of the feedback loop (validated 2026-12-15): receipt, current step, results, silence."""
+    bad = []
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script(seed_suivi(1))
+    page.goto(origin + "/index.html#suivi")
+    page.wait_for_function("document.querySelector('#svnow')?.textContent.includes('Prérequis')", timeout=15000)
+    now = page.locator("#svnow").inner_text()
+    for want, what in (("reçue par l’agent à", "1: no receipt"), ("étape commencée il y a", "2: no elapsed time"),
+                       ("6 notions proposées", "3: the done step's result is missing")):
+        if want not in now:
+            bad.append(f"feedback {what} in {now!r}")
+    if not page.locator("#svnow .pulse").count():
+        bad.append("feedback 2: no animation on the current step")
+    page.emulate_media(reduced_motion="reduce")
+    anim = page.evaluate("getComputedStyle(document.querySelector('#svnow .pulse')).animationName")
+    if anim != "none":
+        bad.append(f"feedback 2: the animation runs ({anim}) when less motion is asked")
+    page.close()
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script(seed_suivi(15))
+    page.goto(origin + "/index.html#suivi")
+    page.wait_for_function("document.querySelector('#svnow')?.textContent.includes('Pas de nouvelle')", timeout=15000)
+    if not page.locator("#svnow [data-copy]").count():
+        bad.append("feedback 4: after 10 minutes, no sentence to copy")
+    page.close()
+    return bad
+
+
 def to_b1(page, origin, query=""):
     page.goto(origin + "/index.html" + query + "#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
@@ -248,6 +294,7 @@ def run():
                     bad.append("without the assets capability, the page still shows a drop zone")
                 if "pas disponible" not in page2.locator(".drop-off").inner_text():
                     bad.append("without the assets capability, the page does not say why there is no drop zone")
+                bad += suivi_checks(browser, origin)
                 browser.close()
         finally:
             server.shutdown()
@@ -256,7 +303,8 @@ def run():
         print("PAGE TEST FAILED:\n  " + "\n  ".join(bad))
         return 1
     print("page: ok (drop a PDF, refused type shown as is and not retried, .docx converted to Markdown with the "
-          "formula warning, .odt stopped, delete, no zone without assets)")
+          "formula warning, .odt stopped, delete, no zone without assets; feedback: receipt, current step, "
+          "results, reduced motion, silence)")
     return 0
 
 

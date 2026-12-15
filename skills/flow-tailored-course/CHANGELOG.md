@@ -12,6 +12,10 @@
   keeps the original name. Word equations (OMML) are lost: the page says so and advises PDF for a
   course with formulas. The file picker takes any file; each refusal says what to do. « Supprimer » removes the reference and the file.
   Without the capability the page shows no zone and the hint sends to the conversation.
+- **Feedback loop in Suivi** (4 scenarios validated 2026-12-15): « reçue par l'agent à HH:MM » after
+  the first event, the current step with its animation (still when less motion is asked) and the
+  time since it started, each step done with its real result, an error with a cross, and after 10
+  minutes without news the sentence to copy into the conversation.
 - **The agent reads it:** `references/workshop.md` §4 (`read_asset(id)`), and the intake recap names
   the dropped files. `schemas/cadrage.schema.json` gains `documents` (20 at most).
 - **Declaration:** `assets: {}` joins `db`, `downloads` and `comments` (§3).
