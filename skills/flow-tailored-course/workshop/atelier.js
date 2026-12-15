@@ -722,15 +722,23 @@ async function drawCard(dir, token) {
 }
 
 // ---- Components deposited by the agent -------------------------------------------------------------
-let compLoading = null;
+let compLoading = null, compLoadingFor = null;
+// One load at a time, for the open Dossier only. A load started for another Dossier (the page opened
+// on the demo, then the user picked their course) never sets M and compDir for the one now open: that
+// race served the demo course under the user's name (2026-12-15).
+const wantDir = () => (D?.version && cur ? `/w/d/${cur}/v${D.version}` : null);
 async function ensureComponents() {
-  if (!D?.version || !cur) return;
-  const want = `/w/d/${cur}/v${D.version}`;
-  if (compDir === want) return;
-  if (compLoading) return compLoading;
+  let want = wantDir();
+  if (!want || compDir === want) return;
+  if (compLoading && compLoadingFor !== want) await compLoading.catch(() => {});
+  want = wantDir();
+  if (!want || compDir === want) return;
+  if (compLoading && compLoadingFor === want) return compLoading;
+  const path = `${base()}/composants/v${D.version}`, version = D.version, partBase = base();
+  compLoadingFor = want;
   compLoading = (async () => {
     const eng = startEngine(); await eng.ready;
-    const ms = await db.doc(`${base()}/composants/v${D.version}`).get();
+    const ms = await db.doc(path).get();
     if (!ms.exists) return;
     const man = ms.data();
     if (man.transport === 'fichier') {
@@ -740,14 +748,14 @@ async function ensureComponents() {
     } else {
       const parts = [];
       for (let i = 0; i < man.parties; i++) {
-        const s = await db.doc(`${base()}/composants/v${D.version}-${String(i).padStart(3, '0')}`).get();
-        if (!s.exists) throw new Error(`partie ${i} absente : la version ${D.version} est peut-être encore en cours de dépôt`);
+        const s = await db.doc(`${partBase}/composants/v${version}-${String(i).padStart(3, '0')}`).get();
+        if (!s.exists) throw new Error(`partie ${i} absente : la version ${version} est peut-être encore en cours de dépôt`);
         parts.push(s.data().texte);
       }
       await eng.join(man, parts, want);
     }
-    M = man; compDir = want;
-  })().catch(err => { $('#diag').hidden = false; $('#diag').className = 'diag err'; $('#diag').textContent = 'Le cours déposé n’a pas pu être lu : ' + (err?.message || err); }).finally(() => { compLoading = null; });
+    if (wantDir() === want) { M = man; compDir = want; }  // still the open Dossier
+  })().catch(err => { $('#diag').hidden = false; $('#diag').className = 'diag err'; $('#diag').textContent = 'Le cours déposé n’a pas pu être lu : ' + (err?.message || err); }).finally(() => { compLoading = null; compLoadingFor = null; });
   return compLoading;
 }
 
@@ -782,7 +790,7 @@ document.querySelector('#v-sorties').addEventListener('click', async e => {
   b.disabled = true;
   try {
     const eng = startEngine(); await eng.ready; await ensureComponents();
-    if (!compDir) throw new Error('le cours déposé n’est pas lisible');
+    if (!compDir || compDir !== wantDir()) throw new Error('le cours déposé n’est pas lisible');
     const stem = `${M.date}_${M.sujet}_`;
     let data, name;
     if (NAMES[k]) {
