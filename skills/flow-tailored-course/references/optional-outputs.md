@@ -115,7 +115,8 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   `logic-truth-table`, `algorithm-stepper`, `critical-path`, `domain-partition`, `sign-chart`), then
   `python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"`.
   **The simulations go in the Training page (§2), each in its notion.** The exact schema is in the
-  script's docstring.
+  script's docstring. `function-plot` with `"zeros": true` reads the zeros of one curve (an internal
+  rate of return: where the NPV curve crosses 0), with no second curve "0" to add.
 - **Every simulation carries a guided mission in three moves**:
   1. **Predict**: "Before touching anything, write what will happen if ..." (a zone or a
      choice);
