@@ -335,7 +335,7 @@ used as a quiz question is never also a worked example (`scripts/quiz_leak.py`, 
   headings are written out in `design.md`.
 
 ### 4. Write, with two writers in parallel
-Fill the skeleton `templates/course-skeleton.<lang>.md` (format: `references/course-structure.md`)
+Fill the skeleton `templates/course-skeleton.<lang>.md` (French « vous », intake A4: `course-skeleton.fr-vous.md`) (format: `references/course-structure.md`)
 in a working folder. Launch **two writer subagents in parallel**, each in its own folder,
 each given the same brief (learner sheet, design, source document, format rules, this
 skill's key rules) and a disjoint part:
@@ -395,7 +395,7 @@ learner who fails the mini-test can study them first (filter on the tag).
 
 ### 7. Write the mock exam
 Follow `references/mock-exam.md`: instructions, duration, marking scheme, conditions, in the
-format of the real exam when one exists. Use `templates/mock-exam-skeleton.<lang>.md`
+format of the real exam when one exists. Use `templates/mock-exam-skeleton.<lang>.md` (French « vous »: `mock-exam-skeleton.fr-vous.md`)
 (French and English skeletons provided). Answers go in a separate
 file. No question is copied word for word from the course: same skills, new wording and new
 numbers. Verify the answers like step 4.

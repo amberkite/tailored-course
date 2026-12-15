@@ -26,6 +26,9 @@
   - **`quiz_leak.py`** no longer reads the anchor of an internal link (`](#prerequisite-3-...)`) as
     prose: a long prerequisite title gave a false leak.
   - `anki-guide.md`: a card's `figure` path is relative to `cards.json`.
+  - **French « vous » skeletons:** `course-skeleton.fr-vous.md` and `mock-exam-skeleton.fr-vous.md`
+    for an adult learner; `scripts/check_skeletons.py` keeps them in step with the « tu » ones
+    (same headings, boxes, markers and links, no « tu » word left). The skeletons list `encyclo`.
 - **Shared Typst PDF brick:** the LaTeX checks and rewrites for mitex now come from a pinned copy of a
   shared engine (`assets/typst-pdf/typst_pdf.py`, sha256 checked by `render_typst.py --autotest`;
   ADR 0004). Same output.

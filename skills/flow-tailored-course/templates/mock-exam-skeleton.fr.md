@@ -3,7 +3,7 @@ title: {{Matière}} - interro blanche
 subtitle: {{Notions couvertes, en une ligne}}
 footer: {{Matière}} · interro blanche
 lang: fr
-skin: {{réponse F4 : basic | clean | lisible | encre}}
+skin: {{réponse F4 : basic | clean | lisible | encre | encyclo}}
 profile: {{réponse F5 : eco | struggling-child | pupil | adult-paper | adult-tablet | quick-review}}
 ---
 # Consignes
