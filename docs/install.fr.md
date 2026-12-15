@@ -44,8 +44,7 @@ Get-FileHash .\flow-tailored-course-<version>.zip -Algorithm SHA256   # Windows 
 
 Python 3.10 ou plus. Les paquets Python de chaque skill sont dans son `requirements.txt` ;
 `flow-tailored-course` met ses PDF en page avec Typst (le paquet `typst` de `requirements.txt`, sans
-navigateur ; rendu sur votre machine). Chromium pour Playwright est facultatif : le moteur de repli
-(`--engine chromium`) et quelques autotests s'en servent.
+navigateur ; rendu sur votre machine). Chromium pour Playwright est facultatif : seuls quelques autotests s'en servent.
 Lancez ces commandes **dans le dossier de la skill** une fois celui-ci en place (section 3).
 
 **macOS** (Terminal) :
@@ -155,9 +154,9 @@ Puis demandez à l'agent, dans une nouvelle session :
 
 | Symptôme | Cause et remède |
 |---|---|
-| `Executable doesn't exist` ou `playwright install` dans une erreur | Chromium manque : `python3 -m playwright install chromium` (Windows `py -m playwright install chromium` ; Linux ajouter `--with-deps`). Le moteur par défaut, Typst, se passe de navigateur : cette erreur ne vient qu'avec `--engine chromium` ou un autotest qui compare avec Chromium. |
-| `the Python package typst is missing` | `python3 -m pip install -r requirements.txt` (Windows `py -m pip ...`) ; en attendant, `--engine chromium` rend le PDF. |
-| `LaTeX macro(s) unknown to mitex` | Le moteur Typst ne connaît pas cette commande LaTeX : réécrivez la formule avec une commande courante, ou rendez avec `--engine chromium`. |
+| `Executable doesn't exist` ou `playwright install` dans une erreur | Chromium manque : `python3 -m playwright install chromium` (Windows `py -m playwright install chromium` ; Linux ajouter `--with-deps`). Le moteur du PDF, Typst, se passe de navigateur : cette erreur ne vient que d'un autotest des pages HTML ou de l'explorateur de mise en page. |
+| `the Python package typst is missing` | `python3 -m pip install -r requirements.txt` (Windows `py -m pip ...`). Le PDF en a besoin : il n'y a plus d'autre moteur depuis 0.16.0. |
+| `LaTeX macro(s) unknown to mitex` | Le moteur Typst ne connaît pas cette commande LaTeX : réécrivez la formule avec une commande courante (`\overparen` et `alignat` sont réécrits pour vous). |
 | `No module named ...` | Les paquets sont allés dans un autre Python : installez avec l'interpréteur qu'utilise l'agent (`python3 -m pip ...`, Windows `py -m pip ...`), ou activez l'environnement virtuel avant de lancer l'agent. |
 | `externally-managed-environment` (Linux, Python de Homebrew) | Utilisez un environnement virtuel (section 2). |
 | Formules dans une police de repli, ou la note `no fonts/KaTeX_*.woff2` | Les polices KaTeX sont dans `assets/offline/fonts/` du zip : vérifiez que ce dossier est là. Depuis un clone git, les pages chargent KaTeX depuis le CDN et demandent le réseau. |

@@ -9,8 +9,7 @@ Instructions for coding agents working in this repository. *Français plus bas.*
   deck and a review plan). When a request matches a skill's `description`, read that `SKILL.md` and
   follow it; resolve its relative paths against the skill's folder.
 - They need a shell and Python 3.10+: `python3 -m pip install -r skills/<skill>/requirements.txt`, ;
-  Chromium for Playwright (`python3 -m playwright install chromium`) is optional, for the fallback
-  PDF engine of `flow-tailored-course` (`--engine chromium`) and some self-tests.
+  Chromium for Playwright (`python3 -m playwright install chromium`) is optional, for some self-tests of `flow-tailored-course` (the PDF needs no browser).
 - To install them in your agent's skills folder: `sh scripts/install.sh --agent <name> --dry-run`,
   then without `--dry-run`. Paths per agent: `docs/agents.md`.
 

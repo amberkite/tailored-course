@@ -12,11 +12,15 @@ its `/StructParent` entry in the parent tree, an alternate description (`/Alt`, 
 field: "Q3: Hard"), and the pages that carry widgets keep the structure order for the tab key
 (`/Tabs /S`). The appearance of a ticked box is a check mark; unticked, it shows the drawn box.
 
-Self-contained: standard library and `pypdf` (pure Python, so it also runs in the Atelier's
-Pyodide). Usage:
+The field engine is `assets/typst-pdf/pdf_fields.py`, a pinned copy of the shared typst-pdf brick
+(README there; the autotest checks its sha256): this script gives it the skill's labels
+(templates/<lang>.json) and tests it on a course. Standard library and `pypdf` (pure Python, so it
+also runs in the Atelier's Pyodide). Usage:
     python3 pdf_fields.py <in.pdf> <boxes.json> <out.pdf> [--lang fr]
     python3 pdf_fields.py --autotest
 """
+import hashlib
+import importlib.util
 import io
 import json
 import pathlib
@@ -24,9 +28,15 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
-RADIO = 1 << 15  # field flag: radio button (no NoToggleToOff: a second click unticks)
-MULTILINE = 1 << 12  # field flag: a text field over several lines
-FONT_SIZE = 11
+BRICK = HERE.parent / "assets" / "typst-pdf" / "pdf_fields.py"
+PDF_FIELDS_PINNED = "08bb7b365432ec923ea2d7a47e39900338ded1f028c7ecf49ee77bcf6d2f661f"
+
+
+def _brick():
+    spec = importlib.util.spec_from_file_location("typst_pdf_fields", BRICK)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def labels(lang):
@@ -40,143 +50,8 @@ def labels(lang):
 
 
 def add_fields(pdf_in, boxes, pdf_out, lang="en", contexts=None, zones=()):
-    """Write pdf_out: pdf_in with a radio button on each box and a text field on each answer zone,
-    opening on its bookmarks. boxes: the `<tc-box>` list (g, v, c, page, x, y, s in pt, from the
-    top-left corner of the page). zones: the `<tc-zone>` list (c, page, x, y, w, h). contexts:
-    optional {group: text} said before the value ("Q3"); default the box's `c`, else
-    "Self-assessment <n>". Returns the number of fields."""
-    from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import (ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject,
-                               StreamObject, TextStringObject)
-
-    words = labels(lang)
-    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pathlib.Path(pdf_in).read_bytes())))
-    root = writer._root_object
-    tree = root["/StructTreeRoot"].get_object()
-    doc = tree["/K"].get_object()
-    doc_ref = tree["/K"][0] if isinstance(doc, ArrayObject) else tree.raw_get("/K")
-    doc = doc[0].get_object() if isinstance(doc, ArrayObject) else doc  # the Document element
-    kids = doc.get("/K")
-    if kids is None:
-        kids = ArrayObject()
-    elif not isinstance(kids.get_object(), ArrayObject):
-        kids = ArrayObject([kids])
-    else:
-        kids = kids.get_object()
-    doc[NameObject("/K")] = kids
-    next_key = int(tree.get("/ParentTreeNextKey", 0))
-    nums = ArrayObject()
-    form = root.get("/AcroForm")
-    form = form.get_object() if form else DictionaryObject()
-    fields = form.get("/Fields", ArrayObject())
-    groups = {}
-    for b in boxes:
-        groups.setdefault(b["g"], []).append(b)
-
-    def stream(content, size, height=None):
-        s = StreamObject()
-        s.set_data(content.encode("ascii"))
-        s.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
-                  NameObject("/BBox"): ArrayObject([FloatObject(0), FloatObject(0), FloatObject(size),
-                                                    FloatObject(size if height is None else height)])})
-        return writer._add_object(s)
-
-    def tag(widget, page, label):
-        """The widget in a Form structure element, in the parent tree, on the page's annotations."""
-        nonlocal next_key
-        widget[NameObject("/StructParent")] = NumberObject(next_key)
-        wref = writer._add_object(widget)
-        elem = writer._add_object(DictionaryObject({
-            NameObject("/Type"): NameObject("/StructElem"), NameObject("/S"): NameObject("/Form"),
-            NameObject("/P"): doc_ref, NameObject("/Alt"): TextStringObject(label),
-            NameObject("/Pg"): page.indirect_reference,
-            NameObject("/K"): DictionaryObject({NameObject("/Type"): NameObject("/OBJR"), NameObject("/Obj"): wref,
-                                                NameObject("/Pg"): page.indirect_reference})}))
-        kids.append(elem)
-        nums.extend([NumberObject(next_key), elem])
-        next_key += 1
-        annots = page.get("/Annots")
-        if annots is None:
-            page[NameObject("/Annots")] = ArrayObject([wref])
-        else:
-            annots.get_object().append(wref)
-        page[NameObject("/Tabs")] = NameObject("/S")
-        return wref
-
-    count = 0
-    for g in sorted(groups):
-        members = groups[g]
-        what = (contexts or {}).get(g) or members[0].get("c") or f"{words.get('field', 'Self-assessment')} {g}"
-        parent = DictionaryObject({
-            NameObject("/FT"): NameObject("/Btn"), NameObject("/Ff"): NumberObject(RADIO),
-            NameObject("/T"): TextStringObject(f"tc{g}"), NameObject("/TU"): TextStringObject(what),
-            NameObject("/V"): NameObject("/Off")})
-        parent_ref = writer._add_object(parent)
-        widgets = ArrayObject()
-        for b in members:
-            page = writer.pages[b["page"] - 1]
-            height = float(page.mediabox.top)
-            s = round(b["s"], 3)
-            x0, y1 = round(b["x"], 3), round(height - b["y"], 3)
-            on = (f"q 0.1 0.1 0.1 RG {s * 0.14:.3f} w 1 J 1 j {s * 0.18:.3f} {s * 0.52:.3f} m "
-                  f"{s * 0.42:.3f} {s * 0.22:.3f} l {s * 0.86:.3f} {s * 0.84:.3f} l S Q")
-            value = NameObject("/" + b["v"])
-            label = f"{what}: {words.get(b['v'], b['v'])}"
-            widget = DictionaryObject({
-                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"),
-                NameObject("/Rect"): ArrayObject([FloatObject(x0), FloatObject(y1 - s), FloatObject(x0 + s), FloatObject(y1)]),
-                NameObject("/F"): NumberObject(4), NameObject("/P"): page.indirect_reference,
-                NameObject("/Parent"): parent_ref, NameObject("/AS"): NameObject("/Off"),
-                NameObject("/TU"): TextStringObject(label),
-                NameObject("/MK"): DictionaryObject(),
-                NameObject("/AP"): DictionaryObject({NameObject("/N"): DictionaryObject({
-                    value: stream(on, s), NameObject("/Off"): stream("", s)})})})
-            wref = tag(widget, page, label)
-            widgets.append(wref)
-            count += 1
-        parent[NameObject("/Kids")] = widgets
-        fields.append(parent_ref)
-
-    for n, z in enumerate(zones, 1):  # a multi-line text field on each answer zone
-        page = writer.pages[z["page"] - 1]
-        height = float(page.mediabox.top)
-        x0, y1, w, h = round(z["x"], 3), round(height - z["y"], 3), round(z["w"], 3), round(z["h"], 3)
-        label = f"{words['zone']}: {z['c']}" if z.get("c") else f"{words['zone']} {n}"
-        widget = DictionaryObject({
-            NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Widget"),
-            NameObject("/FT"): NameObject("/Tx"), NameObject("/Ff"): NumberObject(MULTILINE),
-            NameObject("/T"): TextStringObject(f"zone{n}"), NameObject("/TU"): TextStringObject(label),
-            NameObject("/V"): TextStringObject(""), NameObject("/DA"): TextStringObject(f"/Helv {FONT_SIZE} Tf 0 g"),
-            NameObject("/Rect"): ArrayObject([FloatObject(x0), FloatObject(y1 - h), FloatObject(x0 + w), FloatObject(y1)]),
-            NameObject("/F"): NumberObject(4), NameObject("/P"): page.indirect_reference,
-            NameObject("/MK"): DictionaryObject(),
-            NameObject("/AP"): DictionaryObject({NameObject("/N"): stream("", w, h)})})
-        fields.append(tag(widget, page, label))
-        count += 1
-    if zones:  # the font a reader uses for what the learner types (not drawn before that)
-        form[NameObject("/DA")] = TextStringObject(f"/Helv {FONT_SIZE} Tf 0 g")
-        form[NameObject("/DR")] = DictionaryObject({NameObject("/Font"): DictionaryObject({
-            NameObject("/Helv"): writer._add_object(DictionaryObject({
-                NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
-                NameObject("/BaseFont"): NameObject("/Helvetica"),
-                NameObject("/Encoding"): NameObject("/WinAnsiEncoding")}))})})
-    root[NameObject("/PageMode")] = NameObject("/UseOutlines")  # open on the bookmarks
-    if not nums:
-        with open(pdf_out, "wb") as f:
-            writer.write(f)
-        return 0
-    ptree = tree["/ParentTree"].get_object()
-    if "/Nums" in ptree:
-        ptree["/Nums"].get_object().extend(nums)
-    else:  # a number tree with kids: the new keys come after every old one
-        ptree["/Kids"].get_object().append(writer._add_object(DictionaryObject({
-            NameObject("/Limits"): ArrayObject([nums[0], nums[-2]]), NameObject("/Nums"): nums})))
-    tree[NameObject("/ParentTreeNextKey")] = NumberObject(next_key)
-    form[NameObject("/Fields")] = fields
-    root[NameObject("/AcroForm")] = getattr(form, "indirect_reference", None) or writer._add_object(form)
-    with open(pdf_out, "wb") as f:
-        writer.write(f)
-    return count
+    """The brick's add_fields with the labels of `lang` (templates/<lang>.json). Returns the number of fields."""
+    return _brick().add_fields(pdf_in, boxes, pdf_out, labels(lang), contexts, zones)
 
 
 def outline_levels(reader):
@@ -203,6 +78,8 @@ def autotest():
     import render_typst
     from pypdf import PdfReader
     bad = []
+    if hashlib.sha256(BRICK.read_bytes()).hexdigest() != PDF_FIELDS_PINNED:
+        bad.append("assets/typst-pdf/pdf_fields.py differs from its pinned sha256 (PDF_FIELDS_PINNED)")
     with tempfile.TemporaryDirectory() as tmp:
         d = pathlib.Path(tmp)
         (d / "c.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")

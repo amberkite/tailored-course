@@ -2,7 +2,7 @@
 
 # 0004. Briques partagées : une source, des copies épinglées, et ce qui reste à la maison
 
-- Statut : accepté
+- Statut : accepté ; son point sur le moteur Chromium est remplacé par l'ADR 0005
 - Date : 2026-12-14
 
 ## Contexte

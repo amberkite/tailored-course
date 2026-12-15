@@ -19,12 +19,11 @@ license: MIT (see LICENSE in this folder)
 compatibility: >-
   Any agent that can read files and run shell commands. Needs Python 3.10+ with
   requirements.txt; the PDFs are laid out by Typst (the `typst` package, no browser).
-  Playwright Chromium (playwright install chromium) is the fallback engine (--engine chromium).
   Network: web search for the official programme when no document is given, and the
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.15.0'
+  version: '0.16.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -133,8 +132,7 @@ it uses an application frame, the notions on the left and one step at a time on 
 1280 px the frame fits the screen and its right pane scrolls inside, then hands the wheel back to the
 page at its end; below, the page alone scrolls (tested with the wheel at both widths).
 
-**Where the code runs.** Everything is rendered on your machine: the PDF by Typst (Chrome driven by Playwright only for the
-fallback `--engine chromium`), the HTML pages in your browser. The course
+**Where the code runs.** Everything is rendered on your machine: the PDF by Typst, the HTML pages in your browser. The course
 and the learner header are read from local files and are never uploaded. The pages load KaTeX and marked
 (and Paged.js for the layout explorer) from the jsDelivr CDN with a Subresource Integrity hash (`integrity="sha384-..."`, `crossorigin="anonymous"`):
 an altered script is refused by the browser. One version of each library serves every script
@@ -431,13 +429,12 @@ python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subj
 layout (F5), then write `skin:` and `profile:` in the header"). Ask F4 and F5, write the answers, render
 again. `--defaults` renders anyway with the default (profile `eco`, skin `basic`) and says so on the output:
 only when the user asked for the defaults in so many words.
-**Engine.** `render_pdf.py` lays the PDF out with Typst by default (`scripts/render_typst.py`, same
-options): every skin, no browser, under a second for a long course, the same PDF on every system,
-offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged, every formula with its LaTeX
-as alt text, every figure with its caption). Chromium is the fallback: when Typst stops (exit 1 or 2),
-read the message, then rerun the same command with `--engine chromium`. Typst stops on a LaTeX macro
-it does not know (the message names it; `\overparen` and `alignat` are rewritten for it): rewrite the
-formula with a common command, or use Chromium.
+**Engine.** `render_pdf.py` lays the PDF out with Typst (`scripts/render_typst.py`, same options; the
+only engine since 0.16.0, ADR 0005): every skin, no browser, under a second for a long course, the
+same PDF on every system, offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged,
+every formula with its LaTeX as alt text, every figure with its caption). When Typst stops (exit 1 or
+2), read the message and fix the source. Typst stops on a LaTeX macro it does not know (the message
+names it; `\overparen` and `alignat` are rewritten for it): rewrite the formula with a common command.
 In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
 artifact): the bookmarks and the contents on the cover lead to each section.
 **Footer and figures.** The `footer:` text of the header stands at the left of the footer of every page, cover

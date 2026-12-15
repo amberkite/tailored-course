@@ -145,7 +145,7 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
-La dernière ligne est facultative : Chromium ne sert qu'au moteur de repli (`--engine chromium`) et à quelques autotests.
+La dernière ligne est facultative : Chromium ne sert qu'à quelques autotests (les pages HTML, l'explorateur de mise en page).
 
 Sous Windows (PowerShell) :
 
@@ -159,7 +159,7 @@ Le dossier `~/.claude/skills/` est celui de Claude Code. Pour OpenCode, Codex, G
 tout autre agent, voir [Utiliser avec votre agent](../../docs/agents.fr.md), ou lancer
 `sh scripts/install.sh --agent <nom>` depuis la racine du dépôt.
 
-Le PDF est mis en page par Typst ; le moteur de repli (`--engine chromium`) utilise Chrome par Playwright s'il est présent, Chromium sinon. Le rendu se fait sur votre
+Le PDF est mis en page par Typst, sans navigateur. Le rendu se fait sur votre
 machine : le cours et l'en-tête de l'apprenant sont lus dans des fichiers locaux et ne sont jamais envoyés.
 KaTeX et le lecteur Markdown se chargent depuis le CDN jsDelivr, chacun avec une empreinte d'intégrité
 (`integrity="sha384-..."`) : le navigateur refuse un script dont le contenu diffère. Pour se passer du CDN,
@@ -168,16 +168,14 @@ téléchargez les deux bibliothèques une fois (étapes dans `scripts/cdn_assets
 alors vérifiées contre les mêmes empreintes et intégrées à la sortie. Le zip de la release les livre déjà
 dans `assets/offline/`, pris par défaut : voir [Installer](../../docs/install.fr.md).
 
-**Moteur Typst (par défaut depuis 0.7.0).** `render_pdf.py` met le PDF en page avec Typst
+**Moteur Typst (le seul depuis 0.16.0).** `render_pdf.py` met le PDF en page avec Typst
 (`scripts/render_typst.py`, mêmes options) : tous les habillages, sans navigateur, sans réseau (les
 paquets Markdown et LaTeX et les polices sont livrés dans `assets/`), le même PDF sur chaque système,
 et un fichier PDF/UA-1 pour les lecteurs d'écran. Le paquet Python `typst` s'installe avec
-`requirements.txt`. Chromium reste le repli : `--engine chromium` (il demande `playwright install
-chromium`). `render_typst.py --parity` compare les deux moteurs habillage par habillage (pages à 10 %
-près, la longueur de ligne de la mise en page : pleine largeur avec `eco`, 45 à 70 caractères par ligne de
-12 à 14 pt).
+`requirements.txt`. Le moteur Chromium est retiré depuis 0.16.0
+([ADR 0005](../../docs/adr/0005-typst-only-pdf-engine.fr.md)) : aucun cours mesuré n'en avait plus besoin.
 
-**Liens automatiques (depuis 0.8.0).** Avant que l'un ou l'autre moteur ne lise le cours,
+**Liens automatiques (depuis 0.8.0).** Avant que Typst ne lise le cours,
 `scripts/autolinks.py` relie chaque exercice ou question du quiz à sa réponse dans le correctif et
 retour (`→ correctif`, `← énoncé`), fait d'une mention comme « exercice 3 » ou « Q2 » un lien vers lui,
 et relie les termes clés listés dans un marqueur `<!-- liens: terme = cible -->` à l'endroit où ils sont
@@ -187,7 +185,6 @@ Vérifier l'installation :
 ```bash
 python3 scripts/render_pdf.py --autotest
 python3 scripts/render_typst.py --autotest
-python3 scripts/render_typst.py --parity     # Typst contre Chromium, demande Playwright
 python3 scripts/layout.py --autotest
 python3 scripts/build_deck.py --autotest
 ```
@@ -208,8 +205,6 @@ python3 scripts/render_pdf.py Components/course.md Cours.pdf
 python3 scripts/render_pdf.py Components/mock-exam.md Interro.pdf
 python3 scripts/render_pdf.py Components/mock-exam-answers.md Interro_Corrige.pdf
 python3 scripts/build_deck.py Components/cards.json Deck.apkg
-# le moteur de repli, Chromium (Playwright)
-python3 scripts/render_pdf.py Components/course.md Cours.pdf --engine chromium
 # options, si vous avez écrit le fichier correspondant
 python3 scripts/build_training_html.py Components/practice.json Entrainement.html --sim Components/simulation.json --training Components/training.json
 python3 scripts/export_notebooklm.py Components/course.md notebooklm/ --redact "<prénom>"

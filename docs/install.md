@@ -44,8 +44,7 @@ Get-FileHash .\flow-tailored-course-<version>.zip -Algorithm SHA256   # Windows:
 
 Python 3.10 or later. The Python packages of each skill are in its `requirements.txt`;
 `flow-tailored-course` lays its PDFs out with Typst (the `typst` package of `requirements.txt`, no
-browser; rendered on your machine). Chromium for Playwright is optional: the fallback engine
-(`--engine chromium`) and some self-tests use it.
+browser; rendered on your machine). Chromium for Playwright is optional: only some self-tests use it.
 Run these commands **in the skill folder** once it is in place (section 3).
 
 **macOS** (Terminal):
@@ -154,9 +153,9 @@ Then ask your agent, in a new session:
 
 | Symptom | Cause and fix |
 |---|---|
-| `Executable doesn't exist` or `playwright install` in an error | Chromium is missing: `python3 -m playwright install chromium` (Windows `py -m playwright install chromium`; Linux add `--with-deps`). The default engine, Typst, needs no browser: this error only comes with `--engine chromium` or a self-test that compares with Chromium. |
-| `the Python package typst is missing` | `python3 -m pip install -r requirements.txt` (Windows `py -m pip ...`); meanwhile `--engine chromium` renders the PDF. |
-| `LaTeX macro(s) unknown to mitex` | The Typst engine does not know that LaTeX command: rewrite the formula with a common one, or render with `--engine chromium`. |
+| `Executable doesn't exist` or `playwright install` in an error | Chromium is missing: `python3 -m playwright install chromium` (Windows `py -m playwright install chromium`; Linux add `--with-deps`). The PDF engine, Typst, needs no browser: this error only comes from a self-test of the HTML pages or of the layout explorer. |
+| `the Python package typst is missing` | `python3 -m pip install -r requirements.txt` (Windows `py -m pip ...`). The PDF needs it: there is no other engine since 0.16.0. |
+| `LaTeX macro(s) unknown to mitex` | The Typst engine does not know that LaTeX command: rewrite the formula with a common one (`\overparen` and `alignat` are rewritten for you). |
 | `No module named ...` | The packages went to another Python: install with the same interpreter the agent uses (`python3 -m pip ...`, Windows `py -m pip ...`), or activate the virtual environment before starting the agent. |
 | `externally-managed-environment` (Linux, Homebrew Python) | Use a virtual environment (section 2). |
 | Formulas in a fallback font, or the note `no fonts/KaTeX_*.woff2` | The KaTeX fonts are in `assets/offline/fonts/` of the zip: check that folder is there. From a git clone, the pages load KaTeX from the CDN and need the network. |

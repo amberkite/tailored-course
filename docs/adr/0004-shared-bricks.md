@@ -2,7 +2,7 @@
 
 # 0004. Shared bricks: one source, pinned copies, and what stays home
 
-- Status: accepted
+- Status: accepted; its point on the Chromium engine is superseded by ADR 0005
 - Date: 2026-12-14
 
 ## Context

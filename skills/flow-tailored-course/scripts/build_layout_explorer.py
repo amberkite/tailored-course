@@ -27,9 +27,8 @@ renderers require). A setting the chosen skin advises against (under 12 pt with 
 Keyboard: Tab between groups, arrows inside a group.
 
 The page count is an estimate: Paged.js lays the pages out in the browser window, while the PDF
-comes from Typst (render_pdf.py's default engine) or Chrome (`--engine chromium`). The estimate
-does not depend on the engine; the autotest measures its gap to both PDFs on five combinations
-(the Typst engine keeps within 10 % of Chrome: render_typst.py --parity); the PDF is the reference.
+comes from Typst (render_typst.py, the only PDF engine since 0.16.0, ADR 0005). The autotest
+measures the gap to the Typst PDF on five combinations; the PDF is the reference.
 
 Deterministic: no AI, no randomness in the page's own code, no network but the pinned CDN; the
 same course gives the same file, byte for byte (checked by page_guard.py and by the autotest).
@@ -73,7 +72,7 @@ LIB_NAMES = ("katex.css", "katex.js", "marked.js", "paged.js")
 MIME = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
         ".gif": "image/gif", ".webp": "image/webp"}
 ZONE = re.compile(r'class=(\\?)"zone\1" style=\1"height:([\d.]+)mm\1"')
-FIDELITY = (  # the five combinations the autotest compares with render_pdf.py
+FIDELITY = (  # the five combinations the autotest compares with the Typst PDF
     ("basic", "paper", "10.5", "compact", "normal"),  # eco, the default
     ("basic", "paper", "12", "standard", "normal"),
     ("lisible", "paper", "14", "airy", "large"),
@@ -609,8 +608,18 @@ def tolerance(real):
     return max(1, int(real * 0.10)) if real >= 20 else 1
 
 
+def launch_browser(p):
+    """Chrome first, then the Chromium bundled with Playwright."""
+    try:
+        return p.chromium.launch(channel="chrome")
+    except Exception as e:  # Chrome not installed or not launchable
+        print(f"note: Chrome unavailable ({str(e).splitlines()[0][:80]}), using Playwright's Chromium")
+        return p.chromium.launch()
+
+
+
 def fidelity(page_path, course, combos, browser):
-    """[(combo, Paged.js pages, Chromium PDF pages, Typst PDF pages)] for the given combinations."""
+    """[(combo, Paged.js pages, Typst PDF pages)] for the given combinations."""
     import render_typst
     pg = browser.new_page(viewport={"width": 1400, "height": 900})
     try:
@@ -623,10 +632,8 @@ def fidelity(page_path, course, combos, browser):
                                   dict(zip(("skin",) + AXES, c)))
                 opts = dict(zip(AXES, c[1:]))
                 with contextlib.redirect_stdout(io.StringIO()):
-                    code, info = render_pdf.render(course, pathlib.Path(d) / "f.pdf", c[0], opts, browser)
                     tcode, tinfo = render_typst.render(course, pathlib.Path(d) / "t.pdf", c[0], opts)
-                out.append((c, est, info.get("pages") if code == 0 else None,
-                            tinfo.get("pages") if tcode == 0 else None))
+                out.append((c, est, tinfo.get("pages") if tcode == 0 else None))
         return out
     finally:
         pg.close()
@@ -694,7 +701,7 @@ def autotest():
         if html and not cdn_assets.offline_dir():
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:
-                browser = render_pdf.launch_browser(p)
+                browser = launch_browser(p)
                 try:
                     # the stylesheet rebuilt in the browser is render_pdf's, byte for byte
                     pg = browser.new_page()
@@ -714,12 +721,11 @@ def autotest():
                     xo = d / "showcase.html"
                     with contextlib.redirect_stdout(io.StringIO()):
                         build(example, xo, "age=13")
-                    for c, est, real, typ in fidelity(xo, example, FIDELITY, browser):
+                    for c, est, typ in fidelity(xo, example, FIDELITY, browser):
                         tag = combo_key(c)
-                        print(f"  fidelity {tag}: Paged.js {est}, PDF Chromium {real}, PDF Typst {typ}")
-                        for engine, n in (("Chromium", real), ("Typst", typ)):
-                            if not isinstance(n, int) or not isinstance(est, int) or abs(est - n) > tolerance(n):
-                                bad.append(f"fidelity {tag}: estimate {est} pages, PDF {engine} {n}")
+                        print(f"  fidelity {tag}: Paged.js {est}, PDF Typst {typ}")
+                        if not isinstance(typ, int) or not isinstance(est, int) or abs(est - typ) > tolerance(typ):
+                            bad.append(f"fidelity {tag}: estimate {est} pages, PDF Typst {typ}")
                 finally:
                     browser.close()
     if bad:
