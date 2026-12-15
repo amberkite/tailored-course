@@ -182,6 +182,37 @@ def tval(v):
 slug, plain = autolinks.slug, autolinks.plain
 
 
+INLINE_MATH = re.compile(r"(?<![\\$])\$(?!\$)([^$\n]+?)\$(?!\$)")
+DISPLAY_MATH = re.compile(r"\$\$(.+?)\$\$", re.S)
+MATHY = re.compile(r"[=+\-^_\\<>]")
+DECIMAL = re.compile(r"(?<=\d)(?:\{,\}|\\text\{,\}|,\\!)(?=\d)")
+DEC = "\\mathord{,}"
+BARE_DECIMAL = re.compile(r"(?<=\d),(?=\d)")
+
+
+def tidy_math(text, lang="en"):
+    """Inline formulas as Typst reads them (first real test, 2026-12-13):
+    - a space after the opening or before the closing `$` (`$a = $ ____`) left the formula as raw text:
+      it is removed when the formula holds an operator or a backslash (so "$5 and $6" stays text);
+    - a decimal comma written `{,}`, `\\text{,}` or `,\\!` came out "2, 5" or over the 5: it becomes
+      `\\mathord{,}` (a comma with no space, as KaTeX prints `{,}`);
+      in French, a bare `2,5` too (French writes coordinates with ";")."""
+    def one(m):
+        inner = m.group(1)
+        if inner != inner.strip() and not MATHY.search(inner):
+            return m.group(0)
+        inner = DECIMAL.sub(lambda _m: DEC, inner.strip())
+        if lang.startswith("fr"):
+            inner = BARE_DECIMAL.sub(lambda _m: DEC, inner)
+        return f"${inner}$"
+
+    def display(m):
+        inner = DECIMAL.sub(lambda _m: DEC, m.group(1))
+        return "$$" + (BARE_DECIMAL.sub(lambda _m: DEC, inner) if lang.startswith("fr") else inner) + "$$"
+    text = autolinks.sub_outside_code(DISPLAY_MATH, display, text)
+    return autolinks.sub_outside_code(INLINE_MATH, one, text)
+
+
 class Builder:
     """Turns the Markdown of the sections into Typst code; collects the files it refers to."""
 
@@ -198,6 +229,7 @@ class Builder:
         return p
 
     def inline(self, text):
+        text = tidy_math(text, getattr(self, "lang", "en"))
         text = re.sub(r"_{4,}", "<tcblank>", text)
         def ctx(m):  # what a screen reader says with the boxes: the table cell, else the item label
             return html.escape((m.group(1) or "").strip(" |"), quote=True)
@@ -324,6 +356,12 @@ class Builder:
             if kind == "lead":
                 code = f"lead(md({tstr(self.inline(chr(10).join(node[1])))}))"
                 out.append(f"wide({code})" if top and self.wide else code)
+            elif kind == "md" and LABEL_ONLY.match(node[1][0] if node[1] else "") and any(x.strip() for x in node[1][1:]):
+                # a label alone on its line ("**Exercise 2.**" then its list) never ends a page:
+                # it is sticky, kept with what follows (first real test: a label alone at the foot of a page)
+                head = f"block(sticky: true, md({tstr(self.inline(node[1][0]))}))"
+                out.append(f"wide({head})" if top and self.wide else head)
+                out.append(self.emit([("md", node[1][1:])], top))
             elif kind == "md":
                 text = "\n".join(render_pdf.list_spacing(node[1]))
                 code = f"md({tstr(self.inline(text))})"
@@ -333,7 +371,10 @@ class Builder:
             elif kind == "zone":
                 out.append(f"zone({node[1]}, ctx: {tstr(node[2] if len(node) > 2 else '')})")
             elif kind == "callout":
-                out.append(f"callout({tstr(node[1])}, {tstr(node[2])}, {{ {self.emit(node[3], False)} }})")
+                title = node[2]
+                # a formula in a box title is read as Markdown with its maths, not printed as LaTeX
+                head = f"md({tstr(self.inline(title))})" if "$" in title else tstr(title)
+                out.append(f"callout({tstr(node[1])}, {head}, {{ {self.emit(node[3], False)} }})")
             elif kind == "figure":
                 wide = ", wide: true" if node[3] else ""
                 out.append(f"fig({tstr(node[2].as_posix())}, {tstr(node[1])}{wide})")
@@ -347,6 +388,7 @@ class Builder:
         return "\n".join(out) if out else "[]"
 
 
+LABEL_ONLY = re.compile(r"^\s*\*\*[^*\n]{1,60}\*\*\s*$")
 INLINE_ZONE = re.compile(r"<!--\s*zone:\s*\d+\s*-->")
 
 
@@ -450,6 +492,7 @@ def skin_has_dropcap(skin):
 def source(meta, sections, base, labels, lay, skin):
     """(Typst source of the whole course, files it refers to)."""
     b = Builder(base, labels, lay, dropcap=skin_has_dropcap(skin))
+    b.lang = meta.get("lang", "en")
     cfg = settings(lay, skin)
     hero = b.path(meta["hero"]) if meta.get("hero") else None
     cheat = meta.get("cheat")
@@ -716,6 +759,13 @@ def autotest():
             f"*{lab['boxes']['legend']}*\n\nSuite")
     if want not in boxed[0][2] or render_pdf.fill_boxes(boxed, lab) != boxed:
         bad.append(f"boxes in tables: {boxed[0][2]!r}")
+    # formulas Typst misread on the first real test: a space inside the dollars, decimal commas
+    for src, lang, want in (("$a = $ ____", "en", "$a =$ ____"), ("costs $5 and $6", "en", "costs $5 and $6"),
+                            ("$2{,}5$ $2\\text{,}5$ $2,\\!5$", "en", "$2\\mathord{,}5$ $2\\mathord{,}5$ $2\\mathord{,}5$"),
+                            ("$(2,5)$", "en", "$(2,5)$"), ("$2,5$", "fr", "$2\\mathord{,}5$"),
+                            ("$$x = 1{,}5$$", "en", "$$x = 1\\mathord{,}5$$"), ("`$a = $`", "en", "`$a = $`")):
+        if tidy_math(src, lang) != want:
+            bad.append(f"tidy_math({src!r}, {lang}) = {tidy_math(src, lang)!r}, want {want!r}")
     try:
         typst = compiler()
     except UsageError as e:

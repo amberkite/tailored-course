@@ -54,6 +54,7 @@ def _sortie_console() -> None:
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apkg_core import note_guid, write_package  # noqa: E402
 from build_apkg import (  # noqa: E402
     make_basic_model, make_reversed_model, make_cloze_model,
     make_image_occlusion_model,
@@ -103,6 +104,7 @@ def build_chapter_decks(
     chapitre: str,
     cards_in_chapter: list[dict[str, Any]],
     models: dict[str, Any],
+    guid_ns: str | None = None,
 ) -> dict[str, Any]:
     """
     Construit les sub-decks d'un (matiere, source, chapitre).
@@ -130,6 +132,9 @@ def build_chapter_decks(
             note = build_note(card, models)
             if note is None:
                 continue
+            if guid_ns and card.get("id"):
+                # a card with an id keeps its note across rebuilds, even when its text changes
+                note.guid = note_guid(guid_ns, card["id"])
             deck.add_note(note)
             type_counts[card.get("type", "basic")] += 1
             # Compter Bloom (heuristique sur les tags)
@@ -284,6 +289,14 @@ def main() -> None:
         chap = get_field(c, "chapitre") or "Chapter"
         chapters.setdefault((mat, src, chap), []).append(c)
 
+    # Cards with an "id": the note guid comes from (deck_id, id), not from the text (apkg_core)
+    ids = [c["id"] for c in cards if c.get("id")]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        print(f"ERROR: duplicate card ids: {', '.join(dup[:10])}", file=sys.stderr)
+        sys.exit(1)
+    guid_ns = data.get("deck_id") or data.get("deck_name") or "AnkiDeck"
+
     # 3. Build all decks (shared models)
     models = {
         "basic": make_basic_model(css),
@@ -314,6 +327,7 @@ def main() -> None:
             chapitre=chap,
             cards_in_chapter=ch_cards,
             models=models,
+            guid_ns=guid_ns,
         )
         all_decks.extend(info["decks"])
         all_media |= info["media_files"]
@@ -364,13 +378,9 @@ def main() -> None:
             print(f"    - '{name}' appears {count} times (cards would be mixed in Anki)", file=sys.stderr)
         print("   Check that (subject, source, chapter, section) are unique.", file=sys.stderr)
 
-    package = genanki.Package(all_decks)
-    package.media_files = sorted(all_media)
-    apkg_path.parent.mkdir(parents=True, exist_ok=True)
-
     # Garde-fou 3 : capture les erreurs genanki avec message clair
     try:
-        package.write_to_file(str(apkg_path))
+        write_package(all_decks, all_media, apkg_path)
     except Exception as e:
         print(f"\nERROR while writing the .apkg: {type(e).__name__}: {e}", file=sys.stderr)
         print(f"   The build produced {len(all_decks)} sub-decks with {sum(len(d.notes) for d in all_decks)} notes.", file=sys.stderr)
@@ -451,7 +461,7 @@ def _autotest() -> int:
         "matiere_niveau": "History 101",
         "source": "Sample textbook",
         "cards": [
-            {"type": "basic", "front": "Who wrote the Declaration of Independence draft?", "back": "Thomas Jefferson",
+            {"type": "basic", "id": "b1", "front": "Who wrote the Declaration of Independence draft?", "back": "Thomas Jefferson",
              "chapitre": "Ch 1", "section": "Origins", "source_ref": "Sample textbook p. 12",
              "tags": ["Type::Basic", "Bloom::Remember", "Topic::Revolution"]},
             {"type": "cloze", "text": "The Bastille fell in {{c1::1789}}.", "chapitre": "Ch 1", "section": "Origins",
@@ -473,6 +483,26 @@ def _autotest() -> int:
             assert f.exists() and f.stat().st_size > 0, f"missing or empty output: {name}"
         summary = json.loads(r.stdout)
         assert summary["n_notes_total"] == 2, summary
+        from apkg_core import note_guid, read_notes
+        first, _ = read_notes(out / "autotest.apkg")
+        assert note_guid(cards["deck_name"], "b1") in [g for g, _, _ in first], "card with an id: guid from (deck_id, id)"
+        # a corrected card keeps its guid: re-import replaces it instead of adding a duplicate
+        cards["cards"][0]["back"] = "Thomas Jefferson (with the Committee of Five)"
+        inp.write_text(json.dumps(cards), encoding="utf-8")
+        r = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--input", str(inp), "--output-dir", str(out),
+             "--output-name", "autotest", "--exam-date", "2099-01-01"],
+            capture_output=True, text=True)
+        assert r.returncode == 0, f"rebuild failed: {r.stderr[-400:]}"
+        second, _ = read_notes(out / "autotest.apkg")
+        assert note_guid(cards["deck_name"], "b1") in [g for g, _, _ in second], "guid kept after a text change"
+        # duplicate ids are refused
+        cards["cards"][1]["id"] = "b1"
+        inp.write_text(json.dumps(cards), encoding="utf-8")
+        r = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--input", str(inp), "--output-dir", str(out),
+             "--output-name", "autotest"], capture_output=True, text=True)
+        assert r.returncode == 1 and "duplicate card ids" in r.stderr, r.stderr[-300:]
     print("OK - build_deck autotest")
     return 0
 

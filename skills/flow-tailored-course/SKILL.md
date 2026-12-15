@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.12.0'
+  version: '0.13.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -250,16 +250,35 @@ is a setting (`support: tablet`), not a style.
 - **A document was given** (course, syllabus, guide, regulation extract): read it in full
   (PDF by page ranges). List its examples, numbered exercises, notations, answer keys, and,
   if the user gave a failed test or a draft, each real error with its page.
+  **A PDF: run `python3 "$SKILL_DIR/scripts/read_source.py" <document.pdf> Components/source`
+  first.** It marks each page `text` or `render`: a page set with an equation font (Symbol, MT Extra,
+  Cambria Math...) loses its formulas in the text layer ("x" becomes "/", "Delta" becomes "D"). Read
+  the text of the `text` pages; for every `render` page, look at its image `page-NNN.png` and copy each
+  statement from the image, never from the text layer.
+  **The document is narrower than the programme it cites** (a syllabus that names a unit but covers
+  only part of it): say so with the page, and ask whether to keep the document's scope or add the
+  missing notions from the programme (each added notion sourced from the programme, not the document).
+  **Many exercises** (more than the notions need, e.g. 150 for 7 notions): keep a selection per notion
+  (the most typical, one of each kind, the hardest) and list the ones left out in `design.md`.
 - **Only the course name**: search the web for the **official programme** or reference
   framework that matches the intake: country, school system and track, year (school), or
   body, framework and edition (adult: the exam outline of the certifying body, the official
   syllabus of a language or first-aid certificate, the founding book of a method). Cite
   the source with its URL and date of consultation. Prefer the issuing body over a
-  secondary site. **No web search available?** Ask the user for the programme, the table of
+  secondary site. **The official text exists but cannot be found online** (an annex "not
+  reproduced", a paywall): say so, source each notion on the user's document or a network's programme
+  (e.g. for a school system, the programmes of its school networks), and mark the rest "supposed, not
+  checked against the official text". **No web search available?** Ask the user for the programme, the table of
   contents or the exam outline, and mark the notion list "from the user's document, not
   checked against an official source".
 - Propose the list of notions (3 to 7 for one course: Waitzkin's "smaller circles", depth
   over breadth), in teaching order, each with its source reference.
+- **More than 7 notions** (the user asks for "the whole programme", or the document holds more):
+  never decide alone. With B4, ask in one multiple choice (`references/intake.md`, B4 bis): split into
+  several courses of 3 to 7 notions (an order, shared prerequisites, a quiz each); group close notions
+  into 7 at most (show each group); keep one longer course (less depth per notion, more pages); "I
+  don't know". Recommend from C2 and C3: a near deadline and little time per week point to grouping,
+  a far deadline to splitting.
 - **Done when**: the user has validated or corrected the list of notions, and every notion
   has a source (page, section or article).
 
@@ -341,7 +360,8 @@ other, each against its own check file; the verification below applies unchanged
   (once the cards exist, step 6, again). Each line is a worked example, an exercise, a cheat-sheet box or
   a card that shares a formula or eight words with a quiz question: change the case outside the quiz.
 - **Done when**: `quiz_leak.py` exits 0, both check files pass (exit 0, or every fact row sourced), every exercise
-  of the source document appears in section 3 and in section 5, and no quote is doubtful.
+  kept in `design.md` (all of the source document's, or the selection of step 1) appears in section 3
+  and in section 5, and no quote is doubtful.
 
 ### 5. Draw the figures
 Draw each figure of the design with `scripts/svg_kit.py` (bars, number line, axes, arrow,
@@ -484,6 +504,12 @@ mock exam sources, cards.json, practice.json, figures.py and figures/, check fil
 list, learner.md, design.md) and `<YYMMDD>_<Subject>_Components.zip` next to it. Then give
 the user a recap: what was produced, where, what was set aside in review and why, and how to
 start (entry quiz first, then section 6 to install the deck).
+- **Where the folder goes**: the user's own filing rules win. Before writing, look for them where
+  the agent already reads instructions (CLAUDE.md, AGENTS.md, a rules note the user named) and
+  follow them as written: place, folder name, a record file to add. Found none: the working
+  directory. Never invent a tree. In doubt, one multiple-choice question: **the working directory**;
+  the place the user's rules give (name it); another folder. Scripts of the user that file or mirror
+  outputs are not run from here: say so in the recap.
 - **Done when**: every file named in the recap exists at the stated path, and the user has
   been told that the zip contains the learner profile.
 - **Human checkpoint**: nothing is sent, shared or uploaded by you; the user does it.

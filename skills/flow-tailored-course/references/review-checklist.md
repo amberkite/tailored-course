@@ -25,8 +25,8 @@ and the fix. End with one line "What conforms".
   states the simplifications of its model.
 - Every notion validated in the intake is in section 2, the quiz, the practice, the cards and
   the mock exam.
-- Every example and numbered exercise of the source document has its guided version and its
-  step-by-step answer.
+- Every example and numbered exercise kept in `design.md` (all of the source document's, or the
+  selection of step 1, the others listed there) has its guided version and its step-by-step answer.
 - Every notion has at least one explanatory figure.
 - No worked example, exercise, cheat-sheet box or card repeats a quiz question
   (`scripts/quiz_leak.py` exits 0).

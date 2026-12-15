@@ -85,5 +85,8 @@ the `release-assets` workflow builds, checks, scans with gitleaks and attaches t
 - `SKILL.md` and the `references/` folders stay in English only: they are read by the agent.
 - Images live in `docs/assets/`, are rendered from the examples in this repository, and stay
   under 200 KB each.
+- A sentence that says research supports something ("research shows", "studies show") names its
+  source nearby: an author and a year, or a DOI. Otherwise write it as a design choice.
+  `python3 scripts/check_claims.py` checks it in CI.
 
 </details>

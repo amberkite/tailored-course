@@ -11,6 +11,12 @@ Usage:
     python3 scripts/extract_content.py --input book.epub --output extracted.json
 
 Self-test: python3 scripts/extract_content.py --autotest
+
+Why not markitdown (measured on 2026-12-14, markitdown 0.1.10, pdfminer.six 20260107): on a real
+75-page course PDF it returned the text with no page break at all (the `Page::pNNN` tags of the cards
+come from the pages), merged the two columns of each table line by line, and took 6.5 s against
+0.3 s for PyMuPDF. On a plain 3-page PDF it did keep the pages (form feeds): the loss depends on the
+layout. PyMuPDF stays the PDF reader; the DOCX, PPTX and EPUB readers are small and keep no page.
 """
 
 from __future__ import annotations

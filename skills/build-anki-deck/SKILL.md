@@ -18,7 +18,7 @@ compatibility: >-
   with image input.
 metadata:
   author: 'build-anki-deck contributors'
-  version: '1.4.1'
+  version: '1.5.0'
   status: 'stable'
   scope: 'transverse'
   lang: 'en, fr'
@@ -232,6 +232,7 @@ Once the calibration is validated (and, in iterative mode, all batches generated
    - `section` (string, optional): level 4. E.g. `"Character adjectives"`, `"Self-Awareness"`. Falls back to `"Main content"` if absent.
    - `target_lang` (string, required for vocab_l2 and phrase_l2): BCP-47 code `es-ES`, `en-US`, `de-DE`, `it-IT`...
    - `tags` (array of strings): functional tags - `Type::X`, `Bloom::X`, 1-4 `Topic::X`, `Page::pN` if applicable, `Type::Augmentation` for augmentation cards.
+   - `id` (string, recommended): a short stable id, unique in the file (`"ch1-jefferson"`). With an id, a corrected card replaces the old one when the deck is imported again and keeps its review history; without one, any change of text makes a new card. Set `deck_id` once at the top level and never change it (default: `deck_name`).
 
 2. Save the JSON in the working directory, e.g. `./cards_<project>.json`.
 
