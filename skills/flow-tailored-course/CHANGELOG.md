@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.1 - 2026-12-15
+## 0.16.2 - 2026-12-15
 **The Training page, tested in a real Safari; its cards follow the dark mode.**
 - **Dark exercise cards (plain design):** in a dark system scheme the exercise and simulation cards
   turned the page dark but stayed white. The training builder now turns the fixed colours of the two
@@ -12,6 +12,8 @@
   survives a reload, Page Down reaches the summary, the solution shows with MathML) in Safari through
   safaridriver, light then dark, on GitHub's macOS runners; `--browser chromium` runs the same checks
   where there is no Safari.
+
+## 0.16.1 - 2026-12-15
 **A way back from every catch-up page.**
 - **Links back** (`autolinks.py`): a jump to a target in a secondary section now always finds the way
   back where the reader lands. Two gaps, seen on the iPad version of the first real course: a link
