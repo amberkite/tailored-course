@@ -4,6 +4,7 @@ subtitle: Solutions, barème et erreurs fréquentes
 footer: Additionner des fractions · interro blanche, corrigé
 lang: fr
 skin: clean
+cover: no
 ---
 # Corrigé et barème
 *Corriger ensemble : chaque point se gagne par une étape juste*
@@ -14,9 +15,9 @@ skin: clean
 Total : 20 points = 2 + 2 + 3 + 3 + 3 + 3 + 4.
 
 ### Question 1 - Même dénominateur (2 points)
-- Même dénominateur : on additionne les numérateurs, $2 + 3 = 5$ (1 point).
-- Le dénominateur ne change pas : $\dfrac{5}{7}$ (1 point).
-- Erreur fréquente : $\dfrac{5}{14}$ (dénominateurs additionnés), moins 1 point.
+- Même dénominateur : on additionne les numérateurs, $2 + 5 = 7$ (1 point).
+- Le dénominateur ne change pas : $\dfrac{7}{9}$ (1 point).
+- Erreur fréquente : $\dfrac{7}{18}$ (dénominateurs additionnés), moins 1 point.
 - À relire : notion 1 du cours, « Même dénominateur : on additionne les morceaux ».
 
 ### Question 2 - Changer de dénominateur (2 points)
@@ -26,10 +27,10 @@ Total : 20 points = 2 + 2 + 3 + 3 + 3 + 3 + 4.
 - À relire : prérequis 3 (annexe A), puis notion 2.
 
 ### Question 3 - Deux dénominateurs différents (3 points)
-- Dénominateur commun 12 (1 point).
-- $\dfrac{1}{3} = \dfrac{4}{12}$ et $\dfrac{1}{4} = \dfrac{3}{12}$ (1 point).
-- $\dfrac{4}{12} + \dfrac{3}{12} = \dfrac{7}{12}$ (1 point).
-- Erreur fréquente : $\dfrac{2}{7}$ (haut et bas additionnés), 0 point pour les deux dernières étapes.
+- Dénominateur commun 15 (1 point).
+- $\dfrac{1}{3} = \dfrac{5}{15}$ et $\dfrac{1}{5} = \dfrac{3}{15}$ (1 point).
+- $\dfrac{5}{15} + \dfrac{3}{15} = \dfrac{8}{15}$ (1 point).
+- Erreur fréquente : $\dfrac{2}{8}$ (haut et bas additionnés), 0 point pour les deux dernières étapes.
 - À relire : notion 2 du cours, « Changer la taille des morceaux sans changer la quantité ».
 
 ### Question 4 - Le cheval et le seau (3 points)

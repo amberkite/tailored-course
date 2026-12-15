@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.15.0 - 2026-12-15
+**Typst reads every formula measured so far; the second real test.**
+- **Two formulas no longer need Chromium:** `\overparen{AB}` (an arc) becomes `\overset{\frown}{AB}`
+  and `alignat` becomes `aligned` before mitex reads them. Measured on the first real course and the
+  examples: no formula needs the Chromium engine any more; it stays the fallback for a macro that
+  neither mitex nor these rewrites know. Removing it is not planned now: the layout explorer and the
+  automatic links still use its HTML.
+- **Second real test** (an adult, a work subject: net present value and internal rate of return,
+  run without a real learner). What it changed:
+  - **« vous » in the HTML pages:** `"address": "vous"` (training.json, practice.json or
+    simulation.json) puts the Training page, the exercises and the simulations in « vous »; « tu »
+    stays the default. The intake's A4 answer decides it.
+  - **Training page:** the "I can do it alone" boxes now come after the exercises of their step, not
+    before them (self-test checks the order).
+  - **Numbers written the French way** are read: `1 687,30`, `1 687,30 €`, `12 %`.
+  - **`styles.py --header`** takes the shown name of a style too ("Aéré", "N&B condensé"), case and
+    accents ignored.
+  - **No gap on the cover:** the course skeleton's `for:` line no longer asks for the "reported gap"
+    (the rule of `course-structure.md` §1 already forbade it).
+  - **Docs:** five skins (with `encyclo`), not four; an acronym in a formula goes in `\text{}`;
+    prerequisites and pitfalls without an official programme (an adult); a mock exam with no exam
+    ahead becomes a "self-check".
+  - The self-tests of the practice and simulation pages find the browser of this kind of container too.
+  - **`quiz_leak.py`** no longer reads the anchor of an internal link (`](#prerequisite-3-...)`) as
+    prose: a long prerequisite title gave a false leak.
+  - `anki-guide.md`: a card's `figure` path is relative to `cards.json`.
+  - **French « vous » skeletons:** `course-skeleton.fr-vous.md` and `mock-exam-skeleton.fr-vous.md`
+    for an adult learner; `scripts/check_skeletons.py` keeps them in step with the « tu » ones
+    (same headings, boxes, markers and links, no « tu » word left). The skeletons list `encyclo`.
+  - **New `scripts/mock_check.py`:** the marking of a mock exam adds up (total, sub-questions, answer
+    key and its table), and no statement shares a formula or 8 words with the course. It found two
+    entry-quiz sums reused in the fractions example's mock exam: changed (2/9 + 5/9, 1/3 + 1/5).
+  - **Layout explorer:** the course header's style (the intake's choice) is the one starred, even with
+    `--learner`: one recommendation, not two. When it loads its libraries from the CDN, the build
+    says so and names `--offline-assets`.
+  - **Finance generators** in the practice and Training pages: `discount` (present or future value)
+    and `npv_annuity` (NPV of an investment and a constant annual flow); numbers written the page's
+    way ("1 687,30"); self-test recomputes each one and enters it as the answer.
+  - **`function-plot`:** `"zeros": true` marks and reads the zeros of the first curve (before, a
+    second curve "0" was needed to read an IRR). The tracked point lands on `track_x` whatever
+    `xmin` is (with `xmin: 0.5`, `track_x: 4` gave 4.1 or 3.9).
+  - **New `scripts/numbers_in.py`:** the numbers of the text that no check file computed (a typo
+    in a copied result passed every check). The check files write their values to
+    `Components/values_<writer>.json`; French and English number formats, formulas included.
+  - **Sources read in part:** `sources.md` gives each section a status (`read`, `contents only`,
+    `not read`); nothing rests on `not read`, the review checks it; a quote from a summarizing web
+    reader is an "excerpt". Figures are previewed from the rendered PDF (another PNG converter can
+    drop the arrow heads).
+  - **`cover: no`** in a header: no cover page, a title block opens the first section (Typst). The
+    mock-exam skeletons set it: a 4-page mock exam loses a page of contents for two sections.
+- **Shared Typst PDF brick:** the LaTeX checks and rewrites for mitex now come from a pinned copy of a
+  shared engine (`assets/typst-pdf/typst_pdf.py`, sha256 checked by `render_typst.py --autotest`;
+  ADR 0004). Same output.
+
 ## 0.14.0 - 2026-12-15
 **A simulation for inequalities.**
 - **New widget `sign-chart`** in `build_simulation_html.py` (so also in the Training page): a number

@@ -20,7 +20,9 @@ l'exécution.
   besoin en garde une copie octet pour octet, son sha256 épinglé dans l'adaptateur et vérifié par
   l'autotest, comme les paquets Typst. Fait pour le contrôle de page (`assets/page-guard/`) et
   l'écriture du paquet Anki (`build-anki-deck/scripts/apkg_core.py`, copié dans
-  `flow-tailored-course/assets/apkg-core/`, comparé aussi en CI).
+  `flow-tailored-course/assets/apkg-core/`, comparé aussi en CI), et le 2026-12-15 pour les pièces
+  génériques du PDF Typst (`assets/typst-pdf/` : contrôles et réécritures LaTeX pour mitex ; la mise
+  en page reste dans `render_typst.py`).
 - **Mesurer avant d'adopter.** Une bibliothèque maintenue remplace le code maison seulement si elle
   garde ce dont le cours a besoin. Mesuré le 2026-12-14 :
   - markitdown 0.1.10 n'est **pas** adopté pour les PDF : sur un vrai cours de 75 pages, il a perdu

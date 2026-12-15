@@ -73,7 +73,9 @@ Widgets and params
 function-plot       {"functions": [{"expr": "a*x+b", "label": "f"?}] (1 or 2),
                      "sliders": [{"name": "a", "min", "max", "step", "value", "label"?}],
                      "view": {"xmin","xmax","ymin","ymax"} (default -10..10),
-                     "track": true, "track_x": 1}
+                     "track": true, "track_x": 1,
+                     "zeros": false}   zeros: true marks and reads the zeros of the first curve
+                     (an IRR: where the NPV curve crosses 0); the tracked point lands on track_x
 fraction-bars       {"a": {"n": 1, "d": 2}, "b": {"n": 1, "d": 3}, "max_den": 12}
 geometry            {"points": [[2,2],[10,2],[2,8]], "snap": 0.5,
                      "show": ["angles", "pythagoras"]}   (grid is 16 x 10 units)
@@ -177,6 +179,7 @@ I18N = {
         "pj_short_v": "v", "pj_short_angle": "angle", "fb_short_a": "A", "fb_short_b": "B",
         "fp_zoom_in": "Zoom avant", "fp_zoom_out": "Zoom arrière", "fp_reset": "Vue d'origine",
         "fp_track": "Point suivi : x", "fp_intersection": "Intersection", "fp_no_inter": "aucune intersection dans la fenêtre",
+        "fp_zeros": "Zéros de {f}", "fp_no_zero": "aucun zéro dans la fenêtre",
         "fp_label": "Graphique de fonction",
         "fb_num_a": "Numérateur de A", "fb_den_a": "Dénominateur de A",
         "fb_num_b": "Numérateur de B", "fb_den_b": "Dénominateur de B",
@@ -271,6 +274,7 @@ I18N = {
         "pj_short_v": "v", "pj_short_angle": "angle", "fb_short_a": "A", "fb_short_b": "B",
         "fp_zoom_in": "Zoom in", "fp_zoom_out": "Zoom out", "fp_reset": "Original view",
         "fp_track": "Tracked point: x", "fp_intersection": "Intersection", "fp_no_inter": "no intersection in the window",
+        "fp_zeros": "Zeros of {f}", "fp_no_zero": "no zero in the window",
         "fp_label": "Function graph",
         "fb_num_a": "Numerator of A", "fb_den_a": "Denominator of A",
         "fb_num_b": "Numerator of B", "fb_den_b": "Denominator of B",
@@ -335,6 +339,42 @@ I18N = {
         "dp_why": "Why", "dp_in": "in \u201c{name}\u201d",
     },
 }
+
+
+# French « vous » (an adult learner): only the strings that address the learner change.
+FR_VOUS = {
+    "intro": "Chaque simulation se fait en trois temps : prédisez d'abord, manipulez ensuite, expliquez enfin. Tant que votre prédiction n'est pas écrite et validée, les curseurs restent verrouillés. Rien n'est envoyé : tout reste dans ce navigateur.",
+    "step1": "1. Prédisez", "step2": "2. Manipulez", "step3": "3. Expliquez",
+    "predict_label": "Votre prédiction",
+    "predict_need": "Écrivez d'abord une prédiction (quelques mots suffisent), puis validez.",
+    "locked_note": "Simulation verrouillée : écrivez et validez votre prédiction pour débloquer les curseurs.",
+    "unlocked_note": "Simulation débloquée : suivez la consigne ci-dessus.",
+    "explain_label": "Votre explication",
+    "compare_need": "Écrivez d'abord votre explication, puis comparez.",
+    "your_explanation": "Votre explication",
+    "no_expected": "Pas d'explication de référence pour cette simulation : relisez ce que vous avez observé et confrontez-le à votre prédiction.",
+    "your_prediction": "Rappel de votre prédiction",
+    "run_full": "{n} essais figés au plus : effacez-les pour en figer d'autres.",
+    "run_none": "Figez un essai, changez un seul réglage, puis comparez : l'écart s'affiche ici.",
+    "geo_move": "Déplacez les sommets A, B, C à la souris, ou au clavier (flèches) après avoir sélectionné un sommet avec Tab.",
+    "lg_inputs": "Entrées (cliquez pour changer)",
+    "dp_hint": "Glissez un élément sur une zone, ou choisissez sa zone dans la liste de l'élément (clavier compris).",
+    "dp_zones": "Vos zones",
+    "dp_need_zone": "Créez d'abord au moins une zone et rangez vos éléments.",
+    "dp_you_together": "Vous aussi, vous les avez rangés ensemble.",
+    "dp_you_apart": "Vous, vous les avez séparés : {where}.",
+    "dp_mixed": "Votre zone « {name} » réunit des éléments que la référence sépare : {groups}.",
+    "dp_ok": "Votre zone « {name} » correspond à une zone de la référence.",
+    "dp_notone": "La référence n'est pas la seule bonne réponse : un autre découpage peut tenir si vous savez le justifier.",
+}
+
+
+def labels(lang, address=None):
+    """The interface strings: French « vous » when the spec says "address": "vous", else the default (« tu » in French)."""
+    base = dict(I18N[lang])
+    if lang == "fr" and address == "vous":
+        base.update(FR_VOUS)
+    return base
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="__LANG__">
@@ -760,7 +800,10 @@ W["function-plot"] = function (host, p) {
   var xt = null;
   if (p.track) {
     var xr = view0.x1 - view0.x0;
-    xt = addSlider(ctl, { key: "x0", label: T.fp_track, min: view0.x0, max: view0.x1, step: niceStep(xr, 100), value: clamp(p.track_x, view0.x0, view0.x1) }, function () { draw(); });
+    // the slider's grid goes through track_x: a range input counts its steps from its min
+    var tst = niceStep(xr, 100), tx = clamp(p.track_x, view0.x0, view0.x1);
+    var tmin = parseFloat((tx - tst * Math.floor((tx - view0.x0) / tst + 1e-9)).toPrecision(12));
+    xt = addSlider(ctl, { key: "x0", label: T.fp_track, min: tmin, max: view0.x1, step: tst, value: tx }, function () { draw(); });
   }
   var btns = el("div", "btns"); body.appendChild(btns);
   function mkBtn(txt, fn) { var b = el("button", "", esc(txt)); b.type = "button"; b.addEventListener("click", fn); btns.appendChild(b); return b; }
@@ -785,6 +828,24 @@ W["function-plot"] = function (host, p) {
   var reads = addReads(body), setY = [], setI = null;
   if (p.track) fns.forEach(function (f, i) { setY.push(addRead(reads, "y" + i, "")); });
   if (fns.length === 2) setI = addRead(reads, "inter", T.fp_intersection);
+  var setZ = p.zeros ? addRead(reads, "zeros", fill(T.fp_zeros, { f: fns[0].label })) : null;
+  // the zeros of the first curve in the window: sign changes on 400 steps, then bisection
+  function zerosOf(e) {
+    var f = fns[0].fn, out = [], M = 400;
+    function y(x) { e.x = x; return f(e); }
+    var px = view.x0, py = y(px);
+    for (var k = 1; k <= M && out.length < 6; k++) {
+      var cx = view.x0 + (view.x1 - view.x0) * k / M, cy = y(cx);
+      if (isFinite(py) && isFinite(cy) && (py === 0 || py * cy < 0)) {
+        var lo = px, hi = cx, dl = py;
+        for (var it = 0; it < 60; it++) { var mid = (lo + hi) / 2, dm = y(mid); if (dl * dm <= 0) hi = mid; else { lo = mid; dl = dm; } }
+        var xm = (lo + hi) / 2;
+        if (Math.abs(y(xm)) < 1e-6 * Math.max(1, view.y1 - view.y0) && (!out.length || xm - out[out.length - 1] > 1e-9)) out.push(xm);
+      }
+      px = cx; py = cy;
+    }
+    return out;
+  }
   function intersection(e) {
     var f0 = fns[0].fn, f1 = fns[1].fn, found = null, M = 400;
     function dd(x) { e.x = x; return f0(e) - f1(e); }
@@ -807,6 +868,7 @@ W["function-plot"] = function (host, p) {
       var e = envCopy(), x0 = xt ? xt.get() : null, outs = [];
       if (p.track) fns.forEach(function (f, i) { e.x = x0; var y = f.fn(e); outs.push(["y" + i, f.label + "(" + nf(x0, 3) + ")", y, nf(y, 3)]); });
       if (fns.length === 2) { var xi = intersection(e); outs.push(["inter", T.fp_intersection + " (x)", xi === null ? NaN : xi, xi === null ? "-" : nf(xi, 3)]); }
+      if (setZ) { var zs = zerosOf(e); outs.push(["zeros", fill(T.fp_zeros, { f: fns[0].label }), zs.length ? zs[0] : NaN, zs.length ? zs.map(function (z) { return nf(z, 3); }).join(" ; ") : "-"]); }
       var params = p.sliders.map(function (s) { return [s.label || s.name, nf(e[s.name], decimals(s.step))]; });
       if (p.track) params.push(["x", nf(x0, 3)]);
       return { params: params, outs: outs, data: { env: e } };
@@ -901,6 +963,11 @@ W["function-plot"] = function (host, p) {
       }
       if (found !== null) { env.x = found; var yi = f0(env); setI("(" + nf(found, 3) + " ; " + nf(yi, 3) + ")", found); S("circle", { cx: sx(found), cy: sy(yi), r: 5, fill: "#fff", stroke: "#1d1d1f", "stroke-width": 2 }, gTrack); }
       else setI(T.fp_no_inter, "");
+    }
+    if (setZ) {
+      var zs = zerosOf(env);
+      setZ(zs.length ? "x = " + zs.map(function (z) { return nf(z, 3); }).join(" ; ") : T.fp_no_zero, zs.length ? zs[0] : "");
+      zs.forEach(function (z) { if (view.y0 <= 0 && view.y1 >= 0) S("circle", { cx: sx(z), cy: sy(0), r: 5, fill: "#fff", stroke: fns[0].color, "stroke-width": 2.5 }, gTrack); });
     }
     runs.update();
   }
@@ -2312,7 +2379,7 @@ def _named_sliders(where, sliders, errs):
 
 
 def norm_function_plot(where, p, errs):
-    if not _check_keys(where, p, {"functions", "sliders", "view", "track", "track_x"}, errs):
+    if not _check_keys(where, p, {"functions", "sliders", "view", "track", "track_x", "zeros"}, errs):
         return p
     out = {}
     funcs = p.get("functions")
@@ -2339,6 +2406,7 @@ def norm_function_plot(where, p, errs):
     out["track_x"] = p.get("track_x", 1)
     if not _num(out["track_x"]):
         errs.append("%s: track_x must be a number" % where)
+    out["zeros"] = bool(p.get("zeros", False))
     return out
 
 
@@ -2654,6 +2722,8 @@ def validate_spec(spec):
         errs.append("title is required")
     if spec.get("lang") not in I18N:
         errs.append("lang must be 'fr' or 'en'")
+    if spec.get("address") not in (None, "tu", "vous"):
+        errs.append("address must be 'tu' or 'vous' (French only; 'vous' for an adult learner)")
     if "skin" in spec:
         try:
             skins.resolve(spec["skin"] if isinstance(spec["skin"], str) else "?")
@@ -2708,7 +2778,7 @@ def guard_problems(template=None):
 
 def build_html(spec, skin=None):
     lang = spec["lang"]
-    i18n = dict(I18N[lang])
+    i18n = labels(lang, spec.get("address"))
     sims = spec["simulations"]
     for s in sims:
         if s["widget"] == "critical-path" and not s["params"].get("unit"):
@@ -2800,6 +2870,10 @@ AUTOTEST_SPEC = {
                     "view": {"xmin": -6, "xmax": 6}, "relation": ">"}},
         {"id": "t-sr", "notion": "Rational inequality", "widget": "sign-chart", "mission": _mission(12),
          "params": {"expr": "(x-1)/(x+2)", "view": {"xmin": -5, "xmax": 5}, "relation": "<="}},
+        {"id": "t-fz", "notion": "Zeros of one curve", "widget": "function-plot", "mission": _mission(13),
+         "params": {"functions": [{"expr": "x^2-a", "label": "f"}],
+                    "sliders": [{"name": "a", "min": 1, "max": 9, "step": 1, "value": 4}],
+                    "view": {"xmin": 0.5, "xmax": 20.5, "ymin": -10, "ymax": 100}, "track_x": 4, "zeros": True}},
     ],
 }
 
@@ -2898,6 +2972,14 @@ def python_checks():
     return problems
 
 
+
+def _chromium_path():
+    """A Chromium that Playwright did not download itself (TC_CHROMIUM wins)."""
+    import glob
+    import os
+    found = sorted(glob.glob(os.path.join(os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/pw-browsers"), "chromium-*", "chrome-*", "chrome")))
+    return os.environ.get("TC_CHROMIUM") or (found[-1] if found else "/opt/pw-browsers/chromium")
+
 def browser_checks(html_path, spec, shot_dir=None):
     """Drive the page with Playwright. Return (problems, note)."""
     try:
@@ -2908,13 +2990,15 @@ def browser_checks(html_path, spec, shot_dir=None):
     url = Path(html_path).resolve().as_uri()
     ids = [s["id"] for s in spec["simulations"]]
     with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch(channel="chrome")
-        except Exception:
+        browser, exc = None, None
+        for opts in ({"channel": "chrome"}, {}, {"executable_path": _chromium_path()}):
             try:
-                browser = p.chromium.launch()
-            except Exception as exc:
-                return [], "no browser could be launched (%s): browser checks skipped" % str(exc).splitlines()[0]
+                browser = p.chromium.launch(**opts)
+                break
+            except Exception as err:  # noqa: PERF203
+                exc = err
+        if browser is None:
+            return [], "no browser could be launched (%s): browser checks skipped" % str(exc).splitlines()[0]
         try:
             ctx = browser.new_context(viewport={"width": 900, "height": 1000})
             page = ctx.new_page()
@@ -3202,6 +3286,15 @@ def browser_checks(html_path, spec, shot_dir=None):
                 problems.append("sign-chart: (x-1)/(x+2) should have the forbidden value -2 and the zero 1, got %r, %r" % (txt("t-sr", "poles"), txt("t-sr", "zeros")))
             if txt("t-sr", "solution") != "(-2, 1]":
                 problems.append("sign-chart: (x-1)/(x+2) <= 0 should be (-2, 1], got %r" % txt("t-sr", "solution"))
+
+            # --- function-plot alone: its zeros, and the tracked point on track_x whatever xmin
+            if abs(val("t-fz", "y0") - 12) > 1e-9:
+                problems.append("function-plot: with xmin 0.5, the tracked point should be f(4) = 12, got %s" % val("t-fz", "y0"))
+            if abs(val("t-fz", "zeros") - 2) > 1e-6 or txt("t-fz", "zeros") != "x = 2":
+                problems.append("function-plot: the zero of x^2-4 in [0.5, 20.5] is 2, got %r" % txt("t-fz", "zeros"))
+            setr("t-fz", "a", 9)
+            if abs(val("t-fz", "zeros") - 3) > 1e-6:
+                problems.append("function-plot: the zero did not follow the slider (x^2-9: 3), got %r" % txt("t-fz", "zeros"))
 
             real = [e for e in errors if "jsdelivr" not in e and "Failed to load resource" not in e and "ERR_" not in e]
             if real:

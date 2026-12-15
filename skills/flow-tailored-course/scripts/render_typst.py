@@ -63,8 +63,6 @@ PACKAGES_DIR = SKILL / "assets" / "typst-packages"
 TYPST_PY = "0.14.9"
 TYPST_VERSION = "0.14.2"
 PACKAGES = {"cmarker": "0.1.8", "mitex": "0.2.8", "droplet": "0.3.1"}
-MITEX_SPEC = PACKAGES_DIR / "preview" / "mitex" / PACKAGES["mitex"] / "specs" / "latex" / "standard.typ"
-MITEX_BUILTIN = {"left", "right", "begin", "end"}  # parsed by mitex itself, not in its spec
 FONTS = {"TeX Gyre Heros": "texgyreheros-regular.otf", "TeX Gyre Termes": "texgyretermes-regular.otf",
          "Atkinson Hyperlegible": "AtkinsonHyperlegible-Regular.ttf",
          "Noto Emoji": "NotoEmoji.ttf"}
@@ -82,47 +80,42 @@ PAGEBREAK = re.compile(r"^\s*<!--\s*(?:pagebreak|saut)\s*-->\s*$")
 CALLOUT = re.compile(r"^> \[!(\w+)\] ?(.*)")
 
 
+# The generic Typst-to-PDF pieces (LaTeX checks and rewrites for mitex) live in the shared engine
+# typst_pdf.py; assets/typst-pdf/ holds a pinned copy (README there; the autotest checks its sha256).
+TYPST_PDF_PINNED = "4e2088dacff391773f7baa257d3e1f8feb56e7939405adc0d3df34d46817429c"
+
+
+def _engine():
+    import importlib.util
+    path = SKILL / "assets" / "typst-pdf" / "typst_pdf.py"
+    spec = importlib.util.spec_from_file_location("typst_pdf", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+typst_pdf = _engine()
+
+
 def latex_problems(md_text):
     """Formulas that KaTeX would refuse and mitex silently accepts: unbalanced braces,
     \\left without \\right, \\begin without its \\end. render_pdf.py stops on them (exit 1)."""
-    bad = []
-    for m in re.finditer(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", md_text, flags=re.S):
-        f = m.group(1) or m.group(2)
-        g = re.sub(r"\\[{}]", "", f)
-        depth = 0
-        for c in g:
-            depth += (c == "{") - (c == "}")
-            if depth < 0:
-                break
-        envs = re.findall(r"\\(begin|end)\{([^}]*)\}", f)
-        stack, env_ok = [], True
-        for kind, name in envs:
-            if kind == "begin":
-                stack.append(name)
-            elif not stack or stack.pop() != name:
-                env_ok = False
-        if depth != 0 or len(re.findall(r"\\left\b", f)) != len(re.findall(r"\\right\b", f)) \
-                or stack or not env_ok:
-            bad.append(f.strip())
-    return bad
+    return typst_pdf.latex_problems(md_text)
 
 
 def mitex_commands():
     """The LaTeX commands and environments mitex knows: the keys of its standard spec."""
-    text = MITEX_SPEC.read_text(encoding="utf-8")
-    body = text[text.index(") = process-spec(("):text.index("// export:")]
-    return set(re.findall(r'(?m)^  "?([A-Za-z@][A-Za-z@*]*)"?\s*:', body)) | MITEX_BUILTIN
+    return typst_pdf.mitex_commands(PACKAGES_DIR)
+
+
+def rewrite_latex(md_text):
+    """The course text with the formulas that mitex cannot read rewritten (\\overparen, alignat); the rest unchanged."""
+    return typst_pdf.rewrite_latex(md_text)
 
 
 def unknown_macros(md_text, known=None):
     """LaTeX commands or environments of the formulas that mitex does not know (sorted)."""
-    known = known or mitex_commands()
-    out = set()
-    for m in re.finditer(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", md_text, flags=re.S):
-        f = m.group(1) or m.group(2)
-        out |= {"\\" + c for c in re.findall(r"\\([A-Za-z]+)", f) if c not in known}
-        out |= {"{" + e + "}" for e in re.findall(r"\\begin\{([^}]*)\}", f) if e not in known}
-    return sorted(out)
+    return typst_pdf.unknown_macros(md_text, known or mitex_commands())
 
 
 class UsageError(Exception):
@@ -489,6 +482,12 @@ def skin_has_dropcap(skin):
     return p.is_file() and re.search(r"^\s*dropcap:", p.read_text(encoding="utf-8"), re.M) is not None
 
 
+def has_cover(meta, sections):
+    """A cover page with the contents, unless the header says `cover: no` (a mock exam, its answer
+    key: a page of contents for two sections wastes paper): then a title block opens the first page."""
+    return str(meta.get("cover", "")).strip().lower() not in ("no", "non", "false")
+
+
 def source(meta, sections, base, labels, lay, skin):
     """(Typst source of the whole course, files it refers to)."""
     b = Builder(base, labels, lay, dropcap=skin_has_dropcap(skin))
@@ -550,9 +549,10 @@ def source(meta, sections, base, labels, lay, skin):
               "hero": rel(hero) if hero else None},
         toc=[{"n": n, "title": t, "function": f} for n, (t, f, _) in enumerate(sections)],
         cheat=int(cheat) if cheat and cheat.isdigit() else -1,
+        cover=has_cover(meta, sections),
     )
     doc = (PREAMBLE + f"#let cfg = {tval(cfg)}\n" + template(skin) + "\n#show: course\n"
-           f"#set page(margin: (x: {side}mm))\n#cover()\n" + code + "\n#report()\n")
+           f"#set page(margin: (x: {side}mm))\n" + ("#cover()\n" if cfg["cover"] else "") + code + "\n#report()\n")
     return doc, root
 
 
@@ -629,6 +629,7 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     if not meta.get("title", "").strip():  # PDF/UA-1 needs a document title: the first section, else the file name
         meta["title"] = plain(sections[0][0]).strip() or md_path.stem
     labels = render_pdf.load_labels(meta.get("lang", "en"))
+    sections = [(t, k, rewrite_latex(c)) for t, k, c in sections]
     wrong = [f for _, _, c in sections for f in latex_problems(c)]
     if wrong:
         print(f"FAILED: {len(wrong)} formula(s) in error: {wrong}")
@@ -785,9 +786,20 @@ def autotest():
         if not (SKINS_DIR / f"{name}.typ").is_file():
             bad.append(f"skin {name}: no Typst template skins/{name}.typ")
     # mitex: every macro of the shipped examples is known; an unknown one is caught.
+    import hashlib
+    if hashlib.sha256((SKILL / "assets" / "typst-pdf" / "typst_pdf.py").read_bytes()).hexdigest() != TYPST_PDF_PINNED:
+        bad.append("assets/typst-pdf/typst_pdf.py differs from its pinned sha256 (TYPST_PDF_PINNED)")
+    if (typst_pdf.PACKAGES, typst_pdf.TYPST_PY, typst_pdf.TYPST_VERSION) != (PACKAGES, TYPST_PY, TYPST_VERSION):
+        bad.append("the pins of typst_pdf.py and of render_typst.py differ")
+    two, nine = [("a", "", "")] * 2, [("a", "", "")] * 9
+    if not has_cover({}, two) or not has_cover({}, nine) or has_cover({"cover": "no"}, nine) or has_cover({"cover": "non"}, two):
+        bad.append("has_cover: a short document gets a cover, or `cover:` is not obeyed")
     known = mitex_commands()
     if len(known) < 500 or not {"frac", "dfrac", "sqrt", "pmatrix", "left"} <= known:
         bad.append(f"mitex command list unreadable ({len(known)} commands)")
+    rw = rewrite_latex(r"arc $\overparen{AB}$ and $$\begin{alignat}{2} x &= 1 \\ y &= 2 \end{alignat}$$ but \overparen outside")
+    if unknown_macros(rw, known) or "\\overparen outside" not in rw or "{aligned}" not in rw:
+        bad.append(f"rewrite_latex: {rw!r} still has macros unknown to mitex {unknown_macros(rw, known)}")
     if unknown_macros(r"$\frac{a}{b} + \foo{x}$ and $$\begin{weird}x\end{weird}$$", known) != ["\\foo", "{weird}"]:
         bad.append("unknown_macros: \\foo and {weird} not reported")
     for ex in sorted(SKILL.glob("examples/*/Components/*.md")):

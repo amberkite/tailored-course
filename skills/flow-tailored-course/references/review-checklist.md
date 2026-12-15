@@ -14,6 +14,8 @@ and the fix. End with one line "What conforms".
   doubtful answer; compare with the answers in the source document.
 - Non-computational subjects: check each fact against its cited section or article and
   edition; flag any fact without a source.
+- No statement rests on a source section marked `not read` in `Components/sources.md` (status per
+  section: `read`, `contents only`, `not read`); a quotation from a summarizing tool is marked "excerpt".
 - The entry quiz and the exit quiz are the same questions; the key answers every one.
 
 ## 2. Coverage

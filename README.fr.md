@@ -91,13 +91,13 @@ Des pages rendues depuis les exemples fictifs de
 </table>
 
 <details>
-<summary><b>Quatre habillages et un explorateur de mise en page</b></summary>
+<summary><b>Cinq habillages et un explorateur de mise en page</b></summary>
 
 <br>
 
-Le même cours court dans les quatre habillages (`basic`, `clean`, `lisible`, `encre`) :
+Le même cours court dans quatre des cinq habillages (`basic`, `clean`, `lisible`, `encre` ; `encyclo` n'est pas sur l'image) :
 
-<img src="docs/assets/skins-showcase.png" alt="Les mêmes pages de cours dans les quatre habillages">
+<img src="docs/assets/skins-showcase.png" alt="Les mêmes pages de cours dans quatre habillages">
 
 L'explorateur de mise en page remet le cours en pages dans le navigateur à chaque changement de profil,
 d'habillage ou de réglage :

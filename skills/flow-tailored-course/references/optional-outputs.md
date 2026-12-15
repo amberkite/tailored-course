@@ -65,7 +65,10 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 - `Components/training.json`: `notions.<id>.retenir` (the notion's "Remember" box) and
   `notions.<id>.sais` (three sentences "I can ..." taken from that box: an action the learner can
   check alone; show them to the user before the build); `sim_notion` (the notion of each simulation;
-  default: the k-th simulation with the k-th notion); `intro_steps` optional.
+  default: the k-th simulation with the k-th notion); `intro_steps` optional; `"address": "vous"`
+  for an adult in French (the page, its exercises and its simulations say « vous »; default « tu »;
+  also read from `practice.json` or `simulation.json` when those are built alone).
+- Numeric answers accept the French way of writing: `1 687,30`, `12 %`, `1 687,30 €`.
 - **Summary** at the end, computed in the page and explained there: Again 3, Hard 2, Good 1, Easy 0
   points; an exercise checked wrong and not rated counts 3; per notion the mean, plus 1 when fewer
   than half of the "I can" boxes are ticked; priority 1 from 2 points, priority 2 from 1 point; equal
@@ -94,7 +97,10 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
 - **Generated numbers** come from a seeded generator (seed: `course_id`, or the title; the set number;
   the item): the page shows the same exercises at every opening, and "New set" / "Nouvelle série"
   moves to the next set, the same for everyone. The learner's answers and ratings stay in the
-  browser (local storage), never sent.
+  browser (local storage), never sent. Kinds: fractions, whole numbers, proportions, and for finance
+  `discount` (present or future value) and `npv_annuity` (NPV of an investment and a constant flow);
+  the list and their variables are in the script's docstring. A subject with no generator says in
+  the page intro that "New set" changes nothing.
 - Questions: new wording, not the course quiz copied (same rule as the mock exam); every
   expected answer verified like the course.
 - **Limits**: typed answers are matched literally or numerically; explanations and drawings
@@ -112,7 +118,8 @@ it is. The widget drawings keep their own palette, separated by dash patterns as
   `logic-truth-table`, `algorithm-stepper`, `critical-path`, `domain-partition`, `sign-chart`), then
   `python3 "$SKILL_DIR/scripts/build_simulation_html.py" Components/simulation.json "<YYMMDD>_<Subject>_Explore.html"`.
   **The simulations go in the Training page (§2), each in its notion.** The exact schema is in the
-  script's docstring.
+  script's docstring. `function-plot` with `"zeros": true` reads the zeros of one curve (an internal
+  rate of return: where the NPV curve crosses 0), with no second curve "0" to add.
 - **Every simulation carries a guided mission in three moves**:
   1. **Predict**: "Before touching anything, write what will happen if ..." (a zone or a
      choice);

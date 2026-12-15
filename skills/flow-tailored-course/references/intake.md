@@ -64,7 +64,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 |---|---|---|---|
 | A2 | How old is the learner? | Quel âge a l'apprenant ? | 8-11; **12-15**; 16-18; adult |
 | A3 | First name or nickname to use in the course (optional)? | Un prénom ou un pseudonyme pour le cours (facultatif) ? | free text; **none** |
-| A4 | Course language and form of address? | Langue du cours et adresse ? | French "tu"; French "vous"; English; default: **user's language, "tu" for a minor, "vous" for an adult** |
+| A4 | Course language and form of address? | Langue du cours et adresse ? | French "tu"; French "vous"; English; default: **user's language, "tu" for a minor, "vous" for an adult**; "vous" also goes into the HTML pages (`"address": "vous"`, `optional-outputs.md`) |
 
 ### B. What
 | # | English | French | Options |

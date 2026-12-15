@@ -4,6 +4,7 @@ subtitle: Subdomains, ubiquitous language, bounded contexts, context map
 footer: Strategic DDD · mock exam · after E. Evans, DDD Reference (2015), CC BY 4.0
 lang: en
 skin: clean
+cover: no
 ---
 # Instructions
 *Rehearse exam conditions: once, timed, without the course*

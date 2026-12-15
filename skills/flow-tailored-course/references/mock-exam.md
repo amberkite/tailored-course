@@ -8,7 +8,8 @@ then correct with a separate answer key.
 - `Components/mock-exam.md` -> `<YYMMDD>_<Subject>_MockExam.pdf` (the statement only).
 - `Components/mock-exam-answers.md` -> `<YYMMDD>_<Subject>_MockExam_Answers.pdf` (key and
   marking). Separate so the learner does not see it first: the course says to open it only after the timed sitting.
-Same source format as the course (`course-structure.md` §1), with `cheat` omitted.
+Same source format as the course (`course-structure.md` §1), with `cheat` omitted and `cover: no`
+(a title block on the first page, no cover page for two sections).
 
 ## 2. Front page (instructions)
 
@@ -16,6 +17,7 @@ Same source format as the course (`course-structure.md` §1), with `cheat` omitt
 |---|---|
 | Title | subject, "Mock exam", the notions covered |
 | Duration | the real exam's duration when known; otherwise about 1.5 times the sum of expected answer times |
+| No exam ahead | an adult or a work subject with no exam: call it a "self-check" in the title, keep the timed sitting and the marking, and say the score is for the learner only |
 | Total and marking | total points; points per question shown next to it |
 | Allowed material | as in the real exam (calculator, formula sheet, nothing) |
 | Conditions | one sitting, timed, alone, course and cards closed, phone away |
@@ -92,7 +94,7 @@ plain list (`- A. ...`) under the instruction, with one zone.
 - For each question, same layout as §3 bis (one `###` per question, one line per sub-question): the full step-by-step solution, the points per step, the common errors
   and how many points they lose, and the notion to reread (link to the course by its name,
   since the PDFs are separate).
-- Marking adds up exactly to the stated total (check it).
+- Marking adds up exactly to the stated total: `scripts/mock_check.py` checks it, with the sub-questions and the answer key.
 - After correction: the learner rates each question with the four ratings, adds the errors
   to the error log (course section 4), and reopens the notions rated Again or Hard.
 - Every answer is verified like the course (sympy checks or the sourced facts table).

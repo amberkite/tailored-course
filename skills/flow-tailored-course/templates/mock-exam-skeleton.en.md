@@ -3,8 +3,9 @@ title: {{Subject}} - mock exam
 subtitle: {{Notions covered, in one line}}
 footer: {{Subject}} · mock exam
 lang: en
-skin: {{F4 answer: basic | clean | lisible | encre}}
+skin: {{F4 answer: basic | clean | lisible | encre | encyclo}}
 profile: {{F5 answer: eco | struggling-child | pupil | adult-paper | adult-tablet | quick-review}}
+cover: no
 ---
 # Instructions
 *Sit it like the real exam: once, timed, without the course*

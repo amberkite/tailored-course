@@ -24,7 +24,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.14.0'
+  version: '0.15.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -81,12 +81,13 @@ capability your agent may lack, use the fallback and tell the user once:
 
 The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
 
-**Skins (the look).** Four skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked, step 0) and written
+**Skins (the look).** Five skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked, step 0) and written
 `skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
 `basic` (default, no particular need: blue titles, tinted boxes), `clean` (calm, one accent colour, made for
 the screen), `lisible` (children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet,
-line height 1.5, emphasis in bold only) and `encre` (black-and-white laser print, adults in training: rules
-and symbols, no colour fill).
+line height 1.5, emphasis in bold only) `encre` (black-and-white laser print, adults in training: rules
+and symbols, no colour fill) and `encyclo` (a reference encyclopedia: Times, small-capital titles, dropped
+capitals, fine rules).
 Every skin keeps every feature (zones, typed boxes, pagination per section, cheat sheet, questions kept on
 one page, cover, contents); at 12 to 14 pt the text column holds 45 to 70 characters per line, at 10 and
 10.5 pt (the default `eco`) it runs the full width (`references/print.md` §0, §4).
@@ -271,6 +272,12 @@ is a setting (`support: tablet`), not a style.
   checked against the official text". **No web search available?** Ask the user for the programme, the table of
   contents or the exam outline, and mark the notion list "from the user's document, not
   checked against an official source".
+- **Read in part, or only through a tool that summarizes** (a long guide cut off after some pages, a
+  web reader that refuses verbatim text): write in `Components/sources.md`, for each source and
+  each section used, one status: `read`, `contents only` or `not read`. Quote only the excerpts the
+  tool returned, marked "excerpt"; for a longer quotation of a public legal text, ask the user for
+  the official PDF and read it with `read_source.py`. No statement of the course rests on a section
+  marked `not read`; the review (step 9) checks it.
 - Propose the list of notions (3 to 7 for one course: Waitzkin's "smaller circles", depth
   over breadth), in teaching order, each with its source reference.
 - **More than 7 notions** (the user asks for "the whole programme", or the document holds more):
@@ -293,6 +300,9 @@ and let them keep, remove or add.
   prerequisite, the same four ratings), before the entry quiz.
 - Each prerequisite gets a **one-page catch-up sheet** in Annex A ("Prerequisites to
   review"), linked from its mini-test question, and its own Anki cards (tag `prereq`).
+- **No programme or framework** (an adult, a work subject): take the prerequisites from what the
+  notions use (a formula, a term, a tool), with the course or text that defines them as the source;
+  say in the list that no official framework was found.
 - **Done when**: every notion lists its prerequisites with a source (or "none at this
   level"), and the user has validated the list.
 
@@ -301,6 +311,8 @@ Turn the intake into a **learner sheet** (`Components/learner.md`, local only): 
 mapped to notions, typical errors (they will feed the "Pitfall" boxes), what is already
 mastered, interests ranked by the user, goals and dreams, people who inspire the learner,
 humour yes or no, the current level (D4), reading needs only if the user stated them (never asked).
+When the user names no typical error (often for an adult), take the "Pitfall" boxes from the errors
+commonly made in the domain, each with its source; never invent one for this learner.
 - **Done when**: each notion has a "why this learner needs it" line, and each interest is
   matched to at least one notion where it can carry the structure of a problem.
 
@@ -329,7 +341,7 @@ used as a quiz question is never also a worked example (`scripts/quiz_leak.py`, 
   headings are written out in `design.md`.
 
 ### 4. Write, with two writers in parallel
-Fill the skeleton `templates/course-skeleton.<lang>.md` (format: `references/course-structure.md`)
+Fill the skeleton `templates/course-skeleton.<lang>.md` (French « vous », intake A4: `course-skeleton.fr-vous.md`) (format: `references/course-structure.md`)
 in a working folder. Launch **two writer subagents in parallel**, each in its own folder,
 each given the same brief (learner sheet, design, source document, format rules, this
 skill's key rules) and a disjoint part:
@@ -349,7 +361,11 @@ other, each against its own check file; the verification below applies unchanged
 
 **Verification, per writer, before handing back:**
 - Mathematics, physics, any computed value: a standalone `checks_<writer>.py` (sympy) that
-  recomputes every number and every answer, and exits with code 0.
+  recomputes every number and every answer, and exits with code 0. It also writes every number it
+  computed or used (the data too) to `Components/values_<writer>.json` (`{"name": value}`); then
+  `python3 "$SKILL_DIR/scripts/numbers_in.py" <the writer's files> --values Components/values_<writer>.json`
+  lists each number of the text that no value gives at the decimals shown: a typo in a copied
+  result ("832,52" for 832,53). Fix each one, or add the missing value to the check file.
 - Non-computational subjects (regulation, method, standard): a `facts_<writer>.md` table,
   one row per fact: the claim, its source (document, section or article, edition), and
   "verbatim" or "reformulated".
@@ -371,8 +387,10 @@ module docstring), output to
 `Components/figures/<name>.svg`. Labels go inside the figure, next to what they name.
 A quiz figure never shows the answer. Every image line has a caption that says what to
 observe: `![What to see](figures/name.svg)`.
-- **Done when**: every `figures/*.svg` referenced in `course.md` exists, and a PNG preview
-  shows no overlapping labels and no answer leaked into a quiz figure.
+- **Done when**: every `figures/*.svg` referenced in `course.md` exists, and a preview shows no
+  overlapping labels and no answer leaked into a quiz figure. Look at the figures in the rendered
+  PDF (or a PNG made from it): a PNG made from the SVG by another library can drop the arrow heads
+  (`marker-end`) that the PDF draws.
 
 ### 6. Write the cards
 Write `Components/cards.json` (schema in `references/anki-guide.md` §5): 6 to 10 cards per
@@ -389,13 +407,14 @@ learner who fails the mini-test can study them first (filter on the tag).
 
 ### 7. Write the mock exam
 Follow `references/mock-exam.md`: instructions, duration, marking scheme, conditions, in the
-format of the real exam when one exists. Use `templates/mock-exam-skeleton.<lang>.md`
+format of the real exam when one exists. Use `templates/mock-exam-skeleton.<lang>.md` (French « vous »: `mock-exam-skeleton.fr-vous.md`)
 (French and English skeletons provided). Answers go in a separate
 file. No question is copied word for word from the course: same skills, new wording and new
 numbers. Verify the answers like step 4.
-- **Done when**: `Components/mock-exam.md` and `Components/mock-exam-answers.md` exist, the
-  marking scheme adds up to the stated total, and a comparison with the course questions
-  finds no identical statement.
+- **Done when**: `Components/mock-exam.md` and `Components/mock-exam-answers.md` exist and
+  `python3 "$SKILL_DIR/scripts/mock_check.py" Components/mock-exam.md Components/mock-exam-answers.md --course Components/course.md`
+  exits 0: the marking adds up to the stated total, each question to its sub-questions, the key to
+  the exam, and no statement shares a formula or 8 words with the course.
 
 ### 8. Render
 ```bash
@@ -417,7 +436,8 @@ options): every skin, no browser, under a second for a long course, the same PDF
 offline (packages and fonts ship in `assets/`), a PDF/UA-1 file (tagged, every formula with its LaTeX
 as alt text, every figure with its caption). Chromium is the fallback: when Typst stops (exit 1 or 2),
 read the message, then rerun the same command with `--engine chromium`. Typst stops on a LaTeX macro
-it does not know (the message names it): rewrite the formula with a common command, or use Chromium.
+it does not know (the message names it; `\overparen` and `alignat` are rewritten for it): rewrite the
+formula with a common command, or use Chromium.
 In the Typst PDF the footer carries no link back to the contents (PDF/UA-1 forbids a link in a page
 artifact): the bookmarks and the contents on the cover lead to each section.
 **Footer and figures.** The `footer:` text of the header stands at the left of the footer of every page, cover
@@ -446,9 +466,10 @@ recommended combination starred. Give the user the path; the line it shows under
 header" goes into `course.md`, then render again. The page count is an estimate (measured on 2026-12-12: no gap
 on the 5 to 7-page example, 0 to 5 pages, at most 4.2 %, on an 80-page course); the PDF is the reference.
 ```bash
-python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html" \
-    --learner "age=<A2>,struggling=<yes|no>,reading=<paper|tablet>,bw=<yes|no>"
+python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html"
 ```
+The starred combination is the one of the course header (the style chosen in the intake), never a
+second recommendation.
 It needs the network for the pinned libraries (CDN with integrity hashes), unless `assets/offline/` or
 `--offline-assets <folder>` provides them. Example: `examples/layout/Layout_explorer.html` (on GitHub when
 the skill comes from a release zip). It is a working file, not part of the delivery: delete it
@@ -496,6 +517,8 @@ or B with their list when the fix is large), reassemble, rerun the checks and th
 **No subagents in your environment?** Do the review yourself in a separate pass, after a pause
 in the work: reread only the outputs, the source and the checklist, as if someone else wrote
 them, and tell the user in the recap that this review was not independent.
+The reviewer also checks that no statement rests on a source section marked `not read` in
+`Components/sources.md`.
 - **Done when**: every finding is fixed, or set aside with its reason told to the user.
 
 ### 10. Deliver

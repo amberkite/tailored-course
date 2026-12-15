@@ -117,7 +117,7 @@ interference; a source in `extra` when the fact comes from a framework.
 | `cards[].front`, `back` | yes | maths in `$...$`, converted by the script |
 | `cards[].tags` | yes | notion and card type at least; `prereq` plus the prerequisite's name for prerequisite cards (2 to 4 per prerequisite), so the learner can filter on them after the mini-test |
 | `cards[].extra` | no | tip or source, shown small under the answer |
-| `cards[].figure` | no | an SVG of `figures/`, same as the course |
+| `cards[].figure` | no | an SVG of `figures/`, same as the course; the path is relative to `cards.json`, not to the current folder |
 | `cards[].figure_side` | no | `front` (the figure is the question) or `back` (default) |
 
 The `course_id` should not contain the learner's real name when the deck may be shared;

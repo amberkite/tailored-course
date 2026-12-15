@@ -19,7 +19,8 @@ cannot load a brick from elsewhere at run time.
   a byte-for-byte copy, its sha256 pinned in the adapter and checked by the autotest, as the Typst
   packages already were. Done for the page check (`assets/page-guard/`) and the Anki package writer
   (`build-anki-deck/scripts/apkg_core.py`, copied to `flow-tailored-course/assets/apkg-core/`, also
-  compared in CI).
+  compared in CI), and on 2026-12-15 for the generic Typst PDF pieces (`assets/typst-pdf/`: the LaTeX
+  checks and rewrites for mitex; the layout stays in `render_typst.py`).
 - **Measure before adopting.** A maintained library replaces house code only when it keeps what the
   course needs. Measured on 2026-12-14:
   - markitdown 0.1.10 is **not** adopted for PDF: on a real 75-page course it lost every page break

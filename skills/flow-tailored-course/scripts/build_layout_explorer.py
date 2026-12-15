@@ -40,8 +40,9 @@ Usage:
         [--offline-assets <folder>]
     python3 build_layout_explorer.py --autotest
 
---learner   the learner, for the recommendation (layout.recommend); otherwise the course header
-            (profile:, skin: and the settings it writes), otherwise the defaults.
+--learner   the learner, for the recommendation (layout.recommend), when the course header has
+            neither `skin:` nor `profile:`; a header that has one wins (the intake's choice, starred),
+            otherwise the defaults.
 
 Exit codes: 0 success, 1 build or check failure, 2 usage error.
 """
@@ -131,8 +132,9 @@ def course_page(meta, sections, base, labels, skin):
 
 
 def recommendation(meta, learner, lang):
-    """The recommended combination: from the learner, else from the course header, else defaults."""
-    if learner is not None:
+    """The recommended combination: the course header when it says `skin:` or `profile:` (the style the
+    user chose in the intake: one recommendation, never two), else from the learner, else defaults."""
+    if learner is not None and not (meta.get("skin") or meta.get("profile")):
         rec = layout.recommend(layout.parse_learner(learner), lang)
         return rec["profile"], rec["skin"], rec["settings"]
     lay = layout.resolve(meta)
@@ -575,6 +577,9 @@ def build(course, out, learner=None):
     print(f"written: {out.name} - {out.stat().st_size // 1024} KB, {len(sections)} sections, "
           f"{len(rules)} combinations; recommended {combo_key((skin,) + tuple(settings[a] for a in AXES))}"
           + (" (offline)" if libs else ""))
+    if not libs:
+        print(f"note: the page loads {', '.join(LIB_NAMES)} from {cdn_assets.CDN_PREFIX.split('/')[2]} when it opens;"
+              " with no network there, build with --offline-assets <folder> (cdn_assets.py)")
     return 0
 
 
@@ -629,6 +634,13 @@ def fidelity(page_path, course, combos, browser):
 
 def autotest():
     bad = []
+    # the header's style wins over a learner: one recommendation
+    head = {"skin": "basic", "profile": "eco", "density": "standard"}
+    got = recommendation(head, "age=10,struggling=yes", "fr")
+    if got[1] != "basic" or got[2]["density"] != "standard":
+        bad.append(f"a learner overrode the style of the header: {got}")
+    if recommendation({}, "age=10,struggling=yes", "fr")[0] != "struggling-child":
+        bad.append("without a style in the header, the learner is not used")
     example = HERE.parent / "examples" / "layout" / "showcase.md"
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)

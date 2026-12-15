@@ -311,11 +311,27 @@
   v(1fr)
 }
 
+// A short document (fewer than 3 sections, or `cover: no`): no cover page, a title block on top of
+// the first section instead (kicker, title, subtitle, reader line). The sections stay bookmarked.
+#let titleblock() = {
+  let m = cfg.meta
+  let c = theme.cover
+  text(size: pt(c.kicker.size), fill: c.kicker.fill, weight: "bold", m.kicker)
+  block(above: 4pt, below: 4pt, width: 100%, stroke: (bottom: c.title.at("rule", default: none)),
+    inset: (bottom: if c.title.at("rule", default: none) != none { 6pt } else { 0pt }),
+    text(size: pt(c.title.size) * 0.75, fill: c.title.fill, weight: "bold", caps(c.title, keep-dash(m.title))))
+  block(below: 10pt, text(size: pt(c.sub.size), fill: c.sub.fill, keep-dash(m.subtitle)))
+  if m.reader != "" {
+    block(width: calc.min(cfg.col, 182) * 1mm, below: 12pt, inset: (x: 12pt, y: 6pt), ..c.reader, md(m.reader))
+  }
+}
+
 // One section: a page break (unless chained in compact density), the marker the footer reads,
 // the number, the title (a level-1 heading: bookmark and PDF tag), the function, the body.
 #let section(n, title, function, newpage: true, cheat: false, body) = {
   if newpage { pagebreak(weak: true) } else { v(9mm, weak: true) }
   [#metadata(n) <tc-sec>]
+  if n == 0 and not cfg.at("cover", default: true) { titleblock() }
   let s = theme.sec
   let inner = {
     text(size: pt(s.num.size), fill: s.num.fill, weight: "bold", cfg.labels.section + " " + str(n))

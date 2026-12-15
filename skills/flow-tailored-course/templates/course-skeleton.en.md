@@ -1,11 +1,11 @@
 kicker: Tailored course
 title: {{Course title}}
 subtitle: {{One-line subtitle}}
-for: <b>For {{first name or nickname}}</b>, {{age}}, {{year or training}}. {{Interests in one sentence.}} {{Reported gap, in one sentence.}}
+for: <b>For {{first name or nickname}}</b>, {{age}}, {{year or training}}. {{Interests in one sentence.}}
 footer: {{Course title}} · tailored course
 hero: figures/hero.svg
 lang: en
-skin: {{F4 answer: basic | clean | lisible | encre}}
+skin: {{F4 answer: basic | clean | lisible | encre | encyclo}}
 profile: {{F5 answer: eco | struggling-child | pupil | adult-paper | adult-tablet | quick-review}}
 cheat: 8
 ---

@@ -4,6 +4,7 @@ subtitle: Même dénominateur, dénominateurs différents, vérification d'un r�
 footer: Additionner des fractions · interro blanche
 lang: fr
 skin: clean
+cover: no
 ---
 # Consignes
 *Se mettre en conditions d'examen : une fois, chronométré, sans le cours*
@@ -25,7 +26,7 @@ skin: clean
 *Montrer ce que tu sais faire, seule*
 
 ### Question 1 - Même dénominateur (2 points)
-Calcule $\dfrac{2}{7} + \dfrac{3}{7}$.
+Calcule $\dfrac{2}{9} + \dfrac{5}{9}$.
 <!-- zone: 3 -->
 
 ### Question 2 - Changer de dénominateur (2 points)
@@ -33,7 +34,7 @@ Calcule $\dfrac{2}{7} + \dfrac{3}{7}$.
 <!-- zone: 3 -->
 
 ### Question 3 - Deux dénominateurs différents (3 points)
-Calcule $\dfrac{1}{3} + \dfrac{1}{4}$. Écris chaque étape.
+Calcule $\dfrac{1}{3} + \dfrac{1}{5}$. Écris chaque étape.
 <!-- zone: 5 -->
 
 ### Question 4 - Le cheval et le seau (3 points)
