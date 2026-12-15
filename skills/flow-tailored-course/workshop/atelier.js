@@ -20,6 +20,7 @@ let INTAKE = null, STY = null, STEPS = null;  // templates/intake.json, styles.j
 let comments = null;                     // claude.use('comments'): sends the commands to the agent
 let assets = null;                       // claude.use('assets'): the user drops the course document (B1)
 let docs = [];                           // cadrage.documents: [{id, nom, type, taille, le}]
+let assetsAsked = false;                 // claude.use('assets') has answered (a namespace or null)
 let dropMsg = '';                        // the last upload message, shown under the drop zone
 let J = [];                              // the journal of the current Dossier, oldest first
 let pdfDone = null;                      // the last render in this page: {pages, ms, at}
@@ -209,7 +210,8 @@ const DOC_ACCEPT = Object.keys(DOC_TYPES).map(x => '.' + x).join(',');
 const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
 function docsHTML() {
   const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
-  if (!assets || !editable()) return list;
+  if (!editable()) return list;
+  if (!assets) return `<p class="note drop-off">${assetsAsked ? 'Le dépôt de fichier n’est pas disponible dans cette vue. Ouvrez l’Atelier sur claude.ai, connecté avec le compte qui l’a créé, ou déposez le fichier dans la conversation.' : 'Chargement de la zone de dépôt…'}</p>${list}`;
   return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple accept="${DOC_ACCEPT}" tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, texte, Markdown ou image, 32 Mo au plus.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
 }
 async function uploadDocs(files) {
@@ -822,10 +824,10 @@ addEventListener('hashchange', () => { if (location.hash === '#style') { startEn
   [INTAKE, STY, STEPS] = await Promise.all(['./intake.json', './styles.json', './steps.json'].map(u => fetch(u).then(r => r.json())));
   drawAll();
   if (location.hash === '#style') { startEngine(); drawStyle(); }
+  claude.use('assets').catch(() => null).then(a => { assets = a; assetsAsked = true; if (step < INTAKE.steps.length) drawMain(); });
   db = await claude.use('db').catch(() => null);
   downloads = await claude.use('downloads').catch(() => null);
   comments = await claude.use('comments').catch(() => null);
-  assets = await claude.use('assets').catch(() => null);
   if (!db) { $('#wmain').innerHTML = '<div class="empty"><h2>Base indisponible</h2><p class="why2">Ouvrez l’Atelier dans claude.ai, connecté avec le compte qui l’a créé. Le cadrage, le style et les téléchargements ont besoin de la base de la page.</p></div>'; drawDossiers(); return; }
   let first = true;
   const t = setTimeout(() => { if (first) $('#dsave').textContent = 'La base ne répond pas encore…'; }, 10000);

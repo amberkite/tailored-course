@@ -10,7 +10,7 @@ a small mock (an in-memory db and an `assets` store) and runs the scenarios vali
      (cadrage.documents, valid against schemas/cadrage.schema.json); B1 becomes "yes".
   2. Given the drop zone, when the platform refuses the type, then the page shows the platform's
      message as it is and does not retry (one upload call).
-  +  Without the assets capability, the page shows no drop zone (the hint sends to the conversation).
+  +  Without the assets capability, the page shows no drop zone and says why (and where to drop it).
   +  "Supprimer" removes the reference and deletes the file.
 
 Usage:
@@ -174,6 +174,8 @@ def run():
                 to_b1(page2, origin, "?noassets")
                 if page2.locator("[data-dropzone]").count():
                     bad.append("without the assets capability, the page still shows a drop zone")
+                if "pas disponible" not in page2.locator(".drop-off").inner_text():
+                    bad.append("without the assets capability, the page does not say why there is no drop zone")
                 browser.close()
         finally:
             server.shutdown()
