@@ -276,6 +276,8 @@ def recap(export, lang=None):
     labels = {o["key"]: o["what"].get(lang, o["what"]["en"]) for o in intake()["outputs"]}
     outputs = ", ".join(labels.get(k, k) for k in plan.get("sorties", [])) or unknown
     sep = " ; " if lang == "fr" else "; "
+    # F2 is chosen in the Atelier's layout step (plan.lecture); an older Dossier or the conversation keeps it in the cadrage
+    reading = a('F2') if r.get('F2') or not plan.get('lecture') else answer_text('F2', plan['lecture'], lang)
     todo_names = ", ".join(sorted(todo)) or "-"
     lines = [
         L["title"],
@@ -287,8 +289,8 @@ def recap(export, lang=None):
         f"{L['prereqs']} : {'; '.join(pre) or unknown}",
         f"{L['goal']} : {a('C1')} - {r.get('C2') or L['none']} - {a('C3')}",
         f"{L['start']} : {L['gaps']} {a('D1')}{sep}{L['mastered']} {a('D3')}{sep}{L['draft']} {a('D2')}",
-        f"{L['learner']} : {L['interests']} {a('E1')}{sep}{L['aim']} {a('E2')}{sep}{L['inspiration']} {a('E3')}{sep}{L['humour']} {a('E4')}",
-        f"{L['conditions']} : {a('F1')}{sep}{a('F2')}{sep}{L['cards_on']} {a('F3')}",
+        f"{L['learner']} : {L['interests']} {a('E1')}{sep}{L['aim']} {a('E2')}{sep}{L['humour']} {a('E4')}",
+        f"{L['conditions']} : {a('F1')}{sep}{reading}{sep}{L['cards_on']} {a('F3')}",
         f"{L['outputs']} : {outputs}",
         f"{L['todo']} : {todo_names}",
         f"{L['privacy']} : {L['privacy_text']}",

@@ -257,51 +257,62 @@ def question_checks(browser, origin):
 
 
 def outputs_checks(browser, origin):
-    """Scenarios of the outputs chosen in Cadrage (validated 2026-12-15)."""
+    """Outputs chosen in Cadrage (2026-12-15) and Geoffroy's comments of 2026-12-16 (lot 1)."""
     bad = []
     page = browser.new_page()
     page.add_init_script(MOCK)
     page.goto(origin + "/index.html#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
     n = len(json.loads((SKILL / "templates" / "intake.json").read_text(encoding="utf-8"))["steps"])
-    # 5: the tabs, in order
-    tabs = page.locator("#tabs a").all_inner_texts()
-    if [" ".join(t.split()) for t in tabs] != ["Méthode", "1-2 Sujet et sorties", "3 Génération", "4 Mise en forme", "5 PDF et fichiers"]:
-        bad.append(f"outputs 5: the tabs are {tabs}")
-    # 1: a Cadrage step with the 7 outputs, the 3 minimum ones ticked, written to the plan
+    # tabs, in order, with no number
+    tabs = [" ".join(t.split()) for t in page.locator("#tabs a").all_inner_texts()]
+    if tabs != ["Méthode", "Sujet et sorties", "Génération", "Mise en forme", "PDF et fichiers"]:
+        bad.append(f"tabs: {tabs}")
+    if page.locator("#ro").count():
+        bad.append("read-only note on a course still in cadrage")
+    seen = set()
     for _ in range(n):
+        seen |= set(page.evaluate("[...document.querySelectorAll('#wmain input[name]')].map(i => i.name)"))
         page.locator("#wmain .wnav .btn:not(.sec)").click()
+    for q in ("E3", "F2", "F3"):
+        if q in seen:
+            bad.append(f"16/12: {q} is still asked in the questions")
+    # the outputs step: 7 outputs, the 3 minimum ones ticked, written to the plan
     page.wait_for_selector("#wmain #wuses", timeout=5000)
     if "Ce que l’apprenant aura en main" not in page.locator("#wmain h2").inner_text():
         bad.append("outputs 1: the step after the questions is not « Ce que l’apprenant aura en main »")
-    boxes = page.locator("#wuses input[data-out]")
     ticked = page.evaluate("[...document.querySelectorAll('#wuses input:checked')].map(i => i.dataset.out)")
-    if boxes.count() != 7 or ticked != ["course", "deck", "mock-exam"]:
-        bad.append(f"outputs 1: {boxes.count()} outputs, ticked {ticked}")
+    if page.locator("#wuses input[data-out]").count() != 7 or ticked != ["course", "deck", "mock-exam"]:
+        bad.append(f"outputs 1: ticked {ticked}")
+    # F3 sits under the cards: shown with the deck, gone without it
+    if not page.locator("#wmain input[name=F3]").count():
+        bad.append("16/12: « Où réviser les cartes » is not under the outputs when the cards are chosen")
+    page.locator("#wuses input[data-out=deck]").uncheck()
+    page.wait_for_timeout(200)
+    if page.locator("#wmain input[name=F3]").count():
+        bad.append("16/12: « Où réviser les cartes » stays without the cards")
     page.locator("#wuses input[data-out=practice]").check()
     page.wait_for_function(f"(window.__store['dossiers/{DOSSIER}/plan/courant'] || {{}}).sorties?.includes('practice')", timeout=5000)
-    # 2: the check page lists them, « Modifier » goes back to the step
-    page.locator("#wmain .wnav .btn:not(.sec)").click()
-    page.wait_for_selector("#chk-sorties", timeout=5000)
-    if "Page d'exercices interactive" not in page.locator("#chk-sorties").inner_text():
-        bad.append(f"outputs 2: the check row is {page.locator('#chk-sorties').inner_text()!r}")
-    # the sequence: subject, outputs, then generation; the layout comes after, so it does not block
+    # no check page: « Valider » is on this step, and never waits for a style
+    if [" ".join(t.split()) for t in page.locator("#wsteps button").all_inner_texts() if "Vérifier" in t]:
+        bad.append("16/12: the « Vérifier et valider » step is still there")
     if not page.locator("#validate").is_enabled():
-        bad.append("sequence: « Valider le cadrage » waits for a style, which comes after the generation")
-    if "Style" in page.locator("#wmain dl.check").inner_text():
-        bad.append("sequence: the check page still asks for the style")
-    page.locator("#chk-sorties button").click()
-    page.wait_for_selector("#wmain #wuses", timeout=5000)
-    # 3: no output, no validation, and the message names the step
+        bad.append("sequence: « Valider » is not active with outputs chosen")
+    # no output, no validation
     for k in page.evaluate("[...document.querySelectorAll('#wuses input:checked')].map(i => i.dataset.out)"):
         page.locator(f"#wuses input[data-out={k}]").uncheck()
-    page.locator("#wmain .wnav .btn:not(.sec)").click()
-    page.wait_for_selector("#validate", timeout=5000)
+    page.wait_for_timeout(200)
     if page.locator("#validate").is_enabled():
-        bad.append("outputs 3: « Valider le cadrage » is active with no output")
-    gate = page.locator("#gate").inner_text() if page.locator("#gate").count() else ""
-    if "Ce que l’apprenant aura en main" not in gate:
-        bad.append(f"outputs 3: the message is {gate!r}")
+        bad.append("outputs 3: « Valider » is active with no output")
+    if not page.locator("#gate").count():
+        bad.append("outputs 3: no message when no output is ticked")
+    # F2 is in the layout zone, stored in the plan
+    page.goto(origin + "/index.html#style")
+    page.wait_for_selector("#support input[name=support]", timeout=15000)
+    page.locator("#support input[value=screen]").check()
+    page.wait_for_function(f"(window.__store['dossiers/{DOSSIER}/plan/courant'] || {{}}).lecture === 'screen'", timeout=5000)
+    if page.locator(".ssave").is_visible() or page.locator("#mine").is_visible():
+        bad.append("16/12: saving a style is still offered")
     page.close()
     # 4: after validation, Fichiers shows the choice read-only, with no checkbox
     page = browser.new_page()
@@ -316,6 +327,11 @@ def outputs_checks(browser, origin):
         bad.append(f"outputs 4: Fichiers shows {page.locator('#uses').inner_text()!r}")
     if page.locator("#v-fichiers").is_hidden():
         bad.append("outputs 4: the Fichiers view is hidden")
+    page.goto(origin + "/index.html#cadrage")
+    page.wait_for_selector("#wmain", timeout=5000)
+    page.wait_for_timeout(300)
+    if not page.locator("#ro").count():
+        bad.append("16/12: a validated course does not say it is read-only")
     page.goto(origin + "/index.html#sorties")
     page.wait_for_timeout(200)
     if page.locator("#v-fichiers").is_hidden():
@@ -440,8 +456,9 @@ def run():
         return 1
     print("page: ok (drop a PDF, refused type shown as is and not retried, .docx converted to Markdown with the "
           "formula warning, .odt stopped, delete, no zone without assets; feedback: receipt, current step, "
-          "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges; outputs chosen in Cadrage, check row, "
-          "no validation without one, Fichiers read-only, tab order)")
+          "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges; outputs chosen in Cadrage, "
+          "no validation without one, Fichiers read-only, tab order; 16/12: no E3, F2 in the layout, F3 under the "
+          "cards, no check step, read-only note, no saved styles)")
     return 0
 
 

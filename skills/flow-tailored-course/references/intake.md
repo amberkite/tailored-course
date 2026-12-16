@@ -12,7 +12,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   user can answer with "1b, 2a...".
 - **Every question is a multiple choice (QCM).** Lettered options, one marked recommended, "I don't
   know" always, and "Other: ..." when the list cannot be complete. A question whose answer is a name
-  or a date (A3, C2) is the only free one; for the others (B2, D1, D3, E1 to E3) propose the likely
+  or a date (A3, C2) is the only free one; for the others (B2, D1, D3, E1, E2) propose the likely
   answers as options, drawn from the document, the programme or the answers already given.
 - Skip a question the user already answered (a document dropped answers most of block B).
 - **F4 and F5, the style, are not part of the intake**: the style is a form of output, chosen once the
@@ -32,8 +32,9 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 - Suggested turn plan: **turn 1 = the subject first** (B1, B2: the information that orients everything
   else) and the age (A2); turn 2 = the rest of blocks A and B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F, F1 to F3; turn 6 = F6 (the outputs); turn 7 = recap. The style (F4 and F5) comes
-  later, at step 8, once the content is written.
+  turn 5 = F1; turn 6 = F6 (the outputs), with F3 when the cards are chosen (it sets the deck's
+  format); turn 7 = recap. How the course is read (F2) and the style (F4 and F5) come later, at
+  step 8, once the content is written: they change the layout, not the content.
 
 ### How to talk
 
@@ -99,7 +100,6 @@ Every message to the user, in the conversation and in the Atelier, follows three
 |---|---|---|---|
 | E1 | What does the learner love (hobbies, sports, games, animals, jobs, series)? | Qu'est-ce que l'apprenant aime (loisirs, sports, jeux, animaux, métiers, séries) ? | free text, ranked |
 | E2 | What do they want to become or achieve (dream, personal or professional goal)? | Que veut-il devenir ou réussir (rêve, objectif personnel ou professionnel) ? | free text; "to complete" |
-| E3 | Who inspires them (for a quote)? | Qui l'inspire (pour une citation) ? | free text; **nobody in particular** |
 | E4 | Humour in the course? | De l'humour dans le cours ? | **yes, a little**; no |
 
 ### F. How

@@ -283,6 +283,9 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .use small{color:var(--soft);font-size:14px}
 .use em{font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}
 .tabs .tn{font-size:12px;font-weight:600;color:var(--soft);margin-right:5px;font-variant-numeric:tabular-nums}
+.ro{border:1.5px solid var(--rule);border-left:4px solid var(--violet);border-radius:8px;padding:10px 14px;margin:0 0 16px;background:var(--bg)}
+.support{margin-top:18px}
+.support .opts{display:grid;gap:6px}
 .chosen{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
 .chosen li{border-left:3px solid var(--blue);padding:4px 10px}
 .chosen small{color:var(--soft);font-size:14px}
@@ -568,10 +571,10 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   <div class="brand">Atelier<small id="brandsub">Tailored Course</small></div>
   <nav class="tabs" aria-label="Zones de l'Atelier" id="tabs">
     <a href="#methode"><i style="background:var(--yellow)"></i>Méthode</a>
-    <a href="#cadrage"><i style="background:var(--blue)"></i><span class="tn">1-2</span>Sujet et sorties</a>
-    <a href="#suivi"><i style="background:var(--violet)"></i><span class="tn">3</span>Génération</a>
-    <a href="#style"><i style="background:var(--red)"></i><span class="tn">4</span>Mise en forme</a>
-    <a href="#fichiers"><i style="background:var(--green)"></i><span class="tn">5</span>PDF et fichiers</a>
+    <a href="#cadrage"><i style="background:var(--blue)"></i>Sujet et sorties</a>
+    <a href="#suivi"><i style="background:var(--violet)"></i>Génération</a>
+    <a href="#style"><i style="background:var(--red)"></i>Mise en forme</a>
+    <a href="#fichiers"><i style="background:var(--green)"></i>PDF et fichiers</a>
   </nav>
 </div></div>
 <div class="wrap dbar" id="dbar"><label for="dsel">Cours :</label><select id="dsel"><option value="">Chargement…</option></select><button type="button" id="dnew">Nouveau cours</button><span id="dsave" aria-live="polite"></span></div>
@@ -686,9 +689,8 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
         <h2>Styles</h2>
         <p class="note" id="squestion">Choisissez un style, puis ajustez ses réglages si besoin.</p>
         <div class="presets" id="presets" role="radiogroup" aria-label="Styles prêts à l'emploi"></div>
-        <h3 class="rh">Mes styles</h3>
-        <div class="presets" id="mine" role="radiogroup" aria-label="Mes styles"></div>
-        <p class="note" id="mineempty">Ajustez un style, puis enregistrez-le à droite : il sera proposé pour tous vos cours.</p>
+        <div hidden><div class="presets" id="mine"></div><p class="note" id="mineempty"></p></div>
+        <div class="support" id="support"></div>
       </nav>
       <div class="pvstage">
         <div class="objbar">
@@ -709,7 +711,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
         <p class="applies" id="papplies"></p>
         <div id="groups"></div>
         <button class="btn sec" type="button" id="reset" hidden>Revenir au style</button>
-        <div class="ssave"><label for="sname">Enregistrer ces réglages comme style</label>
+        <div class="ssave" hidden><label for="sname">Enregistrer ces réglages comme style</label>
           <div><input id="sname" type="text" maxlength="40" placeholder="Nom du style" autocomplete="off"><button class="btn sec" type="button" id="ssave">Enregistrer</button></div>
           <p class="note" id="smsg" aria-live="polite"></p></div>
         <div class="advice" id="advice"><svg class="i"><use href="#i-warn"/></svg><span id="advicetext"></span></div>

@@ -123,6 +123,15 @@
   "lie": {
    "type": "boolean",
    "description": "true: one style for every output (the default)."
+  },
+  "lecture": {
+   "enum": [
+    "printed",
+    "printed-bw",
+    "screen",
+    "both"
+   ],
+   "description": "F2, how the course is read, chosen in the layout step after the generation (feeds the recommended style)."
   }
  },
  "$defs": {

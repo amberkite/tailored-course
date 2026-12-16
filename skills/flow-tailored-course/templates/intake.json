@@ -490,15 +490,6 @@
      }
     },
     {
-     "id": "E3",
-     "type": "text",
-     "optional": true,
-     "label": {
-      "fr": "Qui l'inspire (pour une citation)",
-      "en": "Who inspires them (for a quote)"
-     }
-    },
-    {
      "id": "E4",
      "type": "radio",
      "label": {
@@ -621,7 +612,8 @@
        }
       ]
      ],
-     "default": "printed"
+     "default": "printed",
+     "zone": "style"
     },
     {
      "id": "F3",
@@ -664,7 +656,9 @@
      "hint": {
       "fr": "Le fichier du paquet s'importe d'abord avec Anki sur ordinateur, puis se synchronise sur le téléphone.",
       "en": "The deck file is imported with Anki on a computer first, then synced to the phone."
-     }
+     },
+     "zone": "sorties",
+     "output": "deck"
     }
    ]
   }

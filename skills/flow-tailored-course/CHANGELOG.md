@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.19.0 - 2026-12-16
+**The Atelier after Geoffroy's comments of 16/12 (lot 1).**
+- Tabs without numbers: Méthode, Sujet et sorties, Génération, Mise en forme, PDF et fichiers.
+- E3 (« Qui l'inspire ») is no longer asked, in the page or in the conversation.
+- F2 (printed or on screen) moves to the layout: the Atelier asks it in Mise en forme and keeps it in
+  `plan.lecture`; the conversation asks it at step 8, with the style. F3 (where to review the cards)
+  sits under the cards at the outputs step: it sets the deck's format.
+- No « Vérifier et valider » step: « Valider et lancer la génération » closes the outputs step.
+- A validated course says it is read-only (its answers and outputs are fixed).
+- Saving one's own style is no longer offered: the database accepts the admin only, so another
+  user's save would fail.
+- Génération lists only the generation (rounds and Périmètre), no longer the layout or the PDFs.
+
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).
 - The conversation asks the style (F4, F5) at step 8, before the first PDF, no longer in the intake;
