@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.18.1 - 2026-12-16
+## 0.20.0 - 2026-12-16
 **The Training page follows the dark mode, in both designs; a browser test written for Safari, run in Chromium.**
 - **Taste design in dark mode:** a light deal now has a dark version, used when the system is in dark
   mode (`taste_kit.dark_tokens`): same hues, a dark ground, light text, the accent lightened until it
@@ -19,6 +19,18 @@
   safaridriver on a Mac, or with `--browser chromium` elsewhere; its `--autotest` runs in CI. Run so
   far in Chromium only (light and dark): GitHub's macOS runners never start a job for this
   repository, and a real Safari stays untested.
+
+## 0.19.0 - 2026-12-16
+**The page colour of a skin shows on the screen and never prints** (Geoffroy, 2026-12-16).
+- New `scripts/pdf_background.py`: Typst paints the sheet white; a skin whose `page-bg` is not white
+  (today `lisible`) gets one locked annotation per page in its colour, without the Print flag, blend
+  mode Multiply, tagged for PDF/UA-1 (`Annot` element, `/Alt` from `render.page_background`). Its
+  autotest covers the four validated scenarios (screen colour, white sheet and no Print flag, PDF/UA-1
+  and fields kept, no background for a white skin).
+- Tested by hand: Acrobat Reader (Windows) prints white; veraPDF 1.28.2 passes PDF/UA-1. A layer
+  (optional content) was rejected: Acrobat needs the `/AS` key, which PDF/UA-1 forbids.
+- Accepted by Geoffroy: on the screen the answer zones take the tint and the coloured boxes darken a
+  little (at most about 4 %); a reader that ignores the Print flag prints the colour (one PDF only).
 
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).

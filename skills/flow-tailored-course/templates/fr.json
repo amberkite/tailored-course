@@ -1,5 +1,6 @@
 {
  "render": {
+  "page_background": "Couleur de page, à l'écran seulement",
   "contents": "Sommaire",
   "section": "Section",
   "page": "page",
