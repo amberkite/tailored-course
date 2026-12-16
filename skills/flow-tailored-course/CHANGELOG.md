@@ -21,6 +21,11 @@
   subject (a warning that leads to it), analysis running (a window « J’analyse toujours le sujet »
   with the clock and the agent's last steps), the proposal (read-only until the intake is validated).
   An agent's question opens in a window wherever the user is (« Plus tard » puts it aside).
+- **Lot 4 (variant A of the spike, chosen by Geoffroy).** Mise en forme shows three standard pages of
+  the course side by side (the start of the notions section), with pan and zoom (wheel, drag, pinch,
+  keys, « Ajuster »); every setting of the engine and « Imprimé ou à l'écran » sit in the right
+  column; the course only (no mock-exam or cards tab); no thumbnails. The page count stays for the
+  whole course.
 
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).

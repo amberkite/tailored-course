@@ -75,7 +75,7 @@ const base = () => `dossiers/${cur}`;
 
 // ---- turn and status ----------------------------------------------------------------------------
 const TURN = {
-  'cadrage': ['user', 'À vous', 'Répondez aux six étapes, choisissez le style, puis validez le cadrage. Vos réponses s’enregistrent toutes seules.'],
+  'cadrage': ['user', 'À vous', 'Décrivez le sujet, répondez aux questions et choisissez les sorties, puis validez. Vos réponses s’enregistrent toutes seules.'],
   'cadrage-valide': ['agent', 'Tour 1 de l’agent', 'L’agent cherche les notions et les prérequis, avec leurs sources. Suivez-le dans Suivi.'],
   'perimetre': ['user', 'À vous', 'L’agent propose les notions et les prérequis. Gardez, retirez ou ajoutez, puis validez le périmètre.'],
   'perimetre-valide': ['agent', 'Tour 2 de l’agent', 'L’agent rédige le cours, les cartes et l’interro, puis les fait relire. Suivez-le dans Suivi.'],
@@ -653,7 +653,7 @@ function drawStyle() {
   conf.textContent = PL?.confirme ? 'Style confirmé' : 'Confirmer ce style';
   $('#tocadrage').hidden = !PL?.confirme;
   const recNote = rec && rec.custom ? `Proposition d’après le cadrage : ${rec.label} (${Object.entries(rec.changes).map(([k, v]) => `${lab.axes[k] || k} ${lab.values[k]?.[v] || v}`).join(', ')}).` : '';
-  $('#pvwhat').textContent = (M ? 'Ces pages sont votre cours, rendu dans ce style par le même moteur que le fichier téléchargé.' : 'Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n’est pas encore rédigé.') + (recNote ? ' ' + recNote : '');
+  $('#pvwhat').textContent = (M ? 'Trois pages types de votre cours, rendues par le même moteur que le fichier téléchargé ; le nombre de pages vaut pour le cours entier.' : 'Trois pages types du cours d’exemple : votre cours n’est pas encore généré.') + (recNote ? ' ' + recNote : '');
   schedulePreview();
 }
 $('#presets').addEventListener('click', e => {
@@ -766,29 +766,57 @@ async function preview() {
   $('#advice').classList.toggle('on', adv.length > 0); $('#advicetext').textContent = adv.join(' ');
   if (r.code !== 0) { $('#pv').innerHTML = `<div class="diag err">${esc(r.out)}</div>`; $('#thumbs').innerHTML = ''; $('#pvfacts').textContent = ''; return; }
   pv?.destroy(); pv = await pdfPages(r.pdf);
-  if (pvPage > pv.count) pvPage = 1;
-  if (pvView === 'course' && pvPage === 1 && pv.count >= 3) pvPage = 3;  // the first notion page shows the style best
+  // the standard pages: the start of the notions section (by its title, else the third section)
+  const per = r.info.per_section || [];
+  const ix = Math.max(0, per.findIndex(([n, t]) => n >= 0 && /notion|concept/i.test(t)));
+  const at = per.findIndex(([n]) => n === 2), cut = ix > 0 ? ix : at > 0 ? at : 0;
+  pvPage = Math.min(Math.max(1, pv.count - 2), 1 + per.slice(0, cut).reduce((a, x) => a + x[2], 0));
   await drawPage(token);
   const n = r.info.pages;
   pageCache.set(pageKey(S), n);
   $('#pvfacts').innerHTML = esc(`${styleLabelFor(S)} · ` + (S.support === 'tablet' ? `${n} écrans, à lire sur tablette` : `${n} pages A4, soit ${Math.ceil(n / 2)} feuilles en recto verso`) + (M ? '' : ' (sur le cours d’exemple)')) + '<span id="pvfactsd"></span>';
   $('#pvfactsd').textContent = deltaText(S);
   const th = $('#thumbs'); th.innerHTML = '';
-  for (let i = 1; i <= Math.min(pv.count, 60); i++) {
-    const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.page = i; bt.setAttribute('aria-label', 'Page ' + i);
-    bt.setAttribute('aria-current', String(i === pvPage));
-    const cv = document.createElement('canvas'); bt.append(cv); th.append(bt);
-    if (token !== pvToken) return;
-    await pv.draw(i, cv, 64);
-  }
+  // no thumbnails: the three standard pages are the preview (spike A, 16/12)
   countPresets(eng, token);
+}
+// Three standard pages side by side (from the first notion page), in a view that pans and zooms.
+let ZV = null;
+function zoomView() {
+  if (ZV) return ZV;
+  const vp = $('#stage'), c = $('#pv'), v = { x: 0, y: 0, z: 1 };
+  vp.insertAdjacentHTML('beforeend', '<div class="zoom"><button type="button" data-z="-" aria-label="Zoom arrière">−</button><span></span><button type="button" data-z="+" aria-label="Zoom avant">+</button><button type="button" data-z="fit">Ajuster</button></div>');
+  const out = vp.querySelector('.zoom span');
+  const apply = () => { c.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`; out.textContent = Math.round(v.z * 100) + ' %'; };
+  const at = (f, px, py) => { const z = Math.min(4, Math.max(.15, v.z * f)); v.x = px - (px - v.x) * z / v.z; v.y = py - (py - v.y) * z / v.z; v.z = z; apply(); };
+  const fit = () => { const w = c.scrollWidth, h = c.scrollHeight; if (!w || !vp.clientWidth) return; v.z = Math.min(vp.clientWidth / w, vp.clientHeight / h, 1.2); v.x = (vp.clientWidth - w * v.z) / 2; v.y = Math.max(0, (vp.clientHeight - h * v.z) / 2); apply(); };
+  vp.addEventListener('wheel', e => { e.preventDefault(); const r = vp.getBoundingClientRect(); at(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  const pts = new Map(); let last = null, pinch = null;
+  vp.addEventListener('pointerdown', e => { if (e.target.closest('.zoom')) return; vp.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); vp.classList.add('drag'); last = [e.clientX, e.clientY]; });
+  vp.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = vp.getBoundingClientRect(); if (pinch) at(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch = d; return; }
+    v.x += e.clientX - last[0]; v.y += e.clientY - last[1]; last = [e.clientX, e.clientY]; apply();
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) vp.classList.remove('drag'); const p = [...pts.values()][0]; if (p) last = p; };
+  vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+  vp.addEventListener('dblclick', fit);
+  vp.tabIndex = 0;
+  vp.addEventListener('keydown', e => { const m = [vp.clientWidth / 2, vp.clientHeight / 2]; if (e.key === '+' || e.key === '=') at(1.25, ...m); else if (e.key === '-') at(.8, ...m); else if (e.key === '0') fit(); });
+  vp.querySelector('.zoom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.z === 'fit') fit(); else at(b.dataset.z === '+' ? 1.25 : .8, vp.clientWidth / 2, vp.clientHeight / 2); });
+  addEventListener('resize', fit);
+  ZV = { fit, v, apply }; return ZV;
 }
 async function drawPage(token) {
   const box = $('#pv'); box.innerHTML = '';
-  const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Page ${pvPage} de l’aperçu`);
-  box.append(cv);
-  const w = Math.min(box.clientWidth || 560, 620);
-  if (token === pvToken) await pv.draw(pvPage, cv, w);
+  const last = Math.min(pv.count, pvPage + 2);
+  for (let i = pvPage; i <= last; i++) {
+    const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Page ${i} de l’aperçu`);
+    box.append(cv);
+    if (token !== pvToken) return;
+    await pv.draw(i, cv, 620);
+  }
+  if (token === pvToken) zoomView().fit();
   $$('#thumbs button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.page === pvPage)));
 }
 $('#thumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && pv) { pvPage = +b.dataset.page; drawPage(pvToken); } });
