@@ -221,6 +221,8 @@ def question_checks(browser, origin):
         page.add_init_script(seed_question())
         page.goto(origin + "/index.html" + query + "#suivi")
         page.wait_for_selector("#svnow .qcard .qopt", timeout=15000)
+        page.wait_for_selector("#qmodal:not([hidden]) .qopt", timeout=5000)
+        page.locator("#qmodal [data-qlater]").click()
         # 1: a card with buttons, the recommended one marked; the turn says « À vous »
         if page.locator("#svnow .qopt").count() != 2 or "(recommandé)" not in page.locator("#svnow .qopt.rec").inner_text():
             bad.append("question 1: the card does not show 2 options with the recommended one")
@@ -382,6 +384,88 @@ def lot2_checks(browser, origin):
     return bad
 
 
+def lot3_checks(browser, origin):
+    """Lot 3 of 16/12 (validated): analysis from the drop, the three Périmètre screens, questions in a modal."""
+    import dossier
+    bad = []
+    intake = json.loads((SKILL / "templates" / "intake.json").read_text(encoding="utf-8"))
+    scope = len(intake["steps"]) + 1
+    D = f"dossiers/{DOSSIER}"
+    # 1: a drop starts the analysis (command sent), or says it did not start
+    for query, sent in (("?comments", True), ("", False)):
+        page = browser.new_page()
+        page.add_init_script(MOCK)
+        to_b1(page, origin, query)
+        page.set_input_files("#f-doc", files=[{"name": "cours.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.7\n" + b"x" * 2000}])
+        page.wait_for_function(f"(window.__store['{D}'] || {{}}).analyse", timeout=5000)
+        page.wait_for_timeout(300)
+        doc = page.evaluate(f"window.__store['{D}']")
+        if dossier.validate("dossier", doc):
+            bad.append(f"lot 3-1: the Dossier is not valid: {dossier.validate('dossier', doc)}")
+        texts = page.evaluate("window.__sentToClaude || []")
+        if sent:
+            if doc["analyse"]["etat"] != "en-cours" or not texts or not texts[0].startswith("document déposé : Dossier"):
+                bad.append(f"lot 3-1: analyse {doc['analyse']}, sent {texts}")
+            if not page.locator(".analysing .tick").count():
+                bad.append("lot 3-1: the drop zone does not say the agent is reading, with a clock")
+        elif doc["analyse"]["etat"] != "a-lancer" or not page.locator("#notstarted").count() or not page.locator("#analyse").count():
+            bad.append(f"lot 3-1: without commands, analyse {doc['analyse']} and no way to start it")
+        page.close()
+    # 2: no subject: a warning that leads to the subject's step
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script("(() => { const s = window.__store; s['%s/cadrage/courant'] = { schema: 'cadrage/1', reponses: { B1: 'no' }, aCompleter: [], valide: false }; })();" % D)
+    page.goto(origin + "/index.html#cadrage")
+    page.wait_for_selector("#wmain .qq", timeout=15000)
+    page.locator(f"#wsteps button[data-s='{scope}']").click()
+    page.wait_for_selector("#nosubject", timeout=5000)
+    page.close()
+    # 3: the analysis runs: a modal with the clock and the agent's last steps; closing it goes back to the cadrage
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script("""(() => { const s = window.__store, D = '%s', t = new Date(Date.now() - 90000).toISOString();
+  s[D] = { ...s[D], analyse: { etat: 'en-cours', le: t } };
+  s[D + '/journal/1-not'] = { schema: 'journal/1', etape: 'not', etat: 'en-cours', detail: 'Lecture du chapitre 2', a: new Date().toISOString(), tour: 1 };
+})();""" % D)
+    page.goto(origin + "/index.html#cadrage")
+    page.wait_for_selector("#wmain .qq", timeout=15000)
+    page.locator(f"#wsteps button[data-s='{scope}']").click()
+    page.wait_for_selector("#thinking[role=dialog]", timeout=5000)
+    txt = page.locator("#thinking").inner_text()
+    if "J’analyse toujours le sujet" not in txt or "Lecture du chapitre 2" not in txt or not page.locator("#thinking .tick").count():
+        bad.append(f"lot 3-3: the window shows {txt!r}")
+    page.locator("#thinking [data-mclose]").click()
+    page.wait_for_timeout(200)
+    if page.locator("#thinking").count():
+        bad.append("lot 3-3: the window does not close")
+    page.close()
+    # proposal made at the drop, intake not validated yet: read-only, said so
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script("""(() => { const s = window.__store, D = '%s';
+  s[D + '/perimetre/courant'] = { schema: 'perimetre/1', notions: [{ id: 'N1', titre: 'Les fractions', source: 'p. 3', garder: true }], prerequis: [], ajouts: [], valide: false };
+})();""" % D)
+    page.goto(origin + "/index.html#cadrage")
+    page.wait_for_selector("#wmain .qq", timeout=15000)
+    page.locator(f"#wsteps button[data-s='{scope}']").click()
+    page.wait_for_selector("#scopelater", timeout=5000)
+    if page.locator("#wmain input[data-keep]:not([disabled])").count():
+        bad.append("lot 3: the proposal can be changed before the intake is validated")
+    page.close()
+    # 4: an agent's question opens in a modal wherever the user is; « Plus tard » puts it aside
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script(seed_question())
+    page.goto(origin + "/index.html#style")
+    page.wait_for_selector("#qmodal:not([hidden]) .qopt", timeout=15000)
+    page.locator("#qmodal [data-qlater]").click()
+    page.wait_for_timeout(200)
+    if page.locator("#qmodal").is_visible():
+        bad.append("lot 3-4: « Plus tard » does not close the question")
+    page.close()
+    return bad
+
+
 def to_b1(page, origin, query=""):
     page.goto(origin + "/index.html" + query + "#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
@@ -492,6 +576,7 @@ def run():
                 bad += question_checks(browser, origin)
                 bad += outputs_checks(browser, origin)
                 bad += lot2_checks(browser, origin)
+                bad += lot3_checks(browser, origin)
                 browser.close()
         finally:
             server.shutdown()
@@ -503,7 +588,8 @@ def run():
           "formula warning, .odt stopped, delete, no zone without assets; feedback: receipt, current step, "
           "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges; outputs chosen in Cadrage, "
           "no validation without one, Fichiers read-only, tab order; 16/12: no E3, F2 in the layout, F3 under the "
-          "cards, no check step, read-only note, no saved styles)")
+          "cards, no check step, read-only note, no saved styles; lot 2: document or name, options by audience; "
+          "lot 3: analysis from the drop, Périmètre screens, thinking window, question modal)")
     return 0
 
 

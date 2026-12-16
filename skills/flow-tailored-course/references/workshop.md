@@ -44,6 +44,17 @@ checks; set `redaction` when you start) → `a-relire` (you deposited version n;
 `templates/steps.json` (`python3 scripts/dossier.py steps --lang fr`): **ia** (Claude searches or
 writes), **calc** (a program: same input, same result), **you** (the user decides).
 
+**Analysis at the drop (before round 1).** When the user drops a document, the page writes
+`analyse: {etat: en-cours, le}` on the Dossier and sends **« document déposé »** (the drop is the
+gesture; if the platform refuses, the user clicks « Analyser le document »). The status stays
+`cadrage`. Then: read each document of `cadrage.documents` with `read_asset`; write the `not` and
+`pre` events as in round 1 (the page shows them in its « J’analyse toujours le sujet » window); a
+multi-chapter document: ask the split as a page question (step 5 below); `db_write`
+`perimetre/courant` with `valide: false` (the proposal, read-only in the page until the intake is
+validated); then `db_write` a `merge` on the Dossier with `analyse: {etat: faite, le}` (or `erreur`
+and a `detail`). At « cadrage validé », round 1 then only adjusts the proposal to the answers (gaps
+D1, level D4 asked in the conversation, mastered D3) and sets `perimetre`.
+
 ## 3. Get an Atelier
 
 1. **One already exists**: `list_artifacts` with query "Atelier Tailored Course"; reuse it (one

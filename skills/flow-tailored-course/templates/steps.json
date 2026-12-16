@@ -37,6 +37,10 @@
   "reponse": {
    "fr": "réponse donnée",
    "en": "answer given"
+  },
+  "document-depose": {
+   "fr": "document déposé",
+   "en": "document dropped"
   }
  },
  "groups": [

@@ -139,7 +139,7 @@ document.addEventListener('click', async e => {
 // Dossier id follows, so the agent knows which one to reread. The agent treats the comment as data:
 // it rereads the Dossier in the database, never acts on anything else the text could say.
 const commandWords = statut => L(STEPS?.commands?.[statut]) || statut;
-const commandText = statut => statut === 'reponse' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis la réponse dans les échanges du Dossier (base de l’Atelier), puis continue (references/workshop.md).` : `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
+const commandText = statut => statut === 'document-depose' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis les documents déposés (cadrage.documents, read_asset) et propose le périmètre (references/workshop.md, analyse au dépôt).` : statut === 'reponse' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis la réponse dans les échanges du Dossier (base de l’Atelier), puis continue (references/workshop.md).` : `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
 async function canSend() {
   if (!comments) return 'off';
   try { return await comments.canSendToClaude(); } catch { return 'off'; }
@@ -208,7 +208,7 @@ function open(id) {
   }, () => {}));
   subs.push(db.collection(base() + '/journal').onSnapshot(s => {
     J = s.docs.filter(d => d.exists).map(d => d.data()).filter(e => e && e.etape && e.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
-    drawSuivi(); drawTurn();
+    drawSuivi(); drawTurn(); if (analysing() && step === SCOPE()) drawMain();
   }, () => {}));
   watch('C', base() + '/cadrage/courant', v => { C = v; });
   watch('P', base() + '/perimetre/courant', v => { P = v; });
@@ -276,14 +276,23 @@ async function docxToMarkdown(f) {
   return { md, maths, images };
 }
 const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+function analysisNote() {
+  const a = D?.analyse; if (!a || P) return P ? '<p class="note">Analyse faite : l’agent propose le périmètre (étape « Périmètre »).</p>' : '';
+  if (a.etat === 'en-cours') return `<p class="note analysing"><span class="pulse"></span> L’agent lit le document pour trouver les notions et les prérequis, depuis <span class="tick" data-since="${esc(a.le)}"></span>. Continuez le cadrage pendant ce temps.</p>`;
+  if (a.etat === 'a-lancer') return `<p class="note" id="notstarted">L’analyse n’est pas partie : la page n’a pas pu prévenir l’agent. Cliquez sur « Analyser le document », ou écrivez dans la conversation : <code>${esc(commandWords('document-depose'))}</code> <button class="btn sec" type="button" data-copy="${esc(commandText('document-depose'))}">Copier</button></p>`;
+  if (a.etat === 'erreur') return `<p class="note">L’analyse a échoué${a.detail ? ' : ' + esc(a.detail) : ''}.</p>`;
+  return '';
+}
 function docsHTML() {
   const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}${d.origine ? ' · converti en Markdown depuis ' + esc(d.origine) : ''}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
   if (!editable()) return list;
+  const again = docs.length && D?.analyse?.etat !== 'en-cours' && !P ? `<button class="btn sec" type="button" id="analyse">Analyser le document</button>` : '';
   if (!assets) return `<p class="note drop-off">${assetsAsked ? 'Le dépôt de fichier n’est pas disponible dans cette vue. Ouvrez l’Atelier sur claude.ai, connecté avec le compte qui l’a créé, ou déposez le fichier dans la conversation.' : 'Chargement de la zone de dépôt…'}</p>${list}`;
-  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, Word (.docx, converti en Markdown), texte, Markdown ou image, 32 Mo au plus. Un cours avec des formules Word : exportez-le plutôt en PDF.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
+  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, Word (.docx, converti en Markdown), texte, Markdown ou image, 32 Mo au plus. Un cours avec des formules Word : exportez-le plutôt en PDF.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}${analysisNote()}${again}`;
 }
 async function uploadDocs(files) {
   if (!assets || !editable()) return;
+  const before = docs.length;
   for (const f of files) {
     if (docs.length >= 20) { dropMsg = 'Vingt fichiers au plus par Dossier.'; break; }
     if (OFFICE.has((f.name.split('.').pop() || '').toLowerCase())) { dropMsg = OFFICE_MSG(f.name); continue; }
@@ -311,8 +320,26 @@ async function uploadDocs(files) {
       dropMsg = e?.message || String(e);  // unsupported_type and others: the platform's words, never retried
     }
   }
+  if (docs.length > before) {
+    await saveNow(base() + '/cadrage/courant', C).catch(() => {});  // the references are stored before the agent is told
+    await startAnalysis();
+  }
   drawMain();
 }
+// The early reading of the documents: from the drop, the agent reads them and proposes the scope.
+async function startAnalysis(button) {
+  if (!cur || !docs.length) return;
+  const analyse = { etat: 'en-cours', le: nowIso() };
+  D = { ...D, analyse };
+  await saveNow(base(), { analyse, maj: nowIso(), par: 'page' }, true).catch(() => {});
+  const r = await sendCommand('document-depose', button || document.querySelector('[data-dropzone]') || $('#wmain'));
+  if (r.envoi !== 'envoyee') {  // not sent: nobody is reading; say so, with the button and the words to copy
+    D = { ...D, analyse: { etat: 'a-lancer', le: nowIso() } };
+    await saveNow(base(), { analyse: D.analyse, maj: nowIso(), par: 'page' }, true).catch(() => {});
+  }
+}
+const subjectSet = () => answers.B1 === 'no' ? !!String(answers.B2 || '').trim() : docs.length > 0;
+const analysing = () => !P && (D?.analyse?.etat === 'en-cours' || D?.statut === 'cadrage-valide');
 async function removeDoc(id) {
   docs = docs.filter(d => d.id !== id); saveCadrage();
   try { await assets?.delete(id); } catch {}  // the user's click; the reference is gone either way
@@ -331,7 +358,7 @@ const answerText = q => {
 function drawSteps() {
   const steps = INTAKE.steps;
   const items = steps.map((s, i) => [L(s.title), i]).concat([['Sorties', OUT()]]);
-  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', SCOPE()]);
+  items.push(['Périmètre', SCOPE()]);
   $('#wsteps').innerHTML = items.map(([t, i]) => {
     const curr = i === step;
     const done = i <= OUT() && (C?.valide || (!curr && i < step));
@@ -369,8 +396,22 @@ function drawOutputs() {
   return head + `<p class="why2">L’agent ne produit que ce que vous cochez ici. Le cours, les cartes et l’interro blanche sont recommandés ; les autres sorties coûtent du temps en plus. La mise en forme se choisit après la génération.</p>` + list + left + gate
     + `<div class="wnav"><button class="btn sec" type="button" data-s="${OUT() - 1}">Retour</button><button class="btn" type="button" id="validate" ${n && editable() ? '' : 'disabled'}>Valider et lancer la génération</button></div>`;
 }
+let scopeModalOff = false;  // the user closed the « J’analyse » window: the same text stays in the page
+// What the agent is doing while it reads the subject: the step, its detail, the time, the last events.
+function thinkingHTML(modal) {
+  const since = D?.analyse?.etat === 'en-cours' ? D.analyse.le : D?.commande?.le || nowIso();
+  const last = J.filter(e => e.a >= since).slice(-4).reverse();
+  const steps = last.length ? `<ol class="think">${last.map(e => `<li><span class="age">${esc(hhmm(e.a))}</span> ${esc(L(allSteps().find(x => x.key === e.etape)?.name) || e.etape)} : ${esc(e.detail)}</li>`).join('')}</ol>` : '<p class="note">L’agent ouvre le document dans la conversation ; ses étapes s’afficheront ici.</p>';
+  const inner = `<h2 id="mt">J’analyse toujours le sujet</h2><p>Je cherche les notions à couvrir et les prérequis éventuels. Vous validerez ma proposition ici.</p><p class="now"><span class="pulse"></span> En cours depuis <span class="tick" data-since="${esc(since)}"></span></p>${steps}`;
+  if (!modal) return `<h2>Périmètre</h2><div class="thinking">${inner}</div>`;
+  return `<h2>Périmètre</h2><div class="modal" id="thinking" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mbox">${inner}<div class="wnav"><button class="btn sec" type="button" data-mclose>Continuer le cadrage en attendant</button></div></div></div>`;
+}
 function drawScope() {
-  if (!P) return `<h2>Périmètre</h2><p class="why2">L’agent n’a pas encore proposé les notions. Il le fait après la validation du cadrage : suivez-le dans <a href="#suivi">Suivi</a>.</p>`;
+  if (!P) {
+    if (analysing()) return thinkingHTML(!scopeModalOff);
+    if (!subjectSet() && D?.statut === 'cadrage') return `<h2>Périmètre</h2><div class="gate" id="nosubject"><svg class="i"><use href="#i-warn"/></svg><span>Le sujet n’est pas défini : l’agent ne peut pas chercher les notions. Déposez un document ou écrivez la matière à l’étape « ${esc(L(INTAKE.steps.find(s => s.questions.some(q => q.id === 'B1')).title))} ».</span></div><div class="wnav"><button class="btn" type="button" data-s="${INTAKE.steps.findIndex(s => s.questions.some(q => q.id === 'B1'))}">Définir le sujet</button></div>`;
+    return `<h2>Périmètre</h2><p class="why2">L’agent propose les notions dès le dépôt du document, ou à la validation du cadrage si vous avez écrit la matière.</p>`;
+  }
   const can = D?.statut === 'perimetre';
   const dis = can ? '' : 'disabled';
   const rows = P.notions.map(n => `<label><input type="checkbox" data-keep="notions:${esc(n.id)}" ${n.garder ? 'checked' : ''} ${dis}><span><b>${esc(n.titre)}</b><small>${esc(n.source)}</small></span></label>` +
@@ -379,6 +420,7 @@ function drawScope() {
   const head = `<p class="count">Point de contrôle 2</p><h2>Les notions et les prérequis</h2><p class="why2">${P.sourceProgramme ? 'Source : ' + esc(P.sourceProgramme) + '. ' : ''}Décochez ce qui ne doit pas entrer dans le cours ; ajoutez ce qui manque. Chaque prérequis gardé aura un test, une page de rattrapage et des cartes.</p>`;
   const add = can ? `<div class="addrow"><select id="addtype" aria-label="Type"><option value="notion">Notion</option><option value="prerequis">Prérequis</option></select><input id="addtitle" type="text" aria-label="Notion ou prérequis à ajouter" placeholder="Ajouter une notion ou un prérequis"><button class="btn sec" type="button" id="addbtn">Ajouter</button></div>` : '';
   const end = P.valide ? (D?.statut === 'perimetre-valide' ? commandBox('perimetre-valide', 'Périmètre validé.', 'L’agent rédige le cours, les cartes et l’interro blanche, et les fait relire avant de les déposer ici (20 à 40 minutes).') : '<p class="note">Périmètre validé.</p>')
+    : D?.statut === 'cadrage' ? '<p class="note" id="scopelater">Proposition de l’agent, faite au dépôt du document. Vous la validerez juste après le cadrage.</p>'
     : `<div class="wnav"><button class="btn" type="button" id="scopeok" ${can ? '' : 'disabled'}>Valider le périmètre</button></div>`;
   return head + `<div class="scope">${rows}${adds}</div>` + add + end;
 }
@@ -465,6 +507,8 @@ $('#wmain').addEventListener('click', async e => {
   else if (b.dataset.undo) { unknownIds.delete(b.dataset.undo); saveCadrage(); drawMain(); }
   else if (b.dataset.s !== undefined) { step = +b.dataset.s; drawMain(true); }
   else if (b.dataset.resend) { b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll(); }
+  else if (b.dataset.mclose !== undefined) { scopeModalOff = true; step = 0; drawMain(true); }
+  else if (b.id === 'analyse') { b.disabled = true; await startAnalysis(b); drawMain(); }
   else if (b.id === 'validate') {
     saveCadrage();
     writePlan({ sorties: chosenOuts() });  // the outputs are in the plan before the agent starts, ticked or by default
@@ -948,7 +992,17 @@ function clock(iso) {
 setInterval(() => document.querySelectorAll('[data-since]').forEach(x => { x.textContent = clock(x.dataset.since); }), 1000);
 
 // ---- wiring ---------------------------------------------------------------------------------------
-function drawAll(focus) { drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
+let qModalOff = null;  // the question the user put aside (« Plus tard »)
+function drawQModal() {
+  const box = $('#qmodal'); if (!box) return;
+  const q = openQ();
+  if (!q || qModalOff === q.id) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Question de l’agent">${qCardHTML(q)}<div class="wnav"><button class="btn sec" type="button" data-qlater="${esc(q.id)}">Plus tard</button></div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-qlater]'); if (b) { qModalOff = b.dataset.qlater; drawQModal(); } });
+function drawAll(focus) {
+  drawQModal(); drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
 $('#dsel').addEventListener('change', e => open(e.target.value));
 $('#dnew').addEventListener('click', newDossier);
 addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#fichiers') drawSorties(); });

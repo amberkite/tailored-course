@@ -12,6 +12,15 @@
 - Saving one's own style is no longer offered: the database accepts the admin only, so another
   user's save would fail.
 - Génération lists only the generation (rounds and Périmètre), no longer the layout or the PDFs.
+- **Lot 2.** « D'où vient le sujet » is one or the other: a document (the drop zone) or the subject's
+  name (B2), never both; the recap reads the subject in the document. E1, E2 and F1 follow the
+  learner's age (`intake.json`, key `audience`): an adult gets adult themes, « Ce que ce cours doit lui
+  apporter », and a trainer or manager rather than a parent.
+- **Lot 3.** The drop starts the analysis: the page writes `analyse` on the Dossier and sends
+  « document déposé » (a button and the words to copy if it cannot). Périmètre has three screens: no
+  subject (a warning that leads to it), analysis running (a window « J’analyse toujours le sujet »
+  with the clock and the agent's last steps), the proposal (read-only until the intake is validated).
+  An agent's question opens in a window wherever the user is (« Plus tard » puts it aside).
 
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).

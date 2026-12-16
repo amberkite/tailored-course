@@ -597,7 +597,7 @@ def autotest():
     ok(all(st["nature"] in steps()["natures"] and st["where"] in ("conv", "page")
            for g in steps()["groups"] for st in g["steps"]), "step natures")
     # Each round is started by a command; « réponse donnée » (an answer to a question) starts none.
-    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]) - {"reponse"},
+    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]) - {"reponse", "document-depose"},
        "rounds started by commands")
     ok(announce("red", "fr") == "[IA] Rédaction" and announce("sym", "en") == "[Calculation] Checking the calculations",
        f"announce {announce('red', 'fr')}")

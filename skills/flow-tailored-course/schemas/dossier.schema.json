@@ -90,6 +90,33 @@
     }
    },
    "description": "The last command of the page: what was asked of the agent, when, and whether it reached it."
+  },
+  "analyse": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "etat",
+    "le"
+   ],
+   "description": "The early reading of the dropped documents: started by the page at the drop, ended by the agent.",
+   "properties": {
+    "etat": {
+     "enum": [
+      "en-cours",
+      "a-lancer",
+      "faite",
+      "erreur"
+     ]
+    },
+    "le": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "detail": {
+     "type": "string",
+     "maxLength": 300
+    }
+   }
   }
  }
 }

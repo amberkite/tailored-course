@@ -286,6 +286,12 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .ro{border:1.5px solid var(--rule);border-left:4px solid var(--violet);border-radius:8px;padding:10px 14px;margin:0 0 16px;background:var(--bg)}
 .support{margin-top:18px}
 .support .opts{display:grid;gap:6px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(20,22,28,.45);display:grid;place-items:center;padding:20px}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:12px;max-width:560px;width:100%;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.think{margin:10px 0 0;padding-left:18px;font-size:14px}
+.thinking{border:1.5px solid var(--rule);border-radius:10px;padding:14px 16px}
+.analysing{display:flex;gap:8px;align-items:center}
 .chosen{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
 .chosen li{border-left:3px solid var(--blue);padding:4px 10px}
 .chosen small{color:var(--soft);font-size:14px}
@@ -579,6 +585,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 </div></div>
 <div class="wrap dbar" id="dbar"><label for="dsel">Cours :</label><select id="dsel"><option value="">Chargement…</option></select><button type="button" id="dnew">Nouveau cours</button><span id="dsave" aria-live="polite"></span></div>
 
+<div class="modal" id="qmodal" hidden></div>
 <section class="view" id="v-methode">
   <div class="act" id="a1" data-act>
     <div class="pin">
