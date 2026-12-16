@@ -9,6 +9,8 @@
   and fields kept, no background for a white skin).
 - Tested by hand: Acrobat Reader (Windows) prints white; veraPDF 1.28.2 passes PDF/UA-1. A layer
   (optional content) was rejected: Acrobat needs the `/AS` key, which PDF/UA-1 forbids.
+- Accepted by Geoffroy: on the screen the answer zones take the tint and the coloured boxes darken a
+  little (at most about 4 %); a reader that ignores the Print flag prints the colour (one PDF only).
 
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).
