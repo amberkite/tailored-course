@@ -23,7 +23,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.16.2'
+  version: '0.18.1'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -80,7 +80,7 @@ capability your agent may lack, use the fallback and tell the user once:
 
 The user picks the outputs in the intake (block F). Recommend the minimum: course, deck, mock exam.
 
-**Skins (the look).** Five skins, one stylesheet each in `skins/`, chosen in the intake (F4, always asked, step 0) and written
+**Skins (the look).** Five skins, one stylesheet each in `skins/`, chosen once the content exists (F4, always asked, step 8) and written
 `skin: <name>` in the course header (or `--skin <name>` at render time, which wins):
 `basic` (default, no particular need: blue titles, tinted boxes), `clean` (calm, one accent colour, made for
 the screen), `lisible` (children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet,
@@ -197,52 +197,12 @@ block F the user chooses the outputs; recommend course + deck + mock exam. Close
 one-page recap of `references/intake.md` §4 and wait for an explicit yes. The recap states the
 cost (time and tokens) before that yes.
 
-**The style (F4 and F5 in one question) is never skipped.** Ask it in a turn of its own, even when
-the user says "you decide" for the rest, even when the brief already names a skin: show the four styles
-and wait for the answer. The renderer refuses a course whose header has neither `skin:` nor `profile:`
-(exit 2), so a skipped question stops the work at step 8. A style sets the skin and the four layout
-settings at once (`scripts/styles.py --list`): Standard, Airy, B&W condensed, Encyclopedia. Run
-`scripts/styles.py --recommend "<what the answers say>" --lang <fr|en>` (`references/intake.md` §3);
-it names the closest style, or "Custom, after <style>" with the settings that differ and one reason
-each (key `reasons`), since the recommendation is `layout.py --recommend`, named (Standard itself
-when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
-(question, names, descriptions; translate them faithfully for another language), the recommended
-style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
-`examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder
-is absent). Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or teenager who struggles,
-a dyslexic or low-vision reader, or with the skin `lisible` (`references/print.md` §0); if the user
-still chooses one, render it and let the `advice:` line of the renderer stand.
+**The style is not asked here.** It is a form of output, chosen once the content exists, at
+step 8 (ADR 0006 of the repository, `docs/adr/`). What the intake learns about the
+learner (age, struggles, reading needs said freely) feeds the recommendation there.
 
-English:
-> Which style for the course? Choose a style, then adjust its settings if needed.
-> a) Standard: printable A4, 10.5 pt, small margins, medium spacing, in colour
-> b) Airy: Standard larger and airier, 12 pt, wide line spacing
-> c) B&W condensed: black and white, 10 pt, compact, small writing lines; saves ink and paper
-> d) Encyclopedia: a Times face, large titles in small capitals, a dropped capital per section, 12 pt
-> Recommended for this learner: {label} ({reasons in one line}). Or adjust a setting.
-> A reading need (dyslexia, low vision)? Say it if you wish: the style takes it into account.
-
-French:
-> Quel style pour le cours ? Choisissez un style, puis ajustez ses réglages si besoin.
-> a) Standard : A4 imprimable, 10,5 pt, petites marges, espacement moyen, en couleur
-> b) Aéré : le standard en plus grand et plus aéré, 12 pt, interligne large
-> c) N&B condensé : noir et blanc, 10 pt, compact, petites lignes pour écrire ; économise l'encre et le papier
-> d) Encyclopédie : police Times, grands titres en petites capitales, lettrine au début de chaque section, 12 pt
-> Recommandé pour cet apprenant : {label} ({raisons en une ligne}). Ou ajustez un réglage.
-> Un besoin de lecture (dyslexie, basse vision) ? Dites-le si vous le souhaitez : le style en tiendra compte.
-
-**With the Atelier** (optional, `references/workshop.md`): the same questions are asked in the page's
-step-by-step intake, and the style is seen on a sample page rendered by the same engine before the
-user confirms it. The conversation stays the reference: everything the page does, the questions
-above do too.
-
-Write the style in the header of `course.md` and of the mock-exam sources with the lines of
-`scripts/styles.py --header <style> [--set size=12,...]` (`skin:`, `profile:`, then each setting that
-differs from the profile), and the `"skin"` key of `practice.json` and `simulation.json`. The course and
-the mock exam may each have their own style (the Atelier lets the user choose per output); the tablet
-is a setting (`support: tablet`), not a style.
 - **Done when**: the user has said yes to the recap, which lists audience, subject and source,
-  deadline, known gaps, profile, conditions, **the line "Style" with the style the user chose (F4, F5)** and the chosen outputs.
+  deadline, known gaps, profile, conditions and the chosen outputs.
 - **Human checkpoint**: nothing is produced before that yes.
 
 ### 1. Identify the subject matter
@@ -415,17 +375,62 @@ numbers. Verify the answers like step 4.
   the exam, and no statement shares a formula or 8 words with the course.
 
 ### 8. Render
+**First, the style (F4 and F5 in one question), never skipped.** The content is written: ask it in a
+turn of its own, before the first PDF, even when
+the user says "you decide" for the rest, even when the brief already names a skin: show the four styles
+and wait for the answer. The renderer refuses a course whose header has neither `skin:` nor `profile:`
+(exit 2), so a skipped question stops the work here. A style sets the skin and the four layout
+settings at once (`scripts/styles.py --list`): Standard, Airy, B&W condensed, Encyclopedia. Run
+`scripts/styles.py --recommend "<what the answers say>" --lang <fr|en>` (`references/intake.md` §3);
+it names the closest style, or "Custom, after <style>" with the settings that differ and one reason
+each (key `reasons`), since the recommendation is `layout.py --recommend`, named (Standard itself
+when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
+(question, names, descriptions; translate them faithfully for another language), the recommended
+style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
+`examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder
+is absent). Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or teenager who struggles,
+a dyslexic or low-vision reader, or with the skin `lisible` (`references/print.md` §0); if the user
+still chooses one, render it and let the `advice:` line of the renderer stand.
+
+English:
+> Which style for the course? Choose a style, then adjust its settings if needed.
+> a) Standard: printable A4, 10.5 pt, small margins, medium spacing, in colour
+> b) Airy: Standard larger and airier, 12 pt, wide line spacing
+> c) B&W condensed: black and white, 10 pt, compact, small writing lines; saves ink and paper
+> d) Encyclopedia: a Times face, large titles in small capitals, a dropped capital per section, 12 pt
+> Recommended for this learner: {label} ({reasons in one line}). Or adjust a setting.
+> A reading need (dyslexia, low vision)? Say it if you wish: the style takes it into account.
+
+French:
+> Quel style pour le cours ? Choisissez un style, puis ajustez ses réglages si besoin.
+> a) Standard : A4 imprimable, 10,5 pt, petites marges, espacement moyen, en couleur
+> b) Aéré : le standard en plus grand et plus aéré, 12 pt, interligne large
+> c) N&B condensé : noir et blanc, 10 pt, compact, petites lignes pour écrire ; économise l'encre et le papier
+> d) Encyclopédie : police Times, grands titres en petites capitales, lettrine au début de chaque section, 12 pt
+> Recommandé pour cet apprenant : {label} ({raisons en une ligne}). Ou ajustez un réglage.
+> Un besoin de lecture (dyslexie, basse vision) ? Dites-le si vous le souhaitez : le style en tiendra compte.
+
+**With the Atelier** (optional, `references/workshop.md`): the same question is asked in the page's
+« Mise en forme » step, after the generation, and the style is seen on a sample page rendered by the same engine before the
+user confirms it. The conversation stays the reference: everything the page does, the questions
+above do too.
+
+Write the style in the header of `course.md` and of the mock-exam sources with the lines of
+`scripts/styles.py --header <style> [--set size=12,...]` (or `scripts/styles.py header DOSSIER.json` with the Atelier) (`skin:`, `profile:`, then each setting that
+differs from the profile), and the `"skin"` key of `practice.json` and `simulation.json`. The course and
+the mock exam may each have their own style (the Atelier lets the user choose per output); the tablet
+is a setting (`support: tablet`), not a style.
 ```bash
 # skin and layout come from each header (`skin:`, `profile:`, `size:`...), or add the same options
 # (--skin, --profile, --support, --size, --density, --writing) to every command below.
-# A header with neither `skin:` nor `profile:` is refused (exit 2): go back to F4 and F5 (step 0).
+# A header with neither `skin:` nor `profile:` is refused (exit 2): ask the style first (below).
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/course.md "<YYMMDD>_<Subject>_Course.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam.md "<YYMMDD>_<Subject>_MockExam.pdf"
 python3 "$SKILL_DIR/scripts/render_pdf.py" Components/mock-exam-answers.md "<YYMMDD>_<Subject>_MockExam_Answers.pdf"
 python3 "$SKILL_DIR/scripts/build_deck.py" Components/cards.json "<YYMMDD>_<Subject>_Deck.apkg"
 ```
 **Choice guard.** Both engines refuse to render a source whose header has neither `skin:` nor
-`profile:` when no `--skin` or `--profile` is given (exit 2, "ask the user the style (intake F4) and the
+`profile:` when no `--skin` or `--profile` is given (exit 2, "ask the user the style (F4) and the
 layout (F5), then write `skin:` and `profile:` in the header"). Ask F4 and F5, write the answers, render
 again. `--defaults` renders anyway with the default (profile `eco`, skin `basic`) and says so on the output:
 only when the user asked for the defaults in so many words.
@@ -466,7 +471,7 @@ on the 5 to 7-page example, 0 to 5 pages, at most 4.2 %, on an 80-page course); 
 ```bash
 python3 "$SKILL_DIR/scripts/build_layout_explorer.py" Components/course.md "<YYMMDD>_<Subject>_Layout_explorer.html"
 ```
-The starred combination is the one of the course header (the style chosen in the intake), never a
+The starred combination is the one of the course header (the style chosen at step 8), never a
 second recommendation.
 It needs the network for the pinned libraries (CDN with integrity hashes), unless `assets/offline/` or
 `--offline-assets <folder>` provides them. Example: `examples/layout/Layout_explorer.html` (on GitHub when
@@ -559,7 +564,7 @@ profile data in any export.
 | `references/audiences.md` | steps 2 to 4 |
 | `references/principles.md` | step 3, and section 0 of the course |
 | `references/presentation.md` | steps 3, 5, 8 (skins: §6) |
-| `references/print.md` | steps 0 (F4, F5), 3, 5, 8: the default `eco` and where the readability rules stay required (§0), evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
+| `references/print.md` | steps 3, 5, 8 (F4, F5): the default `eco` and where the readability rules stay required (§0), evidence-based rules for paper (labels in figures, faded examples, type size, line length) and the layout settings (§5) |
 | `references/course-structure.md` | steps 3, 4 |
 | `references/anki-guide.md` | steps 4 (section 6), 6 |
 | `references/mock-exam.md` | step 7 |

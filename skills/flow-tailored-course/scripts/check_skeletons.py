@@ -49,16 +49,20 @@ def problems(tu_text, vous_text):
     return bad
 
 
-def check():
+def check(texts):
+    """The problems of every pair; `texts` maps a template file name to its text."""
     bad = []
     for tu, vous in PAIRS:
-        bad += [f"{vous}: {p}" for p in problems((TEMPLATES / tu).read_text(encoding="utf-8"),
-                                                  (TEMPLATES / vous).read_text(encoding="utf-8"))]
+        bad += [f"{vous}: {p}" for p in problems(texts[tu], texts[vous])]
     return bad
 
 
+def main():
+    return {name: (TEMPLATES / name).read_text(encoding="utf-8") for pair in PAIRS for name in pair}
+
+
 def autotest():
-    bad = check()
+    bad = check(main())
     tu = "# A\n**Q1.** Réponds. <!-- rating -->\n<!-- zone: 2 -->\n[notes](#les-notes-comment-te-juger)\n"
     if problems(tu, tu.replace("Réponds", "Répondez").replace("-te-", "-vous-")):
         bad.append("a faithful « vous » copy was refused")
@@ -76,6 +80,6 @@ def autotest():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--autotest"]:
         sys.exit(autotest())
-    found = check()
+    found = check(main())
     print("\n".join(found) or "skeletons: ok")
     sys.exit(1 if found else 0)

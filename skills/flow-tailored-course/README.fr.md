@@ -106,7 +106,7 @@ tout, habillage compris : `eco` (basic, 10,5, compacte, normales : le défaut), 
 compacte, normales), `adult-tablet` (clean, tablette, 12, standard, petites), `quick-review` (basic, 12,
 compacte, petites). Écrire `skin:` et `profile:` (et tout réglage à forcer) dans l'en-tête du cours, ou
 passer `--skin`, `--profile`, `--support`, `--size`, `--density`, `--writing` au rendu : option, puis
-en-tête, puis profil, puis défaut. L'accueil pose les deux questions (F4, F5) et recommande un profil
+en-tête, puis profil, puis défaut. Une fois le contenu écrit, la question du style pose les deux (F4, F5) et recommande un profil
 avec une raison par réglage (`scripts/layout.py`, sources dans `references/print.md`) : `eco` quand rien
 n'oriente ailleurs. **Un en-tête sans `skin:` ni `profile:` est refusé** (code 2) : l'habillage et la mise
 en page sont le choix de l'utilisateur ; `--defaults` le rend quand même avec `eco` et le dit.

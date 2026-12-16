@@ -33,14 +33,18 @@
   "perimetre-valide": {
    "fr": "périmètre validé",
    "en": "scope validated"
+  },
+  "reponse": {
+   "fr": "réponse donnée",
+   "en": "answer given"
   }
  },
  "groups": [
   {
    "key": "page",
    "title": {
-    "fr": "Vous, dans cette page",
-    "en": "You, in this page"
+    "fr": "Vous : sujet et sorties",
+    "en": "You: subject and outputs"
    },
    "sub": {
     "fr": "avant que l’agent écrive quoi que ce soit",
@@ -51,28 +55,14 @@
     {
      "key": "cad",
      "name": {
-      "fr": "Cadrage",
-      "en": "Intake"
+      "fr": "Sujet et sorties",
+      "en": "Subject and outputs"
      },
      "nature": "you",
      "where": "page",
      "what": {
-      "fr": "Six étapes de questions.",
-      "en": "Six steps of questions."
-     },
-     "skill": "§0"
-    },
-    {
-     "key": "sty",
-     "name": {
-      "fr": "Style recommandé",
-      "en": "Recommended style"
-     },
-     "nature": "calc",
-     "where": "page",
-     "what": {
-      "fr": "Calculé d’après l’âge et le support (styles.py).",
-      "en": "Computed from the age and the medium (styles.py)."
+      "fr": "Six étapes de questions, puis les sorties attendues.",
+      "en": "Six steps of questions, then the expected outputs."
      },
      "skill": "§0"
     }
@@ -263,8 +253,8 @@
   {
    "key": "end",
    "title": {
-    "fr": "Dans cette page, puis vous",
-    "en": "In this page, then you"
+    "fr": "Vous, dans cette page : mise en forme et PDF",
+    "en": "You, in this page: layout and PDF"
    },
    "sub": {
     "fr": "sans relancer l’agent",
@@ -272,6 +262,20 @@
    },
    "startedBy": null,
    "steps": [
+    {
+     "key": "sty",
+     "name": {
+      "fr": "Mise en forme",
+      "en": "Layout"
+     },
+     "nature": "you",
+     "where": "page",
+     "what": {
+      "fr": "Sur le cours généré : un style proposé d’après l’âge et le support, que vous confirmez ou changez.",
+      "en": "On the generated course: a style proposed from the age and the medium, which you confirm or change."
+     },
+     "skill": "§0"
+    },
     {
      "key": "pdf",
      "name": {

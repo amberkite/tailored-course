@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.2 - 2026-12-15
+## 0.18.1 - 2026-12-16
 **The Training page, tested in a real Safari; its cards follow the dark mode.**
 - **Dark exercise cards (plain design):** in a dark system scheme the exercise and simulation cards
   turned the page dark but stayed white. The training builder now turns the fixed colours of the two
@@ -10,8 +10,54 @@
 - **Safari test:** `scripts/test_training_safari.py` (repository root) checks the five scenarios
   validated on 2026-12-15 (no script error and no request, contrast of at least 4.5:1, a ticked box
   survives a reload, Page Down reaches the summary, the solution shows with MathML) in Safari through
-  safaridriver, light then dark, on GitHub's macOS runners; `--browser chromium` runs the same checks
-  where there is no Safari.
+  safaridriver, light then dark, on a Mac (GitHub's macOS runners never start a job for this
+  repository: every macOS job so far was cancelled without a runner); `--browser chromium` runs the
+  same checks where there is no Safari, and its `--autotest` runs in CI.
+
+## 0.18.0 - 2026-12-16
+**The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).
+- The conversation asks the style (F4, F5) at step 8, before the first PDF, no longer in the intake;
+  the Atelier already did so since 0.17.0 (« Mise en forme » after the generation). The intake recap
+  has no « Style » line any more.
+- `dossier.py header` and `dossier.py skin` move to `styles.py header` and `styles.py skin` (same
+  arguments): the Dossier no longer knows the styles, the presentation reads the Dossier's plan.
+- `dossier.py event` and `exchange` take their time from the command (the course rules read no clock).
+
+## 0.17.0 - 2026-12-15
+**The Atelier takes the course document.**
+- **The Atelier follows the five steps in order** (Geoffroy, 2026-12-15): 1 Sujet, 2 Sorties attendues,
+  3 Génération, 4 Mise en forme, 5 PDF. Tabs: Méthode, « 1-2 Sujet et sorties », « 3 Génération »,
+  « 4 Mise en forme », « 5 PDF et fichiers ». Validating the intake no longer waits for a style; the
+  layout is chosen on the generated course, and Suivi shows « Mise en forme » after the generation.
+  The plan, with its outputs, is written when the intake is validated.
+- **Outputs chosen in the Cadrage, before production.** A new wizard step, « Ce que l’apprenant aura
+  en main », comes after the questions and before « Vérifiez avant de valider »; the check page lists
+  the outputs with « Modifier ». The last tab is now **Fichiers** (chosen outputs read-only, downloads);
+  an old `#sorties` link opens it. Tab order: Méthode, Cadrage, Style, Suivi, Fichiers.
+- **Drop zone at question B1** (« Avez-vous un document de cours ? »): an editor drops a PDF, text,
+  Markdown or image file (the page's `assets` capability); the page lists it with its size, keeps
+  its reference in `cadrage.documents` and answers B1 « oui ». A type the platform refuses: its
+  message is shown as it is, never retried. A Word, OpenDocument or PowerPoint file is stopped before
+  the upload (the platform takes none) with the way out: export it as PDF, or join it in the conversation.
+- **A .docx is converted to Markdown in the page** (mammoth.js 1.13.1, BSD-2-Clause, pinned in
+  `build_workshop.py`, served as `vendor/`): only the Markdown is uploaded, `documents[].origine`
+  keeps the original name. Word equations (OMML) are lost: the page says so and advises PDF for a
+  course with formulas. The file picker takes any file; each refusal says what to do. « Supprimer » removes the reference and the file.
+  Without the capability the page shows no zone and the hint sends to the conversation.
+- **Feedback loop in Suivi** (4 scenarios validated 2026-12-15): « reçue par l'agent à HH:MM » after
+  the first event, the current step with its animation (still when less motion is asked) and the
+  time since it started (a clock that moves every second), each step done with its real result, an error with a cross, and after 10
+  minutes without news the sentence to copy into the conversation.
+- **The agent's questions and messages live in the Atelier** (5 scenarios validated 2026-12-15):
+  `schemas/echange.schema.json`, `dossier.py question` and `message`. The page shows a question as a
+  card with buttons (Suivi and Cadrage, the turn says « À vous »), writes the answer in the Dossier and
+  sends « réponse donnée », or shows the words to copy; the card stays, closed, until the agent reads
+  the answer (`lu`). Suivi lists every exchange. The validator now checks `minItems`.
+- **The agent reads it:** `references/workshop.md` §4 (`read_asset(id)`), and the intake recap names
+  the dropped files. `schemas/cadrage.schema.json` gains `documents` (20 at most).
+- **Declaration:** `assets: {}` joins `db`, `downloads` and `comments` (§3).
+- **Test:** `scripts/test_workshop_page.py` runs the page on a mock runtime in Chromium (drop,
+  refused type, delete, no zone without the capability).
 
 ## 0.16.1 - 2026-12-15
 **A way back from every catch-up page.**

@@ -16,6 +16,7 @@ Python standard library only. Output, in dist/atelier/ by default (ignored by gi
                                                     Pyodide 0.29.3; its standard library in base64 JSON
                                                     (an artifact does not serve .zip or .whl files)
     pdfjs/pdf.min.js, pdf.worker.min.js            pdf.js 3.11.174 (pdfjs-dist), to show the pages
+    vendor/mammoth.browser.min.js                  mammoth.js 1.13.1 (BSD-2): a dropped .docx becomes Markdown
     fonts/                                          the skill's fonts and Typst's own (NewCMMath, DejaVu
                                                     Sans Mono: the web compiler has no embedded fonts)
     assets.json                                     the engine files with size and sha256 (progress bar)
@@ -60,6 +61,9 @@ PYODIDE = ("pyodide-0.29.3.tgz", "https://registry.npmjs.org/pyodide/-/pyodide-0
 PDFJS = ("pdfjs-dist-3.11.174.tgz", "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-3.11.174.tgz",
          "11402926f38e7d5c71e63f4c3fdcfcb9172afd5bd202900994cecfa8ee7a98c4")
 PDFJS_FILES = ("pdf.min.js", "pdf.worker.min.js")
+# mammoth.js (BSD-2-Clause): the page converts a dropped .docx to Markdown before the upload.
+MAMMOTH = ("mammoth-1.13.1.tgz", "https://registry.npmjs.org/mammoth/-/mammoth-1.13.1.tgz",
+           "1cd9a789b525f3e1ea57a1d3a0f7362170378dc784762d728d6e4a4ea7ac1395")
 PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "pyodide-lock.json")
 JSD = "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/"
 PYPI = "https://files.pythonhosted.org/packages/py3/"
@@ -195,6 +199,12 @@ def pdfjs_files(tgz):
         return {n: t.extractfile("package/build/" + n).read() for n in PDFJS_FILES}
 
 
+def mammoth_files(tgz):
+    with tarfile.open(fileobj=io.BytesIO(tgz), mode="r:gz") as t:
+        return {"mammoth.browser.min.js": t.extractfile("package/mammoth.browser.min.js").read(),
+                "mammoth.LICENSE": t.extractfile("package/LICENSE").read()}
+
+
 def typst_ts(folder):
     sums = {}
     sf = folder / "SHA256SUMS"
@@ -259,6 +269,7 @@ def build(args):
         tgz = fetch(PYODIDE[0], PYODIDE[1], PYODIDE[2], cache)
     files.update({"py/" + k: v for k, v in pyodide_files(tgz).items()})
     files.update({"pdfjs/" + k: v for k, v in pdfjs_files(fetch(PDFJS[0], PDFJS[1], PDFJS[2], cache, local)).items()})
+    files.update({"vendor/" + k: v for k, v in mammoth_files(fetch(*MAMMOTH, cache, local)).items()})
     files.update({"tc/" + k: v for k, v in typst_ts(Path(args.typst_ts)).items()})
     files.update({"fonts/" + k: v for k, v in fonts(cache, local).items()})
     wheels = {n: fetch(n, wheel_url(n), h, cache, local) for n, h in WHEELS.items()}

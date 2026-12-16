@@ -121,7 +121,7 @@ def check_profile(name):
         return None
     n = str(name).strip().lower()
     if n not in PROFILES:
-        hint = (" (an unfilled template placeholder: ask the user the style, intake F4, and the layout, F5)"
+        hint = (" (an unfilled template placeholder: ask the user the style, F4, and the layout, F5)"
                 if "{{" in str(name) else "")
         raise LayoutError(f"unknown profile '{name}'; admitted profiles: {', '.join(PROFILES)}{hint}")
     return n

@@ -1,0 +1,83 @@
+<p align="center"><b>English</b> · <a href="architecture.fr.md">Français</a></p>
+
+# Architecture: contexts, debts and the ratchet
+
+`flow-tailored-course` grew as a set of commands. This page maps its modules onto the value chain of
+a course, counts the architecture debts of each context, and states the plan that pays them back.
+No big rewrite: new code follows the rules, old code moves one context at a time, and a ratchet stops
+any count from growing.
+
+```sh
+python scripts/audit_architecture.py           # the table below, measured now
+python scripts/audit_architecture.py --check   # CI: fails if any count rose above the baseline
+python scripts/audit_architecture.py --lower   # after a fix: the new, lower baseline
+```
+
+The baseline is [`architecture-baseline.json`](architecture-baseline.json). Lowering it goes in the
+same commit as the fix. Raising it is never automatic: it needs a reason in the pull request.
+
+## The value chain
+
+| # | Context | What it holds | Modules |
+|---|---|---|---|
+| 1 | source | reading the learner's material, safely | `read_source` |
+| 2 | course | the course and its rules: the Dossier, no quiz leak, every number computed, marks that add up, skeletons in step | `dossier`, `quiz_leak`, `mock_check`, `numbers_in`, `check_skeletons` |
+| 3 | presentation | how a course looks: skins, the four layout settings, styles | `layout`, `skins`, `styles` |
+| 4 | rendering | the course PDF and its navigation | `render_pdf`, `render_typst`, `autolinks`, `pdf_fields`, `svg_kit`, `taste_kit`, `page_guard` |
+| 5 | practice | the HTML pages and the deck the learner trains with | `build_practice_html`, `build_simulation_html`, `build_training_html`, `build_deck` |
+| 6 | exports | other uses of the same course | `export_notebooklm`, `export_video_storyboard` |
+| - | shared | infrastructure; imports no context | `cdn_assets`, the pinned bricks under `assets/` (ADR 0004) |
+| - | surfaces | outside the chain, may read everything | the Atelier (`workshop/`), `build_layout_explorer` |
+
+A context may import itself, an earlier context and `shared`; never a later one.
+
+## The counts (measured 2026-12-16)
+
+| Context | Modules | upstream imports | cycles | network | disk | clock | unsourced numbers |
+|---|---|---|---|---|---|---|---|
+| source | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| course | 5 | 0 | 0 | 0 | 9 | 0 | 0 |
+| presentation | 3 | 0 | 0 | 0 | 6 | 0 | 6 |
+| rendering | 7 | 0 | 1 | 0 | 33 | 0 | 4 |
+| practice | 4 | 0 | 0 | 0 | 25 | 0 | 0 |
+| exports | 2 | 0 | 0 | 0 | 11 | 0 | 1 |
+| shared | 6 | 0 | 0 | 0 | 11 | 0 | 2 |
+| surfaces | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **total** | 31 | **0** | **1** | **0** | **95** | **0** | **14** |
+
+- **upstream imports**: none left; `dossier` (course) used to import `styles` (presentation) to name
+  the chosen style. Since ADR 0006 the style is chosen at the render step and `styles` reads the plan.
+- **cycles**: `autolinks`, `render_pdf` and `render_typst` import each other.
+- **disk**: file reads and writes outside a command's shell (`main`, `autotest`) and outside an
+  adapter. Every script is still a command whose core is not split from its shell.
+- **clock**: none left; `dossier` used to read `datetime.now` in its core, the command now passes the time in.
+- **unsourced numbers**: module constants that set the output (`LINE_HEIGHT`, `SPACING`, `PAGE`,
+  `ASCENT`...) with no source in the docstring or on their line.
+
+Not counted by the tool, checked by hand:
+
+- **Words.** `GLOSSARY.md` has one list for the whole skill. "Profile" means two things: the
+  learner's profile (intake) and a layout profile (`eco`, `pupil`...); two layout profiles are named
+  after learners (`pupil`, `struggling-child`). The Dossier's documents and fields keep French names
+  (`cadrage`, `perimetre`, `partie`, `etat`) in an English repository.
+- **Scenarios.** 32 scripts carry a self-test, none written as Given / When / Then.
+- **The agent.** The method itself (intake, plan, writing) is carried out by the agent following
+  `SKILL.md`; the code checks what the agent wrote. The rules that can be checked live in the
+  course context, which is why it is the first to clean.
+
+## The plan, most valuable first
+
+1. **course**: `check_skeletons` now reads its templates in its shell (done in the commit that adds
+   this page); the three other checks were already pure. What is left is `dossier`, to clean once the
+   open Atelier work on it has landed: the style is no longer asked in the intake but at the render
+   step, and the output plan moves to presentation ([ADR 0006](adr/0006-style-chosen-after-content.md); removes the upstream import); the time of an event is passed in, not read (clock); reading and writing
+   files moves to the command shell (disk). The clock is done: the time of a journal entry or an exchange is passed in. The course rules then run as pure functions.
+2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
+   course reader to its own module.
+3. **presentation**: source the 6 layout numbers (`references/print.md` or the maintainer's
+   calibration, dated).
+4. **practice** and **exports**: split core from shell, page by page, when a page is next changed.
+5. **words**: one glossary section per context, "profile" split in two, the Dossier names in
+   English with a reader that still accepts the old ones.
+
+Each step lowers the baseline in the same commit.

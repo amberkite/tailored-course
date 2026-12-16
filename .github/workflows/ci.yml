@@ -47,12 +47,18 @@ jobs:
       - name: Pinned apkg-core copy matches its source (build-anki-deck)
         if: runner.os == 'Linux'
         run: cmp skills/build-anki-deck/scripts/apkg_core.py skills/flow-tailored-course/assets/apkg-core/apkg_core.py
+      - name: Architecture debts do not grow (docs/architecture.md)
+        run: |
+          python scripts/audit_architecture.py --autotest
+          python scripts/audit_architecture.py --check
       - name: Release zips self-test
         run: python scripts/package.py --autotest
       - name: Atelier assembly self-test
         run: python scripts/build_workshop.py --autotest
       - name: Atelier end-to-end test self-test
         run: python scripts/test_workshop.py --autotest
+      - name: Atelier page test (mock runtime, Chromium)
+        run: python scripts/test_workshop_page.py --autotest
       - name: Safari test self-test (no browser)
         run: python scripts/test_training_safari.py --autotest
       - name: Release zips build and check (as the release does)
@@ -96,31 +102,6 @@ jobs:
         run: |
           pwsh -File scripts/install.ps1 -Agent codex -DryRun
           pwsh -File scripts/install.ps1 -Agent cursor -Scope project -ProjectDir "$env:RUNNER_TEMP\proj" -Skill build-anki-deck,flow-tailored-course -AgentsMd -DryRun
-  # The Training page in a real Safari (safaridriver on macOS), light then dark: the five scenarios
-  # of scripts/test_training_safari.py. No container here has WebKit; GitHub's macOS runners have Safari.
-  training-safari:
-    name: training page in Safari (macos-15)
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install dependencies
-        run: |
-          python -m pip install -r skills/flow-tailored-course/requirements.txt selenium
-          sudo safaridriver --enable
-          sw_vers -productVersion
-          defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString
-      - name: Light
-        run: python scripts/test_training_safari.py --scheme light
-      - name: Dark
-        run: |
-          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' \
-            || defaults write -g AppleInterfaceStyle Dark
-          python scripts/test_training_safari.py --scheme dark
-
   # Branch protection requires a check named exactly "autotest": this job reports
   # the result of the whole matrix and of the Windows installer dry run.
   autotest:

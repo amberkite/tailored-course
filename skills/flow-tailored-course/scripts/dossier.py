@@ -13,8 +13,6 @@ that exchange, so the agent (CPython) and the page (the same file under Pyodide)
     event ID STEP DETAIL [--etat fait|en-cours|erreur|attente] [--tour N]
                            the db_write call that adds one event to the Dossier's journal
     recap DOSSIER.json     the recap of references/intake.md §4, from a Dossier export (below)
-    header DOSSIER.json [--objet cours|interro]   the header lines of course.md (or of the mock exam) for the style of the plan
-    skin DOSSIER.json --objet cartes              the skin of an output (cartes: the "skin" key of cards.json)
     pack COMPONENTS ID N   bundle Components/ as version N of the Dossier ID: writes the manifest and
                            the db_write calls (ops-NN.json, at most 180 000 bytes of text each), and
                            the same bundle as one file for an artifact upload (vN.json)
@@ -44,7 +42,7 @@ SCHEMAS = SKILL / "schemas"
 TEMPLATES = SKILL / "templates"
 sys.path.insert(0, str(HERE))
 
-KINDS = ("dossier", "cadrage", "perimetre", "plan", "composants", "partie", "journal")
+KINDS = ("dossier", "cadrage", "perimetre", "plan", "composants", "partie", "journal", "echange")
 STATUSES = ("cadrage", "cadrage-valide", "perimetre", "perimetre-valide", "redaction", "a-relire", "relu",
             "livre")
 # Who acts at each status: the user in the page, or the agent in the conversation.
@@ -82,9 +80,10 @@ def announce(key, lang="en"):
 def event(dossier_id, key, detail, etat="en-cours", tour=None, at=None):
     """The db_write op that adds one event to dossiers/{id}/journal: a new document each time (no
     ifVersion needed), named by its UTC time so that the page sorts them."""
-    import datetime
     step(key)
-    now = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    if not at:
+        raise DossierError("the time of the entry is passed in (at=...): the command reads the clock, not the rule")
+    now = at
     stamp = re.sub(r"[^0-9]", "", now)[:20]
     data = {"schema": "journal/1", "etape": key, "etat": etat, "detail": detail[:300], "a": now}
     if tour:
@@ -93,6 +92,34 @@ def event(dossier_id, key, detail, etat="en-cours", tour=None, at=None):
     if problems:
         raise DossierError("; ".join(problems))
     return {"op": "set", "path": f"dossiers/{dossier_id}/journal/{stamp}-{key}", "data": data}
+
+
+def exchange(dossier_id, texte, options=None, recommande=None, raison=None, at=None):
+    """The db_write op of one exchange shown in the Atelier: a question (options "cle|libellé|conséquence",
+    2 to 4, one recommended) or, without options, a message. The page writes the answer in the same
+    document; read it there (references/workshop.md §4)."""
+    if not at:
+        raise DossierError("the time of the entry is passed in (at=...): the command reads the clock, not the rule")
+    now = at
+    stamp = re.sub(r"[^0-9]", "", now)[:20]
+    data = {"schema": "echange/1", "type": "question" if options else "message", "texte": texte, "a": now}
+    if options:
+        opts = []
+        for o in options:
+            parts = [x.strip() for x in o.split("|")]
+            if len(parts) < 2 or not parts[0] or not parts[1]:
+                raise DossierError(f"option '{o}': write it cle|libellé|conséquence")
+            opts.append({"cle": parts[0], "libelle": parts[1], **({"consequence": parts[2]} if len(parts) > 2 and parts[2] else {})})
+        data["options"] = opts
+        if recommande not in [o["cle"] for o in opts]:
+            raise DossierError(f"--recommande must be one of {[o['cle'] for o in opts]}")
+        data["recommande"] = recommande
+        if raison:
+            data["raison"] = raison
+    problems = validate("echange", data)
+    if problems:
+        raise DossierError("; ".join(problems))
+    return {"op": "set", "path": f"dossiers/{dossier_id}/echanges/{stamp}-{'q' if options else 'm'}", "data": data}
 
 
 class DossierError(Exception):
@@ -110,7 +137,7 @@ def schema(kind):
 def _check(value, sch, path, errors):
     """The subset of JSON Schema the schemas use (local $ref to $defs inlined first): type, const, enum, required, properties,
     additionalProperties (bool or schema), propertyNames, items, minLength, maxLength, pattern,
-    minimum, maxItems, not."""
+    minimum, minItems, maxItems, not."""
     t = sch.get("type")
     types = {"object": dict, "array": list, "string": str, "boolean": bool}
     if t == "integer":
@@ -141,6 +168,8 @@ def _check(value, sch, path, errors):
     if isinstance(value, list):
         if "maxItems" in sch and len(value) > sch["maxItems"]:
             errors.append(f"{path}: more than {sch['maxItems']} items")
+        if "minItems" in sch and len(value) < sch["minItems"]:
+            errors.append(f"{path}: fewer than {sch['minItems']} items")
         for i, v in enumerate(value):
             if "items" in sch:
                 _check(v, sch["items"], f"{path}[{i}]", errors)
@@ -201,20 +230,19 @@ def answer_text(qid, value, lang):
     return value
 
 
-# ---- recap and header ----------------------------------------------------------------------------
+# ---- recap --------------------------------------------------------------------------------
 
 RECAP = {
     "fr": ("COURS SUR MESURE - RÉCAPITULATIF", "Pour", "utilisé par", "Matière", "source", "Notions (dans l'ordre)",
            "Prérequis (testés d'abord, une page de rattrapage chacun)", "But et échéance", "aucune",
            "Point de départ", "lacunes", "acquis", "brouillon", "Apprenant", "centres d'intérêt", "objectif",
-           "inspiration", "humour", "Conditions", "cartes sur", "Style", "style", "habillage",
-           "mise en page", "Sorties", "À compléter", "Confidentialité",
+           "inspiration", "humour", "Conditions", "cartes sur", "Sorties", "À compléter", "Confidentialité",
            "le cadrage est gardé dans la base de votre Atelier (claude.ai) ; les besoins de lecture n'y sont pas "
            "écrits, seul le style l'est ; les exports ne portent que le cours."),
     "en": ("TAILORED COURSE - RECAP", "For", "used by", "Subject", "source", "Notions (in order)",
            "Prerequisites (tested first, catch-up page each)", "Goal and deadline", "none",
            "Starting point", "gaps", "mastered", "draft", "Learner", "interests", "goal", "inspiration", "humour",
-           "Conditions", "cards on", "Style", "style", "skin", "layout", "Outputs", "To complete",
+           "Conditions", "cards on", "Outputs", "To complete",
            "Privacy",
            "the intake is kept in your Atelier's database (claude.ai); the reading needs are not written there, "
            "only the style is; exports carry the course only."),
@@ -227,7 +255,7 @@ def recap(export, lang=None):
     lang = lang or d.get("lang", "en")
     L = dict(zip(("title", "for", "used_by", "subject", "source", "notions", "prereqs", "goal", "none", "start",
                   "gaps", "mastered", "draft", "learner", "interests", "aim", "inspiration", "humour", "conditions",
-                  "cards_on", "style_line", "style", "skin", "layout", "outputs", "todo", "privacy", "privacy_text"),
+                  "cards_on", "outputs", "todo", "privacy", "privacy_text"),
                  RECAP.get(lang, RECAP["en"])))
     unknown = intake()["unknown"].get(lang, "to complete")
     c = export.get("cadrage") or {}
@@ -245,15 +273,6 @@ def recap(export, lang=None):
     pre = [x["titre"] for x in p.get("prerequis", []) if x.get("garder")]
     pre += [x["titre"] for x in p.get("ajouts", []) if x["type"] == "prerequis"]
     plan = export.get("plan") or {}
-    style_line = unknown
-    if plan.get("valeurs"):
-        import styles
-        named = styles.describe(plan["valeurs"], lang, plan.get("base"))
-        v = plan["valeurs"]
-        style_line = (f"{L['style']} {named['label']} ; {L['skin']} {v['skin']} ; {L['layout']} {named['profile']}"
-                      + "".join(f", {k} {v[k]}" for k in named["changes"] if k != "skin"))
-        if lang == "en":
-            style_line = style_line.replace(" ; ", "; ")
     labels = {o["key"]: o["what"].get(lang, o["what"]["en"]) for o in intake()["outputs"]}
     outputs = ", ".join(labels.get(k, k) for k in plan.get("sorties", [])) or unknown
     sep = " ; " if lang == "fr" else "; "
@@ -261,14 +280,15 @@ def recap(export, lang=None):
     lines = [
         L["title"],
         f"{L['for']} : {a('A3')}, {a('A2')}, {a('A4')}",
-        f"{L['subject']} : {a('B2')} - {L['source']} : {a('B1')}" + (f", {p['sourceProgramme']}" if p.get("sourceProgramme") else ""),
+        f"{L['subject']} : {a('B2')} - {L['source']} : {a('B1')}"
+        + "".join(f", {x['nom']}" for x in c.get("documents", []))
+        + (f", {p['sourceProgramme']}" if p.get("sourceProgramme") else ""),
         f"{L['notions']} : {notions}",
         f"{L['prereqs']} : {'; '.join(pre) or unknown}",
         f"{L['goal']} : {a('C1')} - {r.get('C2') or L['none']} - {a('C3')}",
         f"{L['start']} : {L['gaps']} {a('D1')}{sep}{L['mastered']} {a('D3')}{sep}{L['draft']} {a('D2')}",
         f"{L['learner']} : {L['interests']} {a('E1')}{sep}{L['aim']} {a('E2')}{sep}{L['inspiration']} {a('E3')}{sep}{L['humour']} {a('E4')}",
         f"{L['conditions']} : {a('F1')}{sep}{a('F2')}{sep}{L['cards_on']} {a('F3')}",
-        f"{L['style_line']} : {style_line}",
         f"{L['outputs']} : {outputs}",
         f"{L['todo']} : {todo_names}",
         f"{L['privacy']} : {L['privacy_text']}",
@@ -276,31 +296,6 @@ def recap(export, lang=None):
     if lang == "en":
         lines = [ln.replace(" : ", ": ", 1) for ln in lines]
     return "\n".join(lines)
-
-
-OBJECTS = ("cours", "interro", "cartes")
-
-
-def style_of(export, objet="cours"):
-    """(values, base) of the style of one output: plan.objets[objet] when the user gave that output
-    its own style in the Atelier, else the plan's style (plan.valeurs)."""
-    if objet not in OBJECTS:
-        raise DossierError(f"unknown output '{objet}'; admitted: {', '.join(OBJECTS)}")
-    plan = export.get("plan") or {}
-    own = (plan.get("objets") or {}).get(objet) if not plan.get("lie", True) else None
-    if own and own.get("valeurs"):
-        return own["valeurs"], own.get("base")
-    if not plan.get("valeurs"):
-        raise DossierError("the plan has no style yet: the user chooses it in the Atelier (Style)")
-    return plan["valeurs"], plan.get("base")
-
-
-def header(export, objet="cours"):
-    """The header lines of course.md (objet cours) or of the mock-exam sources (objet interro) for the
-    plan's style (skin, profile, the settings changed)."""
-    import styles
-    values, base = style_of(export, objet)
-    return styles.header(values, base)
 
 
 # ---- pack and unpack -----------------------------------------------------------------------------
@@ -518,24 +513,34 @@ def autotest():
            ("perimetre", dict(good["perimetre"], notions=[{"id": "X", "titre": "t", "source": "", "garder": True}]))]
     for k, d in bad:
         ok(validate(k, d) != [], f"invalid {k} accepted: {d}")
+    T = "2026-12-15T20:00:00.000000Z"
+    # Exchanges: a question with its answer, a message, and what is refused.
+    q = exchange("261215-abcde", "Garder 9 cours ?", ["neuf|9 cours|Un par partie", "cinq|5 cours"], "neuf", "Suit le manuel",
+                 at="2026-12-15T20:00:00.000000Z")
+    ok(q["path"] == "dossiers/261215-abcde/echanges/20261215200000000000-q", f"question path {q['path']}")
+    ok(validate("echange", dict(q["data"], reponse="cinq", reponduLe="2026-12-15T20:01:00Z", envoi="envoyee")) == [],
+       "an answered question is valid")
+    ok(exchange("x", "30 h ne suffisent pas.", at=T)["data"]["type"] == "message", "a message")
+    for bad_call in (lambda: exchange("x", "q", ["a|A", "b|B"], "z", at=T), lambda: exchange("x", "q", ["a|A"], "a", at=T),
+                     lambda: exchange("x", "q", ["A B|x", "b|B"], "b", at=T), lambda: exchange("x", "no time")):
+        try:
+            bad_call()
+            fails.append("an invalid question was accepted")
+        except DossierError:
+            pass
     # Recap and header.
     for lang in ("fr", "en"):
         text = recap({**good, "dossier": dict(good["dossier"], lang=lang)}, lang)
         ok("Simplifier" in text and "Comparer" not in text and "Multiples" in text, f"recap {lang} scope")
-        ok(("Personnalisé, d'après Standard" if lang == "fr" else "Custom, after Standard") in text, f"recap {lang} style")
-        ok(len(text.splitlines()) == 13, f"recap {lang}: {len(text.splitlines())} lines")
-    ok(header(good) == ["skin: basic", "profile: pupil", "size: 12"], f"header {header(good)}")
-    try:
-        header({"dossier": good["dossier"]})
-        fails.append("header without a plan")
-    except DossierError:
-        pass
+        ok("Standard" not in text, f"recap {lang}: no style, it is chosen once the content exists (ADR 0006)")
+        ok(len(text.splitlines()) == 12, f"recap {lang}: {len(text.splitlines())} lines")
+    with_doc = dict(good, cadrage=dict(good["cadrage"], documents=[{"id": "a1", "nom": "chapitre-3.pdf",
+                                                                       "type": "application/pdf", "taille": 1200}]))
+    ok(validate("cadrage", with_doc["cadrage"]) == [], "cadrage with a dropped document")
+    ok("chapitre-3.pdf" in recap(with_doc, "fr"), "recap names the dropped document")
+    ok(validate("cadrage", dict(good["cadrage"], documents=[{"nom": "x.pdf"}])) != [], "a document needs its id")
     md_in = "title: T\nskin: clean\nsize: 14\nlang: fr\n---\n# One\ntext\n"
-    own = dict(good, plan=dict(good["plan"], lie=False, objets={"interro": {"valeurs": dict(good["plan"]["valeurs"], skin="encre", size="10"), "base": "nb-condense"}}))
-    ok(header(own, "interro")[0] == "skin: encre" and header(own) == header(good), "header per output")
-    ok(header(dict(own, plan=dict(own["plan"], lie=True)), "interro") == header(good), "linked outputs share the style")
-    ok(style_of(own, "cartes")[0] == good["plan"]["valeurs"], "an output without its own style takes the plan's")
-    out = apply_header(md_in, header(good))
+    out = apply_header(md_in, ["skin: basic", "profile: pupil", "size: 12"])
     ok(out.startswith("title: T\nlang: fr\nskin: basic\nprofile: pupil\nsize: 12\n---\n"), "apply_header")
     # Split never cuts a character, and joins back.
     t = "é" * 50 + "x" * 10 + "😀" * 7
@@ -586,7 +591,9 @@ def autotest():
     ok(len(keys) == len(set(keys)) and keys == schema("journal")["properties"]["etape"]["enum"], "steps = journal enum")
     ok(all(st["nature"] in steps()["natures"] and st["where"] in ("conv", "page")
            for g in steps()["groups"] for st in g["steps"]), "step natures")
-    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]), "rounds started by commands")
+    # Each round is started by a command; « réponse donnée » (an answer to a question) starts none.
+    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]) - {"reponse"},
+       "rounds started by commands")
     ok(announce("red", "fr") == "[IA] Rédaction" and announce("sym", "en") == "[Calculation] Checking the calculations",
        f"announce {announce('red', 'fr')}")
     ev = event("261212-ddd", "sym", "42 calculs refaits", "fait", 2, "2026-12-13T15:02:03.000004Z")
@@ -613,6 +620,11 @@ def _load_json(path):
 
 
 def main():
+    import datetime
+
+    def utc_now():
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     a = sys.argv[1:]
@@ -636,13 +648,18 @@ def main():
             return 0
         if a[:1] == ["event"] and len(a) >= 4:
             opts = dict(zip(a[4::2], a[5::2]))
-            print(json.dumps([event(a[1], a[2], a[3], opts.get("--etat", "en-cours"), opts.get("--tour"))], ensure_ascii=False))
+            print(json.dumps([event(a[1], a[2], a[3], opts.get("--etat", "en-cours"), opts.get("--tour"), utc_now())], ensure_ascii=False))
             return 0
-        if a[:1] == ["header"] and len(a) in (2, 4) and (len(a) == 2 or a[2] == "--objet"):
-            print("\n".join(header(_load_json(a[1]), a[3] if len(a) == 4 else "cours")))
+        if a[:1] in (["question"], ["message"]) and len(a) >= 3:
+            rest, options, opts = a[3:], [], {}
+            while rest:
+                k, v, rest = rest[0], rest[1] if len(rest) > 1 else "", rest[2:]
+                (options.append(v) if k == "--option" else opts.__setitem__(k, v))
+            if a[0] == "question" and not options:
+                raise DossierError("a question needs 2 to 4 --option cle|libellé|conséquence")
+            print(json.dumps([exchange(a[1], a[2], options or None, opts.get("--recommande"), opts.get("--raison"), utc_now())],
+                             ensure_ascii=False))
             return 0
-        if a[:1] == ["skin"] and len(a) == 4 and a[2] == "--objet":
-            print(style_of(_load_json(a[1]), a[3])[0]["skin"])
             return 0
         if a[:1] == ["pack"] and len(a) >= 4:
             opts = dict(zip(a[4::2], a[5::2]))
