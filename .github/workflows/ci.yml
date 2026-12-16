@@ -59,6 +59,8 @@ jobs:
         run: python scripts/test_workshop.py --autotest
       - name: Atelier page test (mock runtime, Chromium)
         run: python scripts/test_workshop_page.py --autotest
+      - name: Safari test self-test (no browser)
+        run: python scripts/test_training_safari.py --autotest
       - name: Release zips build and check (as the release does)
         if: runner.os == 'Linux' && matrix.python == '3.11'
         run: python scripts/package.py --check
