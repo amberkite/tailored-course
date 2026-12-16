@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 - 2026-12-16
+**The page colour of a skin shows on the screen and never prints** (Geoffroy, 2026-12-16).
+- New `scripts/pdf_background.py`: Typst paints the sheet white; a skin whose `page-bg` is not white
+  (today `lisible`) gets one locked annotation per page in its colour, without the Print flag, blend
+  mode Multiply, tagged for PDF/UA-1 (`Annot` element, `/Alt` from `render.page_background`). Its
+  autotest covers the four validated scenarios (screen colour, white sheet and no Print flag, PDF/UA-1
+  and fields kept, no background for a white skin).
+- Tested by hand: Acrobat Reader (Windows) prints white; veraPDF 1.28.2 passes PDF/UA-1. A layer
+  (optional content) was rejected: Acrobat needs the `/AS` key, which PDF/UA-1 forbids.
+
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).
 - The conversation asks the style (F4, F5) at step 8, before the first PDF, no longer in the intake;

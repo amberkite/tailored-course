@@ -122,6 +122,10 @@ cut at 7 pt and ends with an ellipsis (…). Both engines take the text and its 
 Keep it short enough to stay at the skin's footer size (9 to 10 pt): §3 asks nothing under 10 pt,
 footers included, and the 7 pt floor is a last resort that the skin's 9 pt footer already falls short of.
 
+### The page colour: on the screen only
+
+A skin may colour the sheet (its `page-bg` token; today only `lisible`, `#fbf5e4`). The colour shows on the screen and **never prints**: Typst paints the sheet white and `scripts/pdf_background.py` lays on each page one annotation in the skin's colour, without the Print flag, in the blend mode Multiply, tagged for PDF/UA-1 (an `Annot` element with a description). A white skin gets nothing. Tested on 2026-12-16: Acrobat Reader (Windows) and pdf.js print white; veraPDF passes PDF/UA-1. An optional content layer was rejected: Acrobat honours its print state only through the `/AS` key, which PDF/UA-1 forbids. On the screen, Multiply also tints the white answer zones and darkens the coloured boxes a little (at most about 4 %). A reader that ignores the Print flag prints the colour.
+
 ## Not retained
 
 - "Dyslexia fonts" (OpenDyslexic, Dyslexie): no benefit (Azzarello et al., 2026, *Annals of Dyslexia*, meta-analysis of 15 studies, g = -0.04; Wery & Diliberto, 2017). The apparent gain comes from wider spacing (Marinus et al., 2016). Do not recommend them.

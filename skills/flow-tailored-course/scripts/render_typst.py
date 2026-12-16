@@ -464,7 +464,8 @@ def settings(lay, skin):
     col, _ = layout.column_mm(lay)
     t = skins.tokens(skin)
     return {
-        "page": {"width": w, "height": h, "top": top, "side": side, "bottom": bottom + 4, "fill": t["page-bg"]},
+        "page": {"width": w, "height": h, "top": top, "side": side, "bottom": bottom + 4,
+                 "fill": "#ffffff"},  # the sheet prints white; the skin colour is screen-only (pdf_background.py)
         "size": size, "ratio": size / f["size"], "line": {"top": round(ASCENT + (lh - 1) / 2, 3), "bottom": round(1 - ASCENT + (lh - 1) / 2, 3)},
         "gap": {"par": par, "li": li, "box": box, "head": head},
         "col": col, "compact": layout.chained(lay), "figwide": round(layout.body_mm(lay) * layout.WIDE_FIGURE_HEIGHT, 2),
@@ -577,6 +578,11 @@ def footer_fit(text, skin, lay, labels, size):
     return render_pdf.fit_footer(text, render_pdf.footer_room(lay, labels, size, width), size, width)
 
 
+def pdf_background_needed(colour):
+    """True when the skin colours the sheet (same rule as pdf_background.needed, without pypdf)."""
+    return colour.strip().lower() not in ("#ffffff", "#fff", "white")
+
+
 def compile_pdf(doc, root, pdf_path):
     """Compile to a PDF/UA-1 file. Returns (error message or '', report dict).
 
@@ -661,6 +667,14 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
     except ImportError:
         print("advice: the Python package `pypdf` is missing (pip install -r requirements.txt): "
               "the boxes and zones are drawn, not to fill on the screen; the render goes on")
+    colour = hex_colour(skins.tokens(skin)["page-bg"])
+    try:  # the skin's page colour on the screen only: the sheet prints white (pdf_background.py)
+        import pdf_background
+        pdf_background.add_background(pdf_path, colour, pdf_path,
+                                      labels.get("page_background", "Page colour, on the screen only"))
+    except ImportError:
+        if pdf_background_needed(colour):
+            print("advice: the Python package `pypdf` is missing: the page colour of the skin is left out")
     pages = report["pages"]
     per = [(-1, labels["contents"], pages.count(-1))] + [
         (n, sections[n][0], pages.count(n)) for n in range(len(sections))]
