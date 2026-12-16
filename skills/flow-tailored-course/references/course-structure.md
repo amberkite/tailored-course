@@ -31,11 +31,11 @@ per level-1 heading (`# `). The first line of each section, in italics, states i
 | `cheat` | index of the cheat sheet section (8 in the standard course); the renderer lays it out in two columns |
 | `autolinks` | `no` turns the automatic links off (§8); absent or `yes`, they are on |
 | `secondary` | the numbers of the secondary sections, which get the links back (§8): `5, 6, 7, 9`; `none`; absent, found from their titles |
-| `skin` | the style chosen in the intake (F4): `basic`, `clean`, `lisible`, `encre` or `encyclo` |
-| `profile` | the layout chosen in the intake (F5): `eco` (the default), `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`; `size:`, `density:`, `support:`, `writing:` override one setting (`print.md` §5) |
+| `skin` | the style chosen once the content exists (F4, step 8): `basic`, `clean`, `lisible`, `encre` or `encyclo` |
+| `profile` | the layout chosen with it (F5, step 8): `eco` (the default), `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`; `size:`, `density:`, `support:`, `writing:` override one setting (`print.md` §5) |
 
 The renderers refuse a header with neither `skin:` nor `profile:` (exit 2): the style and the layout are
-the user's choice, asked in the intake (F4, F5).
+the user's choice, asked once the content exists (F4, F5, step 8).
 
 **No label on the learner.** `title`, `subtitle`, `kicker`, `for` and `footer` are printed on the cover
 or on every page, and the course is left on a desk. They name the learner, the subject and what

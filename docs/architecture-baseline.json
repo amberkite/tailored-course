@@ -6,7 +6,7 @@
       "disk": 9,
       "network": 0,
       "unsourced_numbers": 0,
-      "upstream_imports": 1
+      "upstream_imports": 0
     },
     "exports": {
       "clock": 0,

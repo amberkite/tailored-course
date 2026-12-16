@@ -18,9 +18,9 @@ Usage:
     python3 render_pdf.py --autotest       the reader and the command line
     python3 render_typst.py --autotest     the PDF
 
-The style and the layout are the user's choice (intake F4 and F5): a source whose header has neither
+The style and the layout are the user's choice (F4 and F5, asked once the content exists): a source whose header has neither
 `skin:` nor `profile:`, rendered without --skin or --profile, is refused (exit 2) with the message
-"ask the user the style (intake F4) and the layout (F5), then write `skin:` and `profile:` in the
+"ask the user the style (F4) and the layout (F5), then write `skin:` and `profile:` in the
 header". --defaults renders it anyway with the defaults (the profile eco, skin basic) and says so on
 the output.
 
@@ -131,7 +131,7 @@ def read_course(md_path):
 
 
 CHOICE_MISSING = ("error: {name} names no style and no layout: its header has neither `skin:` nor `profile:`, "
-                  "and no --skin or --profile was given: ask the user the style (intake F4) and the layout (F5), "
+                  "and no --skin or --profile was given: ask the user the style (F4) and the layout (F5), "
                   "then write `skin:` and `profile:` in the header (references/intake.md, step 0 of SKILL.md). "
                   "To render with the defaults anyway (profile eco, skin basic), add --defaults.")
 
@@ -142,7 +142,7 @@ def pop_defaults_arg(argv):
 
 
 def choice_guard(src, skin, options, defaults):
-    """The style and the layout are the user's choice (intake F4, F5). Returns None when the render may
+    """The style and the layout are the user's choice (F4, F5). Returns None when the render may
     go on, else 2 with the message printed: neither `skin:` nor `profile:` in the header of `src`, no
     --skin and no --profile. With --defaults the render goes on and one `defaults:` line on stdout names
     what was used. Both engines call it from their command line (render() itself never refuses: the
@@ -165,7 +165,7 @@ def choice_guard(src, skin, options, defaults):
     except (layout.LayoutError, skins.SkinError):
         used = "the defaults"
     print(f"defaults: {pathlib.Path(src).name} names no skin and no profile; rendered with {used} (--defaults). "
-          "Next time ask the user the style (intake F4) and the layout (F5), then write `skin:` and `profile:` in the header.")
+          "Next time ask the user the style (F4) and the layout (F5), then write `skin:` and `profile:` in the header.")
     return None
 
 
@@ -644,7 +644,7 @@ def guard_checks(engine):
         run = lambda *extra: sp.run([sys.executable, str(HERE / "render_pdf.py"), str(src), str(t / "bare.pdf"),
                                      "--engine", engine, *extra], capture_output=True, text=True, encoding="utf-8")
         r = run()
-        want = "ask the user the style (intake F4) and the layout (F5), then write `skin:` and `profile:` in the header"
+        want = "ask the user the style (F4) and the layout (F5), then write `skin:` and `profile:` in the header"
         if r.returncode != 2 or want not in r.stdout:
             bad.append(f"guard, {engine}: a header without skin nor profile gave exit {r.returncode}, want 2 with {want!r}")
         for extra in (("--defaults",), ("--skin", "basic"), ("--profile", "eco")):

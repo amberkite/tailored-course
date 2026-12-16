@@ -34,7 +34,7 @@ Un contexte peut importer lui-même, un contexte plus amont et `shared` ; jamais
 ## Les comptes (mesurés le 2026-12-16)
 
 Le tableau et les définitions sont ceux de la [version anglaise](architecture.md#the-counts-measured-2026-12-16) ;
-total : 1 import vers l'aval, 1 cycle, 0 réseau, 95 accès disque, 0 horloge, 14 nombres sans source.
+total : 0 import vers l'aval, 1 cycle, 0 réseau, 95 accès disque, 0 horloge, 14 nombres sans source.
 
 Hors outil, relevé à la main :
 

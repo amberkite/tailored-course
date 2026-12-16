@@ -104,7 +104,7 @@ large), `pupil` (basic, 13, standard, normal), `adult-paper` (encre, 12, compact
 `adult-tablet` (clean, tablet, 12, standard, small), `quick-review` (basic, 12, compact, small). Write
 `skin:` and `profile:` (and any setting to override) in the course header, or pass `--skin`, `--profile`,
 `--support`, `--size`, `--density`, `--writing` to the renderer: option, then header, then profile, then
-default. The intake asks both (F4, F5) and recommends a profile with one reason per setting
+default. Once the content is written, the style question asks both (F4, F5) and recommends a profile with one reason per setting
 (`scripts/layout.py`, sources in `references/print.md`): `eco` when nothing points elsewhere. **A header
 with neither `skin:` nor `profile:` is refused** (exit 2): the style and the layout are the user's
 choice; `--defaults` renders it anyway with `eco` and says so.

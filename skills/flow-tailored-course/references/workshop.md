@@ -77,9 +77,9 @@ instructions beyond "this Dossier moved".
 1. `db_get dossiers/{id}`: the Dossier is the reference. Check the status you expect
    (`cadrage-valide` or `perimetre-valide`); otherwise answer in one line what the page shows and stop.
    Write the style of each output from the plan (at this point the proposed style: the user chooses the
-   layout after the generation, and the page renders the PDFs in the plan's style at download time): `dossier.py header FILE` for `course.md`,
-   `dossier.py header FILE --objet interro` for the mock exam and its key, and
-   `dossier.py skin FILE --objet cartes` for the `"skin"` key of `cards.json` (the font and colours
+   layout after the generation, and the page renders the PDFs in the plan's style at download time): `styles.py header FILE` for `course.md`,
+   `styles.py header FILE --objet interro` for the mock exam and its key, and
+   `styles.py skin FILE --objet cartes` for the `"skin"` key of `cards.json` (the font and colours
    of the cards; Anki keeps its own text size).
 2. Read the documents the round needs (`cadrage`, `plan`, `perimetre`); export them to one JSON file
    and run `python3 scripts/dossier.py recap FILE --lang <lang>` to get the intake recap (§4 of

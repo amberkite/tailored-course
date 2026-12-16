@@ -36,16 +36,17 @@ A context may import itself, an earlier context and `shared`; never a later one.
 | Context | Modules | upstream imports | cycles | network | disk | clock | unsourced numbers |
 |---|---|---|---|---|---|---|---|
 | source | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| course | 5 | 1 | 0 | 0 | 9 | 0 | 0 |
+| course | 5 | 0 | 0 | 0 | 9 | 0 | 0 |
 | presentation | 3 | 0 | 0 | 0 | 6 | 0 | 6 |
 | rendering | 7 | 0 | 1 | 0 | 33 | 0 | 4 |
 | practice | 4 | 0 | 0 | 0 | 25 | 0 | 0 |
 | exports | 2 | 0 | 0 | 0 | 11 | 0 | 1 |
 | shared | 6 | 0 | 0 | 0 | 11 | 0 | 2 |
 | surfaces | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 31 | **1** | **1** | **0** | **95** | **0** | **14** |
+| **total** | 31 | **0** | **1** | **0** | **95** | **0** | **14** |
 
-- **upstream imports**: `dossier` (course) imports `styles` (presentation) to name the chosen style.
+- **upstream imports**: none left; `dossier` (course) used to import `styles` (presentation) to name
+  the chosen style. Since ADR 0006 the style is chosen at the render step and `styles` reads the plan.
 - **cycles**: `autolinks`, `render_pdf` and `render_typst` import each other.
 - **disk**: file reads and writes outside a command's shell (`main`, `autotest`) and outside an
   adapter. Every script is still a command whose core is not split from its shell.

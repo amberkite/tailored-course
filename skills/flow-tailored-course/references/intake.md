@@ -14,8 +14,10 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   know" always, and "Other: ..." when the list cannot be complete. A question whose answer is a name
   or a date (A3, C2) is the only free one; for the others (B2, D1, D3, E1 to E3) propose the likely
   answers as options, drawn from the document, the programme or the answers already given.
-- Skip a question the user already answered (a document dropped answers most of block B),
-  except F4 and F5: they are always shown and answered, even when the brief already names a skin.
+- Skip a question the user already answered (a document dropped answers most of block B).
+- **F4 and F5, the style, are not part of the intake**: the style is a form of output, chosen once the
+  content exists, at step 8 of `SKILL.md` (ADR 0006). They keep their ids and their table row below,
+  and are always shown and answered there, even when the brief already names a skin.
 - "I don't know" or no answer becomes **"to complete"** in the recap. Never guess, never
   fill from stereotypes about an age or a job.
 - **Show the question and its options only.** The English and French columns and the options are the
@@ -30,8 +32,8 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 - Suggested turn plan: **turn 1 = the subject first** (B1, B2: the information that orients everything
   else) and the age (A2); turn 2 = the rest of blocks A and B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F, F1 to F3; **turn 6 = F4 and F5, the style (one question, four styles), a turn of their own, never skipped,
-  never folded into "you decide" without showing the options**; turn 7 = F6 (the outputs); turn 8 = recap.
+  turn 5 = block F, F1 to F3; turn 6 = F6 (the outputs); turn 7 = recap. The style (F4 and F5) comes
+  later, at step 8, once the content is written.
 
 ### How to talk
 
@@ -109,9 +111,10 @@ Every message to the user, in the conversation and in the Atelier, follows three
 | F4 + F5 | Which style for the course? A reading need (dyslexia, low vision)? Say it here if you wish: the style takes it into account. (one question: the four styles of `templates/<lang>.json`, key `styles`, each with its one-line description, then "adjust a setting") | Quel style pour le cours ? Un besoin de lecture (dyslexie, basse vision) ? Dites-le ici si vous le souhaitez : le style en tiendra compte. | Standard; Airy; B&W condensed; Encyclopedia; **the style `styles.py --recommend` names** marked as recommended (see below), or "custom, after <style>" with the settings that differ |
 | F6 | Which outputs? | Quelles sorties ? | **course PDF + Anki deck + mock exam (recommended minimum)**; plus NotebookLM sources; plus HTML practice; plus "Explore" simulations (notions whose parameters vary); plus video storyboards and slideshows |
 
-**F4 and F5, the style, are always asked**, in a turn of their own, even when the user said "you
-decide" for the rest: the look and the page are what the learner holds in hand, and other agents tend
-to skip them. Their exact wording, in English and in French, is in SKILL.md step 0. The renderers
+**F4 and F5, the style, are always asked**, at step 8 once the content is written, in a turn of their
+own, even when the user said "you decide" for the rest: the look and the page are what the learner
+holds in hand, and other agents tend to skip them. Their exact wording, in English and in French, is
+in SKILL.md step 8. The renderers
 enforce it: a source whose header has neither `skin:` nor `profile:` is refused (exit 2) unless
 `--defaults` is given. A style sets the skin and the four layout settings at once (`styles.py --list`):
 
@@ -171,7 +174,6 @@ Goal and deadline: <goal> - <date or none> - <time per week>
 Starting point: level <at ease/it just passes/struggling> ; gaps <...> ; mastered <...> ; draft <yes/no>
 Learner: interests <...> ; goal <...> ; inspiration <...> ; humour <yes/no>
 Conditions: accompanied by <nobody/parent/trainer/mentor> ; <print/screen> ; cards on <device>
-Style: <style, or custom after a style> ; skin <basic/clean/lisible/encre> ; layout <profile, then the settings changed>
 Outputs: <course PDF, deck, mock exam, options>
 Cost: about <N> minutes of work and a large number of tokens (measured: a 75-page course, 5 helper agents, about 1.4 million tokens and 30 minutes)
 To complete: <fields>
@@ -192,7 +194,6 @@ But et échéance : <but> - <date ou aucune> - <temps par semaine>
 Point de départ : niveau <à l'aise/ça passe juste/en difficulté> ; lacunes <...> ; acquis <...> ; brouillon <oui/non>
 Apprenant : centres d'intérêt <...> ; objectif <...> ; inspiration <...> ; humour <oui/non>
 Conditions : accompagné par <personne/parent/formateur/mentor> ; <papier/écran> ; cartes sur <appareil>
-Style : <style, ou personnalisé d'après un style> ; habillage <basic/clean/lisible/encre> ; mise en page <profil, puis les réglages changés>
 Sorties : <cours PDF, deck, interro blanche, options>
 Coût : environ <N> minutes de travail et beaucoup de jetons (mesuré : un cours de 75 pages, 5 agents d'appoint, environ 1,4 million de jetons et 30 minutes)
 À compléter : <champs>
