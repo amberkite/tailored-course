@@ -92,6 +92,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autolinks  # noqa: E402  (statement and answer, mentions, key terms: the links both engines get)
+import course_files  # noqa: E402  (the course file and the labels, read from the disk)
 import cdn_assets  # noqa: E402  (pinned KaTeX and marked, integrity hashes, offline copies)
 import layout  # noqa: E402  (support, size, density, writing, profiles)
 import skins  # noqa: E402  (the stylesheets of ../skins/, footer colours, embedded fonts)
@@ -105,29 +106,13 @@ CALLOUT_ALIASES = {"parent": "companion"}
 
 
 def load_labels(lang):
-    """Return the `render` labels of templates/<lang>.json (English when the language is unknown)."""
-    path = TEMPLATES / f"{lang}.json"
-    if not path.is_file():
-        path = TEMPLATES / "en.json"
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))["render"]
-    except (OSError, ValueError, KeyError) as e:
-        raise SystemExit(f"error: cannot read the labels in {path}: {e}")
+    """Return the `render` labels of templates/<lang>.json: course_files.load_labels."""
+    return course_files.load_labels(lang)
 
 
 def read_course(md_path):
-    text = pathlib.Path(md_path).read_text(encoding="utf-8-sig")
-    head, _, body = text.partition("\n---\n")
-    meta = {k.strip(): v.strip() for k, v in (l.split(":", 1) for l in head.splitlines() if ":" in l)}
-    sections = []
-    for block in re.split(r"(?m)^# ", body)[1:]:
-        title, _, content = block.partition("\n")
-        function = ""
-        m = re.match(r"\s*\*([^*\n]+)\*\s*\n", content)
-        if m:
-            function, content = m.group(1), content[m.end():]
-        sections.append((title.strip(), function, content))
-    return meta, sections
+    """(meta, sections) of a course file: course_files.read_course."""
+    return course_files.read_course(md_path)
 
 
 CHOICE_MISSING = ("error: {name} names no style and no layout: its header has neither `skin:` nor `profile:`, "
@@ -333,7 +318,7 @@ def figure_html(caption, uri, wide=False, lay=None):
             f'<figcaption>{caption}</figcaption></figure>\n')
 
 
-BREAK_KEPT = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)
+BREAK_KEPT = autolinks.ANSWER_KEY
 
 
 def page_html(meta, sections, base, labels, skin=None, lay=None):
