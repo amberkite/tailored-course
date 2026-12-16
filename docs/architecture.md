@@ -74,8 +74,10 @@ Not counted by the tool, checked by hand:
    files moves to the command shell (disk). The clock is done: the time of a journal entry or an exchange is passed in. The course rules then run as pure functions.
 2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
    course reader to its own module.
-3. **presentation**: source the 6 layout numbers (`references/print.md` or the maintainer's
-   calibration, dated).
+3. **presentation**: source the layout numbers (`references/print.md` or the maintainer's
+   calibration, dated). `LINE_HEIGHT`, `PAGE` and `ZONE_FACTOR` now cite the table of print.md §5
+   (2026-12-16); `SPACING`, `LEGACY_RULING` and `AGE_OF` have no source yet: the maintainer's
+   calibration is to be written down, not guessed.
 4. **practice** and **exports**: split core from shell, page by page, when a page is next changed.
 5. **words**: one glossary section per context, "profile" split in two, the Dossier names in
    English with a reader that still accepts the old ones.

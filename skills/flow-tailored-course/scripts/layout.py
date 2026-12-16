@@ -50,6 +50,12 @@ An invalid value is a usage error (exit 2) that lists the admitted values.
 recommend(learner) proposes a profile, adjusted settings and one reason per setting, sourced in
 references/print.md (labels in templates/<lang>.json, key `layout`).
 
+Sources of the numbers (references/print.md, §5, table « The layout settings »): LINE_HEIGHT, the
+line heights 1.5 / 1.4 / 1.3 / 1.2 of the densities (§4, Butterick and the BDA, grade C; Rello et
+al. 2016, grade B); PAGE, A4 paper and the 180 x 240 mm tablet page (a design choice of the skill,
+no study cited); ZONE_FACTOR, the answer zones x 0.75 / 1 / 1.5 (a design choice of the skill, no
+study cited).
+
 Usage:
     python3 layout.py --list
     python3 layout.py --recommend "age=9,struggling=yes" [--lang fr]
