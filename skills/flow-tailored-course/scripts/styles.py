@@ -30,6 +30,9 @@ Usage:
     python3 styles.py --list [--lang fr]
     python3 styles.py --recommend "age=13,reading=paper" [--lang fr]
     python3 styles.py --header classique [--set size=13,density=standard]
+    python3 styles.py header DOSSIER.json [--objet cours|interro]   the header lines of course.md (or of
+                                                 the mock exam) for the style of a Dossier's plan
+    python3 styles.py skin DOSSIER.json --objet cartes   the skin of one output (cartes: the "skin" key of cards.json)
     python3 styles.py --json [--lang fr]          every style with its values and labels (the Atelier)
     python3 styles.py --atelier                  styles.json of the Atelier: catalogue and recommendation
                                                  table (A2|D4|F2), French and English
@@ -162,6 +165,32 @@ def header(choice, base=None):
     return lines
 
 
+OBJECTS = ("cours", "interro", "cartes")
+
+
+def plan_choice(export, objet="cours"):
+    """(values, base) of the style of one output, from a Dossier export: plan.objets[objet] when the
+    user gave that output its own style in the Atelier, else the plan's style (plan.valeurs). The style
+    is a choice of output, made once the content exists (ADR 0006): presentation reads the Dossier's
+    plan, the Dossier knows nothing of styles."""
+    if objet not in OBJECTS:
+        raise StyleError(f"unknown output '{objet}'; admitted: {', '.join(OBJECTS)}")
+    plan = export.get("plan") or {}
+    own = (plan.get("objets") or {}).get(objet) if not plan.get("lie", True) else None
+    if own and own.get("valeurs"):
+        return own["valeurs"], own.get("base")
+    if not plan.get("valeurs"):
+        raise StyleError("the plan has no style yet: the user chooses it once the course is written (Mise en forme)")
+    return plan["valeurs"], plan.get("base")
+
+
+def plan_header(export, objet="cours"):
+    """The header lines of course.md (objet cours) or of the mock-exam sources (objet interro) for the
+    style the plan gives that output."""
+    values, base = plan_choice(export, objet)
+    return header(values, base)
+
+
 def options(choice, base=None):
     """The render options for render_typst.render(md, pdf, skin, options): the same as header()."""
     choice = check(choice)
@@ -239,6 +268,20 @@ def autotest():
     for s in STYLES:
         ok(check(values(s)) == values(s) and set(values(s)) == set(KEYS), f"{s}: valid values")
         ok(describe(values(s))["style"] == s, f"{s} names itself")
+    plan = {"valeurs": {"skin": "basic", "support": "paper", "size": "12", "density": "standard", "writing": "normal"},
+            "base": "classique"}
+    good = {"dossier": {"lang": "fr"}, "plan": plan}
+    ok(plan_header(good) == ["skin: basic", "profile: pupil", "size: 12"], f"plan header {plan_header(good)}")
+    try:
+        plan_header({"dossier": {}})
+        fails.append("a plan without a style gave a header")
+    except StyleError:
+        pass
+    own = dict(good, plan=dict(plan, lie=False, objets={"interro": {"valeurs": dict(plan["valeurs"], skin="encre", size="10"),
+                                                                    "base": "nb-condense"}}))
+    ok(plan_header(own, "interro")[0] == "skin: encre" and plan_header(own) == plan_header(good), "header per output")
+    ok(plan_header(dict(own, plan=dict(own["plan"], lie=True)), "interro") == plan_header(good), "linked outputs share the style")
+    ok(plan_choice(own, "cartes")[0] == plan["valeurs"], "an output without its own style takes the plan's")
     ok(len({json.dumps(values(s), sort_keys=True) for s in STYLES}) == len(STYLES), "styles are distinct")
     ok(values("standard")["size"] == "10.5" and values("standard")["density"] == "standard", "standard values")
     ok(sorted(k for _, ks in GROUPS for k in ks) == sorted(KEYS), "groups hold every setting once")
@@ -328,6 +371,11 @@ def main():
             return 0
         if args[:1] == ["--recommend"] and len(args) >= 2:
             print(json.dumps(recommend(layout.parse_learner(args[1]), _lang(args)), ensure_ascii=False, indent=1))
+            return 0
+        if args[:1] in (["header"], ["skin"]) and len(args) in (2, 4) and (len(args) == 2 or args[2] == "--objet"):
+            export = json.loads(pathlib.Path(args[1]).read_text(encoding="utf-8"))
+            objet = args[3] if len(args) == 4 else "cours"
+            print("\n".join(plan_header(export, objet)) if args[0] == "header" else plan_choice(export, objet)[0]["skin"])
             return 0
         if args[:1] == ["--header"] and len(args) >= 2:
             sid = style_id(args[1])

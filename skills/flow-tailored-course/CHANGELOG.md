@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 - 2026-12-16
+**The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).
+- The conversation asks the style (F4, F5) at step 8, before the first PDF, no longer in the intake;
+  the Atelier already did so since 0.17.0 (« Mise en forme » after the generation). The intake recap
+  has no « Style » line any more.
+- `dossier.py header` and `dossier.py skin` move to `styles.py header` and `styles.py skin` (same
+  arguments): the Dossier no longer knows the styles, the presentation reads the Dossier's plan.
+- `dossier.py event` and `exchange` take their time from the command (the course rules read no clock).
+
 ## 0.17.0 - 2026-12-15
 **The Atelier takes the course document.**
 - **The Atelier follows the five steps in order** (Geoffroy, 2026-12-15): 1 Sujet, 2 Sorties attendues,

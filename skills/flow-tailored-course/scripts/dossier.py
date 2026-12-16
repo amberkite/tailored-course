@@ -13,8 +13,6 @@ that exchange, so the agent (CPython) and the page (the same file under Pyodide)
     event ID STEP DETAIL [--etat fait|en-cours|erreur|attente] [--tour N]
                            the db_write call that adds one event to the Dossier's journal
     recap DOSSIER.json     the recap of references/intake.md §4, from a Dossier export (below)
-    header DOSSIER.json [--objet cours|interro]   the header lines of course.md (or of the mock exam) for the style of the plan
-    skin DOSSIER.json --objet cartes              the skin of an output (cartes: the "skin" key of cards.json)
     pack COMPONENTS ID N   bundle Components/ as version N of the Dossier ID: writes the manifest and
                            the db_write calls (ops-NN.json, at most 180 000 bytes of text each), and
                            the same bundle as one file for an artifact upload (vN.json)
@@ -232,20 +230,19 @@ def answer_text(qid, value, lang):
     return value
 
 
-# ---- recap and header ----------------------------------------------------------------------------
+# ---- recap --------------------------------------------------------------------------------
 
 RECAP = {
     "fr": ("COURS SUR MESURE - RÉCAPITULATIF", "Pour", "utilisé par", "Matière", "source", "Notions (dans l'ordre)",
            "Prérequis (testés d'abord, une page de rattrapage chacun)", "But et échéance", "aucune",
            "Point de départ", "lacunes", "acquis", "brouillon", "Apprenant", "centres d'intérêt", "objectif",
-           "inspiration", "humour", "Conditions", "cartes sur", "Style", "style", "habillage",
-           "mise en page", "Sorties", "À compléter", "Confidentialité",
+           "inspiration", "humour", "Conditions", "cartes sur", "Sorties", "À compléter", "Confidentialité",
            "le cadrage est gardé dans la base de votre Atelier (claude.ai) ; les besoins de lecture n'y sont pas "
            "écrits, seul le style l'est ; les exports ne portent que le cours."),
     "en": ("TAILORED COURSE - RECAP", "For", "used by", "Subject", "source", "Notions (in order)",
            "Prerequisites (tested first, catch-up page each)", "Goal and deadline", "none",
            "Starting point", "gaps", "mastered", "draft", "Learner", "interests", "goal", "inspiration", "humour",
-           "Conditions", "cards on", "Style", "style", "skin", "layout", "Outputs", "To complete",
+           "Conditions", "cards on", "Outputs", "To complete",
            "Privacy",
            "the intake is kept in your Atelier's database (claude.ai); the reading needs are not written there, "
            "only the style is; exports carry the course only."),
@@ -258,7 +255,7 @@ def recap(export, lang=None):
     lang = lang or d.get("lang", "en")
     L = dict(zip(("title", "for", "used_by", "subject", "source", "notions", "prereqs", "goal", "none", "start",
                   "gaps", "mastered", "draft", "learner", "interests", "aim", "inspiration", "humour", "conditions",
-                  "cards_on", "style_line", "style", "skin", "layout", "outputs", "todo", "privacy", "privacy_text"),
+                  "cards_on", "outputs", "todo", "privacy", "privacy_text"),
                  RECAP.get(lang, RECAP["en"])))
     unknown = intake()["unknown"].get(lang, "to complete")
     c = export.get("cadrage") or {}
@@ -276,15 +273,6 @@ def recap(export, lang=None):
     pre = [x["titre"] for x in p.get("prerequis", []) if x.get("garder")]
     pre += [x["titre"] for x in p.get("ajouts", []) if x["type"] == "prerequis"]
     plan = export.get("plan") or {}
-    style_line = unknown
-    if plan.get("valeurs"):
-        import styles
-        named = styles.describe(plan["valeurs"], lang, plan.get("base"))
-        v = plan["valeurs"]
-        style_line = (f"{L['style']} {named['label']} ; {L['skin']} {v['skin']} ; {L['layout']} {named['profile']}"
-                      + "".join(f", {k} {v[k]}" for k in named["changes"] if k != "skin"))
-        if lang == "en":
-            style_line = style_line.replace(" ; ", "; ")
     labels = {o["key"]: o["what"].get(lang, o["what"]["en"]) for o in intake()["outputs"]}
     outputs = ", ".join(labels.get(k, k) for k in plan.get("sorties", [])) or unknown
     sep = " ; " if lang == "fr" else "; "
@@ -301,7 +289,6 @@ def recap(export, lang=None):
         f"{L['start']} : {L['gaps']} {a('D1')}{sep}{L['mastered']} {a('D3')}{sep}{L['draft']} {a('D2')}",
         f"{L['learner']} : {L['interests']} {a('E1')}{sep}{L['aim']} {a('E2')}{sep}{L['inspiration']} {a('E3')}{sep}{L['humour']} {a('E4')}",
         f"{L['conditions']} : {a('F1')}{sep}{a('F2')}{sep}{L['cards_on']} {a('F3')}",
-        f"{L['style_line']} : {style_line}",
         f"{L['outputs']} : {outputs}",
         f"{L['todo']} : {todo_names}",
         f"{L['privacy']} : {L['privacy_text']}",
@@ -309,31 +296,6 @@ def recap(export, lang=None):
     if lang == "en":
         lines = [ln.replace(" : ", ": ", 1) for ln in lines]
     return "\n".join(lines)
-
-
-OBJECTS = ("cours", "interro", "cartes")
-
-
-def style_of(export, objet="cours"):
-    """(values, base) of the style of one output: plan.objets[objet] when the user gave that output
-    its own style in the Atelier, else the plan's style (plan.valeurs)."""
-    if objet not in OBJECTS:
-        raise DossierError(f"unknown output '{objet}'; admitted: {', '.join(OBJECTS)}")
-    plan = export.get("plan") or {}
-    own = (plan.get("objets") or {}).get(objet) if not plan.get("lie", True) else None
-    if own and own.get("valeurs"):
-        return own["valeurs"], own.get("base")
-    if not plan.get("valeurs"):
-        raise DossierError("the plan has no style yet: the user chooses it in the Atelier (Style)")
-    return plan["valeurs"], plan.get("base")
-
-
-def header(export, objet="cours"):
-    """The header lines of course.md (objet cours) or of the mock-exam sources (objet interro) for the
-    plan's style (skin, profile, the settings changed)."""
-    import styles
-    values, base = style_of(export, objet)
-    return styles.header(values, base)
 
 
 # ---- pack and unpack -----------------------------------------------------------------------------
@@ -570,25 +532,15 @@ def autotest():
     for lang in ("fr", "en"):
         text = recap({**good, "dossier": dict(good["dossier"], lang=lang)}, lang)
         ok("Simplifier" in text and "Comparer" not in text and "Multiples" in text, f"recap {lang} scope")
-        ok(("Personnalisé, d'après Standard" if lang == "fr" else "Custom, after Standard") in text, f"recap {lang} style")
-        ok(len(text.splitlines()) == 13, f"recap {lang}: {len(text.splitlines())} lines")
+        ok("Standard" not in text, f"recap {lang}: no style, it is chosen once the content exists (ADR 0006)")
+        ok(len(text.splitlines()) == 12, f"recap {lang}: {len(text.splitlines())} lines")
     with_doc = dict(good, cadrage=dict(good["cadrage"], documents=[{"id": "a1", "nom": "chapitre-3.pdf",
                                                                        "type": "application/pdf", "taille": 1200}]))
     ok(validate("cadrage", with_doc["cadrage"]) == [], "cadrage with a dropped document")
     ok("chapitre-3.pdf" in recap(with_doc, "fr"), "recap names the dropped document")
     ok(validate("cadrage", dict(good["cadrage"], documents=[{"nom": "x.pdf"}])) != [], "a document needs its id")
-    ok(header(good) == ["skin: basic", "profile: pupil", "size: 12"], f"header {header(good)}")
-    try:
-        header({"dossier": good["dossier"]})
-        fails.append("header without a plan")
-    except DossierError:
-        pass
     md_in = "title: T\nskin: clean\nsize: 14\nlang: fr\n---\n# One\ntext\n"
-    own = dict(good, plan=dict(good["plan"], lie=False, objets={"interro": {"valeurs": dict(good["plan"]["valeurs"], skin="encre", size="10"), "base": "nb-condense"}}))
-    ok(header(own, "interro")[0] == "skin: encre" and header(own) == header(good), "header per output")
-    ok(header(dict(own, plan=dict(own["plan"], lie=True)), "interro") == header(good), "linked outputs share the style")
-    ok(style_of(own, "cartes")[0] == good["plan"]["valeurs"], "an output without its own style takes the plan's")
-    out = apply_header(md_in, header(good))
+    out = apply_header(md_in, ["skin: basic", "profile: pupil", "size: 12"])
     ok(out.startswith("title: T\nlang: fr\nskin: basic\nprofile: pupil\nsize: 12\n---\n"), "apply_header")
     # Split never cuts a character, and joins back.
     t = "é" * 50 + "x" * 10 + "😀" * 7
@@ -708,11 +660,6 @@ def main():
             print(json.dumps([exchange(a[1], a[2], options or None, opts.get("--recommande"), opts.get("--raison"), utc_now())],
                              ensure_ascii=False))
             return 0
-        if a[:1] == ["header"] and len(a) in (2, 4) and (len(a) == 2 or a[2] == "--objet"):
-            print("\n".join(header(_load_json(a[1]), a[3] if len(a) == 4 else "cours")))
-            return 0
-        if a[:1] == ["skin"] and len(a) == 4 and a[2] == "--objet":
-            print(style_of(_load_json(a[1]), a[3])[0]["skin"])
             return 0
         if a[:1] == ["pack"] and len(a) >= 4:
             opts = dict(zip(a[4::2], a[5::2]))
