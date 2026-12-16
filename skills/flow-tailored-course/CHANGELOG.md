@@ -1,7 +1,13 @@
 # Changelog
 
 ## 0.18.1 - 2026-12-16
-**The Training page: its cards follow the dark mode; a browser test written for Safari, run in Chromium.**
+**The Training page follows the dark mode, in both designs; a browser test written for Safari, run in Chromium.**
+- **Taste design in dark mode:** a light deal now has a dark version, used when the system is in dark
+  mode (`taste_kit.dark_tokens`): same hues, a dark ground, light text, the accent lightened until it
+  reads (4.5:1), the exercise cards dark too. The page in light mode keeps its colours, and a deal
+  dealt dark stays as it is. The autotest checks the dark version of the 44 light palettes of the
+  catalogue. Known gap, unchanged: some dealt palettes have texts under 4.5:1 in light mode (an accent
+  heading on its ground, a grey on a dark deal); the browser test reports them as a note.
 - **Dark exercise cards (plain design):** in a dark system scheme the exercise and simulation cards
   turned the page dark but stayed white. The training builder now turns the fixed colours of the two
   engines into variables (`themable()`), dark in a dark scheme; the figures keep their white ground,
