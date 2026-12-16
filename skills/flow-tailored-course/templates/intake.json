@@ -21,26 +21,26 @@
      "id": "B1",
      "type": "radio",
      "label": {
-      "fr": "Avez-vous un document de cours ?",
-      "en": "Do you have a course document?"
+      "fr": "D'où vient le sujet du cours ?",
+      "en": "Where does the course's subject come from?"
      },
      "hint": {
-      "fr": "Un cours, un syllabus, un référentiel. Déposez-le ici, ou dans la conversation : l'agent le lira en entier. S'il a plusieurs chapitres, vous choisirez lequel au périmètre.",
-      "en": "A course, a syllabus, a framework. Drop it here, or in the conversation: the agent reads all of it. If it has several chapters, you pick one at the scope step."
+      "fr": "L'un ou l'autre. Un document : l'agent le lit en entier et en tire la matière, le niveau et les chapitres. Sinon, écrivez la matière.",
+      "en": "One or the other. A document: the agent reads all of it and takes the subject, level and chapters from it. Otherwise, write the subject."
      },
      "options": [
       [
        "yes",
        {
-        "fr": "Oui, je le dépose (ici ou dans la conversation)",
-        "en": "Yes, I drop it (here or in the conversation)"
+        "fr": "D'un document de cours, que je dépose",
+        "en": "From a course document, which I drop"
        }
       ],
       [
        "no",
        {
-        "fr": "Non, seulement le nom de la matière",
-        "en": "No, only the course name"
+        "fr": "Du nom de la matière, que j'écris",
+        "en": "From the subject's name, which I write"
        }
       ]
      ],
@@ -56,6 +56,9 @@
      "hint": {
       "fr": "Par exemple : mathématiques, fractions, 4e, France ; ou : certificat de secourisme, édition 2025.",
       "en": "For example: maths, fractions, Year 8, England; or: first-aid certificate, 2025 edition."
+     },
+     "when": {
+      "B1": "no"
      }
     }
    ]
@@ -464,7 +467,99 @@
        "Science",
        "Reading"
       ]
-     }
+     },
+     "audience": [
+      {
+       "ages": [
+        "8-11"
+       ],
+       "suggestions": {
+        "fr": [
+         "Dessin",
+         "Animaux",
+         "Jeux de construction",
+         "Sport",
+         "Dessins animés",
+         "Musique",
+         "Jeux vidéo",
+         "Nature"
+        ],
+        "en": [
+         "Drawing",
+         "Animals",
+         "Building games",
+         "Sport",
+         "Cartoons",
+         "Music",
+         "Video games",
+         "Nature"
+        ]
+       }
+      },
+      {
+       "ages": [
+        "12-15",
+        "16-18"
+       ],
+       "suggestions": {
+        "fr": [
+         "Sport",
+         "Jeux vidéo",
+         "Musique",
+         "Séries",
+         "Réseaux sociaux",
+         "Dessin",
+         "Cuisine",
+         "Sciences"
+        ],
+        "en": [
+         "Sport",
+         "Video games",
+         "Music",
+         "TV series",
+         "Social media",
+         "Drawing",
+         "Cooking",
+         "Science"
+        ]
+       }
+      },
+      {
+       "ages": [
+        "adult"
+       ],
+       "label": {
+        "fr": "Ses centres d'intérêt (métier, loisirs)",
+        "en": "Their interests (job, hobbies)"
+       },
+       "hint": {
+        "fr": "Les exemples du cours viendront de là, du plus au moins important.",
+        "en": "The course's examples come from here, most important first."
+       },
+       "suggestions": {
+        "fr": [
+         "Son métier",
+         "Projets en cours",
+         "Technologie",
+         "Bricolage",
+         "Sport",
+         "Voyages",
+         "Cuisine",
+         "Lecture"
+        ],
+        "en": [
+         "Their job",
+         "Current projects",
+         "Technology",
+         "DIY",
+         "Sport",
+         "Travel",
+         "Cooking",
+         "Reading"
+        ]
+       }
+      }
+     ]
     },
     {
      "id": "E2",
@@ -487,7 +582,55 @@
        "Regain confidence",
        "Go further"
       ]
-     }
+     },
+     "audience": [
+      {
+       "ages": [
+        "8-11",
+        "12-15",
+        "16-18"
+       ],
+       "suggestions": {
+        "fr": [
+         "Réussir l'interro",
+         "Rattraper le retard",
+         "Reprendre confiance",
+         "Aller plus loin",
+         "Choisir une orientation"
+        ],
+        "en": [
+         "Pass the test",
+         "Catch up",
+         "Regain confidence",
+         "Go further",
+         "Choose a path"
+        ]
+       }
+      },
+      {
+       "ages": [
+        "adult"
+       ],
+       "label": {
+        "fr": "Ce que ce cours doit lui apporter",
+        "en": "What this course should bring them"
+       },
+       "suggestions": {
+        "fr": [
+         "Réussir une certification",
+         "Monter en compétence au travail",
+         "Changer de poste",
+         "Devenir la référence de l'équipe"
+        ],
+        "en": [
+         "Pass a certification",
+         "Grow skills at work",
+         "Change jobs",
+         "Become the team's reference"
+        ]
+       }
+      }
+     ]
     },
     {
      "id": "E4",
@@ -573,7 +716,67 @@
        }
       ]
      ],
-     "default": "nobody"
+     "default": "nobody",
+     "audience": [
+      {
+       "ages": [
+        "8-11",
+        "12-15",
+        "16-18"
+       ],
+       "options": [
+        [
+         "nobody",
+         {
+          "fr": "Personne",
+          "en": "Nobody"
+         }
+        ],
+        [
+         "parent",
+         {
+          "fr": "Un parent ou un tuteur",
+          "en": "A parent or guardian"
+         }
+        ],
+        [
+         "trainer",
+         {
+          "fr": "Un enseignant ou un répétiteur",
+          "en": "A teacher or a tutor"
+         }
+        ]
+       ]
+      },
+      {
+       "ages": [
+        "adult"
+       ],
+       "options": [
+        [
+         "nobody",
+         {
+          "fr": "Personne",
+          "en": "Nobody"
+         }
+        ],
+        [
+         "trainer",
+         {
+          "fr": "Un formateur",
+          "en": "A trainer"
+         }
+        ],
+        [
+         "mentor",
+         {
+          "fr": "Un manager ou un mentor",
+          "en": "A manager or mentor"
+         }
+        ]
+       ]
+      }
+     ]
     },
     {
      "id": "F2",

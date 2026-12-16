@@ -340,12 +340,56 @@ def outputs_checks(browser, origin):
     return bad
 
 
+def lot2_checks(browser, origin):
+    """Lot 2 of 16/12 (validated): the subject is a document OR a name; options follow the audience."""
+    bad = []
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.goto(origin + "/index.html#cadrage")
+    page.wait_for_selector("#wmain .qq", timeout=15000)
+    # A2 adult first (step « Pour qui »), then back to « Matière »
+    intake = json.loads((SKILL / "templates" / "intake.json").read_text(encoding="utf-8"))
+    step_of = {q["id"]: i for i, st in enumerate(intake["steps"]) for q in st["questions"]}
+    page.locator(f"#wsteps button[data-s='{step_of['A2']}']").click()
+    page.locator("#wmain input[name=A2][value=adult]").check()
+    page.wait_for_timeout(150)
+    page.locator(f"#wsteps button[data-s='{step_of['B1']}']").click()
+    page.wait_for_selector("#wmain input[name=B1]", timeout=5000)
+    if page.locator("#f-B2").count() or not page.locator("[data-dropzone]").count():
+        bad.append("lot 2-1: the suggested choice (a document) does not show the drop zone alone")
+    page.locator("#wmain input[name=B1][value=no]").check()
+    page.wait_for_timeout(150)
+    if not page.locator("#f-B2").count() or page.locator("[data-dropzone]").count():
+        bad.append("lot 2-1: « the subject's name » does not show B2 alone")
+    page.locator("#wmain input[name=B1][value=yes]").check()
+    page.wait_for_timeout(150)
+    if page.locator("#f-B2").count() or not page.locator("[data-dropzone]").count():
+        bad.append("lot 2-1: « a document » does not show the drop zone alone")
+    # audience: an adult gets adult themes and is not offered a parent
+    page.locator(f"#wsteps button[data-s='{step_of['E1']}']").click()
+    page.wait_for_selector("#wmain .chip", timeout=5000)
+    chips = page.locator("#wmain .chip").all_inner_texts()
+    if "Son métier" not in chips or "Dessins animés" in chips:
+        bad.append(f"lot 2-3: adult themes are {chips}")
+    if "Ce que ce cours doit lui apporter" not in page.locator("#wmain").inner_text():
+        bad.append("lot 2-3: E2's label is not the adult one")
+    page.locator(f"#wsteps button[data-s='{step_of['F1']}']").click()
+    page.wait_for_selector("#wmain input[name=F1]", timeout=5000)
+    vals = page.evaluate("[...document.querySelectorAll('#wmain input[name=F1]')].map(i => i.value)")
+    if "parent" in vals or "mentor" not in vals:
+        bad.append(f"lot 2-4: adult F1 options are {vals}")
+    page.close()
+    return bad
+
+
 def to_b1(page, origin, query=""):
     page.goto(origin + "/index.html" + query + "#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
     for _ in range(b1_step()):
         page.locator("#wmain .wnav .btn:not(.sec)").click()
     page.wait_for_selector("#wmain fieldset:has(input[name=B1])", timeout=5000)
+    page.locator("#wmain input[name=B1][value=yes]").check()
+    page.wait_for_timeout(150)
 
 
 def run():
@@ -447,6 +491,7 @@ def run():
                 bad += suivi_checks(browser, origin)
                 bad += question_checks(browser, origin)
                 bad += outputs_checks(browser, origin)
+                bad += lot2_checks(browser, origin)
                 browser.close()
         finally:
             server.shutdown()

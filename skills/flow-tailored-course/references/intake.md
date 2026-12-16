@@ -72,7 +72,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 ### B. What
 | # | English | French | Options |
 |---|---|---|---|
-| B1 | Do you have a course document (course, syllabus, guide, regulation extract)? | Avez-vous un document de cours (cours, syllabus, référentiel, extrait de règlement) ? | **yes, here it is**; no, only the course name |
+| B1 | Where does the subject come from: a course document (course, syllabus, guide, regulation extract) or the subject's name? **One or the other**: with a document, B2 is not asked, the agent reads the subject, level and chapters in it. | D'où vient le sujet : un document de cours (cours, syllabus, référentiel, extrait de règlement) ou le nom de la matière ? **L'un ou l'autre** : avec un document, B2 n'est pas posée, l'agent lit la matière, le niveau et les chapitres dedans. | **a document, here it is**; the subject's name |
 | B2 | If no document: country, school system and track, school year? (school) | Sans document : pays, système et filière, année ? (scolaire) | free text; "to complete" |
 | B3 | If no document: framework, body, edition, certification targeted? (professional) | Sans document : référentiel, organisme, édition, certification visée ? (pro) | e.g. the CEFR B2 descriptors and the exam body; a first-aid certificate syllabus; the driving theory test; a cloud certification exam guide; a method's founding book |
 | B4 | (after step 1) Here is the list of notions I found, with sources. Keep, remove, add? | Voici la liste des notions trouvée, avec ses sources. On garde, on retire, on ajoute ? | **keep as is**; edit |
@@ -98,6 +98,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 ### E. Who the learner is
 | # | English | French | Options |
 |---|---|---|---|
+| E1 to F1 | **Options follow the audience (A2)**: `templates/intake.json`, key `audience` of E1, E2 and F1, gives the label, suggestions and options for children, teenagers and adults (an adult is asked what the course should bring, and is accompanied by a trainer or a manager, not a parent). | | |
 | E1 | What does the learner love (hobbies, sports, games, animals, jobs, series)? | Qu'est-ce que l'apprenant aime (loisirs, sports, jeux, animaux, métiers, séries) ? | free text, ranked |
 | E2 | What do they want to become or achieve (dream, personal or professional goal)? | Que veut-il devenir ou réussir (rêve, objectif personnel ou professionnel) ? | free text; "to complete" |
 | E4 | Humour in the course? | De l'humour dans le cours ? | **yes, a little**; no |

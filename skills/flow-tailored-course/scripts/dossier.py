@@ -276,13 +276,16 @@ def recap(export, lang=None):
     labels = {o["key"]: o["what"].get(lang, o["what"]["en"]) for o in intake()["outputs"]}
     outputs = ", ".join(labels.get(k, k) for k in plan.get("sorties", [])) or unknown
     sep = " ; " if lang == "fr" else "; "
+    # B1 and B2 are one or the other: with a document, the agent reads the subject in it
+    from_doc = {"fr": "lue dans le document", "en": "read in the document"}.get(lang, "read in the document")
+    subject = a('B2') if r.get('B1') == 'no' or str(r.get('B2', '')).strip() else from_doc
     # F2 is chosen in the Atelier's layout step (plan.lecture); an older Dossier or the conversation keeps it in the cadrage
     reading = a('F2') if r.get('F2') or not plan.get('lecture') else answer_text('F2', plan['lecture'], lang)
     todo_names = ", ".join(sorted(todo)) or "-"
     lines = [
         L["title"],
         f"{L['for']} : {a('A3')}, {a('A2')}, {a('A4')}",
-        f"{L['subject']} : {a('B2')} - {L['source']} : {a('B1')}"
+        f"{L['subject']} : {subject} - {L['source']} : {a('B1')}"
         + "".join(f", {x['nom']}" for x in c.get("documents", []))
         + (f", {p['sourceProgramme']}" if p.get("sourceProgramme") else ""),
         f"{L['notions']} : {notions}",

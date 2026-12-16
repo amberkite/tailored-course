@@ -34,7 +34,11 @@ let subs = [];
 let step = 0;                            // wizard step: 0..steps-1 questions, then OUT(), SCOPE()
 const OUT = () => INTAKE.steps.length;   // « Ce que l'apprenant aura en main »: outputs, then « Valider »
 const SCOPE = () => OUT() + 1;           // Périmètre
-const wizQ = s => s.questions.filter(q => !q.zone);  // F2 lives in the layout, F3 under the cards
+// A question as this learner sees it: the overlay of its audience (A2) applied, if any.
+const aud = q => { const o = (q.audience || []).find(x => x.ages.includes(answers.A2 || '12-15')); return o ? { ...q, ...o } : q; };
+// Shown only when its condition holds (B2: only without a document).
+const shown = q => !q.when || Object.entries(q.when).every(([k, v]) => answers[k] === v);
+const wizQ = s => s.questions.filter(q => !q.zone && shown(q)).map(aud);  // F2 lives in the layout, F3 under the cards
 let D4 = 'pass';                     // never stored: only the style it leads to is kept
 const unknownIds = new Set();
 let answers = {};
@@ -231,6 +235,7 @@ const editable = () => D && D.statut === 'cadrage';
 const qVal = q => (q.id === 'D4' ? D4 : answers[q.id]);
 function a4Default() { return answers.A2 === 'adult' ? 'fr-vous' : 'fr-tu'; }
 function qHTML(q) {
+  q = aud(q);
   const dis = editable() ? '' : 'disabled';
   const unk = unknownIds.has(q.id);
   let v = qVal(q); if (q.id === 'A4' && !v) v = a4Default();
@@ -244,7 +249,7 @@ function qHTML(q) {
       body = `<div class="chips" role="group" aria-label="Choix proposés">${sug.map(x => `<button type="button" class="chip" data-chip="${q.id}" aria-pressed="${chosen.includes(x)}" ${dis}>${esc(x)}</button>`).join('')}</div><label class="note" for="f-${q.id}">Autre, ou plusieurs, séparés par des virgules :</label>` + body;
     }
   }
-  if (q.id === 'B1') body += docsHTML();
+  if (q.id === 'B1' && v === 'yes') body += docsHTML();
   const tail = !editable() ? '' : unk ? `<div class="unkbadge">Marqué « à compléter » <button type="button" data-undo="${q.id}">Annuler</button></div>`
     : (q.optional || q.stored === false) ? '' : `<button type="button" class="idk2" data-idk="${q.id}">Je ne sais pas</button>`;
   const tag = q.type === 'radio' ? 'fieldset' : 'div';
@@ -314,7 +319,9 @@ async function removeDoc(id) {
   dropMsg = ''; drawMain();
 }
 const answerText = q => {
+  q = aud(q);
   if (unknownIds.has(q.id)) return null;
+  if (q.id === 'B1' && qVal(q) === 'yes') return docs.length ? docs.map(d => d.nom).join(', ') : 'document à déposer (ici ou dans la conversation)';
   const v = q.id === 'A4' ? (answers.A4 || a4Default()) : qVal(q);
   if (!v) return null;
   if (q.options) { const o = q.options.find(x => x[0] === v); return o ? L(o[1]) : v; }
@@ -401,8 +408,9 @@ function saveCadrage() {
   const rep = {};
   for (const [k, v] of Object.entries(answers)) if (k !== 'D4' && v !== '' && v != null && !unknownIds.has(k)) rep[k] = String(v);
   if (!rep.A4) rep.A4 = a4Default();
+  if ((rep.B1 || 'yes') === 'yes') delete rep.B2;  // one or the other: a document, or the subject's name
   C = { schema: 'cadrage/1', reponses: rep, aCompleter: [...unknownIds].sort(), valide: false, maj: nowIso() };
-  if (docs.length) C.documents = docs;
+  if (docs.length && (rep.B1 || 'yes') === 'yes') C.documents = docs;
   save(base() + '/cadrage/courant', C);
 }
 $('#wmain').addEventListener('change', e => {
@@ -427,6 +435,7 @@ $('#wmain').addEventListener('change', e => {
   answers[q.id] = t.value; unknownIds.delete(q.id);
   saveCadrage(); drawSteps();
   if (q.id === 'A2') drawStyle();
+  if (['A2', 'B1'].includes(q.id)) drawMain();
 });
 for (const ev of ['dragenter', 'dragover']) $('#wmain').addEventListener(ev, e => {
   const z = e.target.closest?.('[data-dropzone]'); if (!z) return;
