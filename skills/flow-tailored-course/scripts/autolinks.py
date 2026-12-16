@@ -65,8 +65,8 @@ import unicodedata
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
 
-# The same rule as render_pdf.BREAK_KEPT (the sections that keep their page break): render_pdf
-# passes its own pattern to `apply`; this copy only serves the command line of this script.
+# The answer-key sections, which keep their page break: the one home of the rule, render_pdf.BREAK_KEPT
+# is this pattern.
 ANSWER_KEY = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)
 OFF = {"no", "non", "off", "false", "0"}
 ON = {"", "yes", "oui", "on", "true", "1"}
@@ -1141,14 +1141,14 @@ def main():
         print(__doc__)
         return 2
     sys.path.insert(0, str(HERE))
-    import render_pdf
+    import course_files
     try:
-        meta, sections = render_pdf.read_course(args[0])
+        meta, sections = course_files.read_course(args[0])
     except (OSError, UnicodeDecodeError) as e:
         print(f"error: cannot read {args[0]}: {e}")
         return 2
     try:
-        sections = apply(meta, sections, answer_key=render_pdf.BREAK_KEPT)
+        sections = apply(meta, sections, answer_key=ANSWER_KEY)
     except AutolinkUsageError as e:
         print(f"error: {e}")
         return 2
