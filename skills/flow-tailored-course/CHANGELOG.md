@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.20.0 - 2026-12-16
+**The Training page follows the dark mode, in both designs; a browser test written for Safari, run in Chromium.**
+- **Taste design in dark mode:** a light deal now has a dark version, used when the system is in dark
+  mode (`taste_kit.dark_tokens`): same hues, a dark ground, light text, the accent lightened until it
+  reads (4.5:1), the exercise cards dark too. The page in light mode keeps its colours, and a deal
+  dealt dark stays as it is. The autotest checks the dark version of the 44 light palettes of the
+  catalogue. Known gap, unchanged: some dealt palettes have texts under 4.5:1 in light mode (an accent
+  heading on its ground, a grey on a dark deal); the browser test reports them as a note.
+- **Dark exercise cards (plain design):** in a dark system scheme the exercise and simulation cards
+  turned the page dark but stayed white. The training builder now turns the fixed colours of the two
+  engines into variables (`themable()`), dark in a dark scheme; the figures keep their white ground,
+  since the simulations draw them in fixed colours. The Taste design is unchanged: its seeded palette
+  has no dark mode, and its cards stay light.
+- **Safari test:** `scripts/test_training_safari.py` (repository root) checks the five scenarios
+  validated on 2026-12-15 (no script error and no request, contrast of at least 4.5:1, a ticked box
+  survives a reload, Page Down reaches the summary, the solution shows with MathML) in Safari through
+  safaridriver on a Mac, or with `--browser chromium` elsewhere; its `--autotest` runs in CI. Run so
+  far in Chromium only (light and dark): GitHub's macOS runners never start a job for this
+  repository, and a real Safari stays untested.
+
 ## 0.19.0 - 2026-12-16
 **The page colour of a skin shows on the screen and never prints** (Geoffroy, 2026-12-16).
 - New `scripts/pdf_background.py`: Typst paints the sheet white; a skin whose `page-bg` is not white
