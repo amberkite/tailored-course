@@ -916,8 +916,17 @@ def wheel(pg, x, y, inner=None, steps=60, start="0"):
     for _ in range(steps):
         y0 = pg.evaluate(pos)
         pg.mouse.wheel(0, 300)
-        pg.wait_for_timeout(120)
-        moves.append(pg.evaluate(pos) - y0)
+        # the scroll lands when it lands (a loaded CI runner can apply one tick late, which read as
+        # moves of 0 then 600): wait for the position to move, then to hold still, up to 1.5 s
+        y, still = y0, 0
+        for _ in range(30):
+            pg.wait_for_timeout(50)
+            now = pg.evaluate(pos)
+            still = still + 1 if now == y and now != y0 else 0
+            y = now
+            if still >= 2:
+                break
+        moves.append(y - y0)
         if pg.evaluate("window.scrollY") >= top - 1:
             break
     return moves
