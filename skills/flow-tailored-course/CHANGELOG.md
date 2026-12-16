@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.18.1 - 2026-12-16
-**The Training page, tested in a real Safari; its cards follow the dark mode.**
+**The Training page: its cards follow the dark mode; a browser test written for Safari, run in Chromium.**
 - **Dark exercise cards (plain design):** in a dark system scheme the exercise and simulation cards
   turned the page dark but stayed white. The training builder now turns the fixed colours of the two
   engines into variables (`themable()`), dark in a dark scheme; the figures keep their white ground,
@@ -10,9 +10,9 @@
 - **Safari test:** `scripts/test_training_safari.py` (repository root) checks the five scenarios
   validated on 2026-12-15 (no script error and no request, contrast of at least 4.5:1, a ticked box
   survives a reload, Page Down reaches the summary, the solution shows with MathML) in Safari through
-  safaridriver, light then dark, on a Mac (GitHub's macOS runners never start a job for this
-  repository: every macOS job so far was cancelled without a runner); `--browser chromium` runs the
-  same checks where there is no Safari, and its `--autotest` runs in CI.
+  safaridriver on a Mac, or with `--browser chromium` elsewhere; its `--autotest` runs in CI. Run so
+  far in Chromium only (light and dark): GitHub's macOS runners never start a job for this
+  repository, and a real Safari stays untested.
 
 ## 0.18.0 - 2026-12-16
 **The style is chosen once the content exists** ([ADR 0006](../../docs/adr/0006-style-chosen-after-content.md)).
