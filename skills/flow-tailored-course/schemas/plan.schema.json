@@ -123,6 +123,15 @@
   "lie": {
    "type": "boolean",
    "description": "true: one style for every output (the default)."
+  },
+  "lecture": {
+   "enum": [
+    "printed",
+    "printed-bw",
+    "screen",
+    "both"
+   ],
+   "description": "F2, how the course is read, chosen in the layout step after the generation (feeds the recommended style)."
   }
  },
  "$defs": {
@@ -175,6 +184,35 @@
       "normal",
       "large"
      ]
+    },
+    "margins": {
+     "enum": [
+      "normal",
+      "narrow",
+      "wide"
+     ],
+     "description": "Fine setting (optional; missing = normal, the margins before 0.22.0)."
+    },
+    "leading": {
+     "enum": [
+      "auto",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5"
+     ],
+     "description": "Fine setting (optional; missing = auto, the density's line height)."
+    },
+    "accent": {
+     "enum": [
+      "auto",
+      "blue",
+      "green",
+      "brick",
+      "violet",
+      "charcoal"
+     ],
+     "description": "Fine setting (optional; missing = auto, the skin's colour; ignored by encre)."
     }
    }
   }

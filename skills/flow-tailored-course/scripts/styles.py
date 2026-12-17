@@ -56,8 +56,13 @@ STYLES = {
 }
 DEFAULT = "standard"
 # The settings in groups, in the order the Atelier shows them (labels: templates, styles.groups).
-GROUPS = (("page", ("support",)), ("text", ("skin", "size")), ("space", ("density", "writing")))
-KEYS = ("skin",) + tuple(layout.AXES)
+GROUPS = (("page", ("support", "margins")), ("text", ("skin", "size", "accent")),
+          ("space", ("density", "leading", "writing")))
+# The fine settings (layout.FINE: margins, leading, accent) are never part of a style: a style leaves
+# them at their first value, which keeps the page as before them; changing one makes the choice custom.
+FINE = {a: v[0] for a, v in layout.FINE.items()}
+KEYS = ("skin",) + tuple(layout.AXES) + tuple(FINE)
+MAIN = ("skin",) + tuple(layout.AXES)
 
 
 class StyleError(Exception):
@@ -76,10 +81,10 @@ def _load(lang):
 
 
 def values(name):
-    """The skin and the four settings of a style."""
+    """The skin, the four settings and the fine settings (at their first value) of a style."""
     if name not in STYLES:
         raise StyleError(f"unknown style '{name}'; admitted styles: {', '.join(STYLES)}")
-    return dict(STYLES[name])
+    return dict(STYLES[name], **FINE)
 
 
 def style_id(name):
@@ -100,7 +105,7 @@ def style_id(name):
 
 def profile_of(choice):
     """The profile of layout.py nearest to a full choice (fewest differences; ties: PROFILES order)."""
-    return min(layout.PROFILES, key=lambda p: sum(1 for k in KEYS if layout.PROFILES[p][k] != choice[k]))
+    return min(layout.PROFILES, key=lambda p: sum(1 for k in MAIN if layout.PROFILES[p][k] != choice[k]))
 
 
 def check(choice):
@@ -109,8 +114,8 @@ def check(choice):
     for k, v in choice.items():
         if k not in KEYS:
             raise StyleError(f"unknown setting '{k}'; admitted: {', '.join(KEYS)}")
-        v = str(v).strip().lower()
-        admitted = layout.skins.available() if k == "skin" else layout.AXES[k]
+        v = str(v).strip().lower().replace(",", ".") if k in FINE else str(v).strip().lower()
+        admitted = layout.skins.available() if k == "skin" else (layout.AXES.get(k) or layout.FINE[k])
         if v not in admitted:
             raise StyleError(f"invalid {k} '{v}'; admitted values: {', '.join(admitted)}")
         out[k] = v
@@ -127,7 +132,7 @@ def nearest(choice):
 def describe(choice, lang="en", base=None):
     """Name a full choice: {"style", "base", "custom", "changes", "label", "values", "profile"}.
     base: the style the user started from (kept when they change a setting by hand)."""
-    choice = check(choice)
+    choice = dict(FINE, **check(choice))
     for name in STYLES:
         if values(name) == choice:
             return {"style": name, "base": name, "custom": False, "changes": {}, "values": choice,
@@ -157,11 +162,12 @@ def recommend(learner=None, lang="en"):
 def header(choice, base=None):
     """The header lines of course.md for a full choice: skin, profile, then each setting that
     differs from the profile (render_pdf.py and render_typst.py read them; option > header > profile)."""
-    choice = check(choice)
+    choice = dict(FINE, **check(choice))
     named = describe(choice, "en", base)
     prof = layout.PROFILES[named["profile"]]
     lines = [f"skin: {choice['skin']}", f"profile: {named['profile']}"]
     lines += [f"{a}: {choice[a]}" for a in layout.AXES if choice[a] != prof[a]]
+    lines += [f"{a}: {choice[a]}" for a in FINE if choice[a] != FINE[a]]
     return lines
 
 
@@ -193,11 +199,12 @@ def plan_header(export, objet="cours"):
 
 def options(choice, base=None):
     """The render options for render_typst.render(md, pdf, skin, options): the same as header()."""
-    choice = check(choice)
+    choice = dict(FINE, **check(choice))
     named = describe(choice, "en", base)
     prof = layout.PROFILES[named["profile"]]
     opts = {"profile": named["profile"]}
     opts.update({a: choice[a] for a in layout.AXES if choice[a] != prof[a]})
+    opts.update({a: choice[a] for a in FINE if choice[a] != FINE[a]})
     return choice["skin"], opts
 
 
@@ -245,7 +252,9 @@ def catalogue(lang="en"):
         "default": DEFAULT,
         "styles": [{"key": s, "values": values(s), "name": lab["names"][s],
                     "description": lab["descriptions"][s]} for s in STYLES],
-        "settings": {k: (layout.skins.available() if k == "skin" else list(layout.AXES[k])) for k in KEYS},
+        "settings": {k: (layout.skins.available() if k == "skin" else list(layout.AXES.get(k) or layout.FINE[k]))
+                     for k in KEYS},
+        "monochrome": list(layout.MONOCHROME_SKINS), "accents": layout.ACCENTS,
         "groups": [{"key": g, "settings": list(ks)} for g, ks in GROUPS],
         "labels": {"axes": dict(lay["axes"], skin=lab["skin"]), "values": lay["values"],
                    "custom": lab["custom"], "adjust": lab["adjust"], "question": lab["question"],
@@ -294,7 +303,7 @@ def autotest():
         lr = layout.recommend(learner, "fr")
         ok(r["base"] == base and r["custom"] == custom, f"recommend {learner}: {r['base']} custom={r['custom']}")
         if lr["profile"] != layout.DEFAULT_PROFILE:
-            ok(r["values"] == dict(lr["settings"], skin=lr["skin"]), f"recommend {learner}: values unchanged")
+            ok(r["values"] == dict(lr["settings"], skin=lr["skin"], **FINE), f"recommend {learner}: values unchanged")
             ok(r["reasons"] == lr["reasons"], f"recommend {learner}: reasons unchanged")
     adult = recommend({"age": "40"}, "fr")
     ok(adult["values"] == values("standard") and adult["label"] == "Standard", f"adult {adult['label']}")
@@ -309,15 +318,24 @@ def autotest():
         ok(style_id(shown) == sid, f"style_id {shown}")
     # header() and options() round-trip through layout.resolve().
     for s in STYLES:
-        for change in ({}, {"size": "13"}, {"skin": "encre", "writing": "large"}, {"support": "tablet"}):
+        for change in ({}, {"size": "13"}, {"skin": "encre", "writing": "large"}, {"support": "tablet"},
+                       {"margins": "narrow", "leading": "1.5", "accent": "green"}):
             choice = dict(values(s), **change)
             meta = dict(line.split(": ", 1) for line in header(choice, s))
             lay = layout.resolve(meta, {}, quiet=True)
             ok(lay["skin"] == choice["skin"] and lay["settings"] == {a: choice[a] for a in layout.AXES},
                f"header {s} {change}")
+            want_fine = dict({a: choice[a] for a in FINE},
+                             **({"accent": "auto"} if choice["skin"] in layout.MONOCHROME_SKINS else {}))
+            ok(lay["fine"] == want_fine, f"header {s} {change}: fine settings {lay['fine']}")
             skin, opts = options(choice, s)
             lay2 = layout.resolve({}, dict(opts, skin=skin), quiet=True)
-            ok(lay2["skin"] == choice["skin"] and lay2["settings"] == lay["settings"], f"options {s} {change}")
+            ok(lay2["skin"] == choice["skin"] and lay2["settings"] == lay["settings"] and lay2["fine"] == lay["fine"],
+               f"options {s} {change}")
+    # Scenario 5: a ready-made style writes no fine setting, so its PDF is the one before them.
+    for s in STYLES:
+        ok(not any(line.split(":")[0] in FINE for line in header(values(s), s)), f"{s}: no fine setting in its header")
+        ok(describe(dict(values(s), leading="1.5"))["custom"], f"{s}: a fine setting makes the choice custom")
     for bad in ({"size": "11"}, {"skin": "pink"}, {"colour": "red"}):
         try:
             check(bad)
@@ -328,6 +346,9 @@ def autotest():
     ok(len(cat["styles"]) == 4 and cat["default"] == "standard", "catalogue")
     ok(set(cat["labels"]["groups"]) == {g for g, _ in GROUPS}, "catalogue: group labels")
     ok(set(cat["labels"]["skins"]) == set(layout.skins.available()), "catalogue: skin labels")
+    for k in FINE:
+        ok(k in cat["labels"]["axes"] and all(v in cat["labels"]["values"].get(k, {}) for v in layout.FINE[k]),
+           f"catalogue: labels of {k}")
     json.dumps(cat)
     ok(learner_of("8-11", "struggling", "printed") == {"age": 10, "struggling": "yes", "reading": "paper"}, "learner_of")
     ok(learner_of("adult", "ease", "screen") == {"age": 30, "reading": "tablet"}, "learner_of screen")

@@ -12,7 +12,7 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
   user can answer with "1b, 2a...".
 - **Every question is a multiple choice (QCM).** Lettered options, one marked recommended, "I don't
   know" always, and "Other: ..." when the list cannot be complete. A question whose answer is a name
-  or a date (A3, C2) is the only free one; for the others (B2, D1, D3, E1 to E3) propose the likely
+  or a date (A3, C2) is the only free one; for the others (B2, D1, D3, E1, E2) propose the likely
   answers as options, drawn from the document, the programme or the answers already given.
 - Skip a question the user already answered (a document dropped answers most of block B).
 - **F4 and F5, the style, are not part of the intake**: the style is a form of output, chosen once the
@@ -32,8 +32,9 @@ Read at step 0. Nothing is produced before the user says yes to the recap.
 - Suggested turn plan: **turn 1 = the subject first** (B1, B2: the information that orients everything
   else) and the age (A2); turn 2 = the rest of blocks A and B (plus the validation of the
   notion list and the prerequisites, B4 and B5, once steps 1 and 1b have found them); turn 3 = blocks C and D; turn 4 = block E;
-  turn 5 = block F, F1 to F3; turn 6 = F6 (the outputs); turn 7 = recap. The style (F4 and F5) comes
-  later, at step 8, once the content is written.
+  turn 5 = F1; turn 6 = F6 (the outputs), with F3 when the cards are chosen (it sets the deck's
+  format); turn 7 = recap. How the course is read (F2) and the style (F4 and F5) come later, at
+  step 8, once the content is written: they change the layout, not the content.
 
 ### How to talk
 
@@ -71,7 +72,7 @@ Every message to the user, in the conversation and in the Atelier, follows three
 ### B. What
 | # | English | French | Options |
 |---|---|---|---|
-| B1 | Do you have a course document (course, syllabus, guide, regulation extract)? | Avez-vous un document de cours (cours, syllabus, référentiel, extrait de règlement) ? | **yes, here it is**; no, only the course name |
+| B1 | Where does the subject come from: a course document (course, syllabus, guide, regulation extract) or the subject's name? **One or the other**: with a document, B2 is not asked, the agent reads the subject, level and chapters in it. | D'où vient le sujet : un document de cours (cours, syllabus, référentiel, extrait de règlement) ou le nom de la matière ? **L'un ou l'autre** : avec un document, B2 n'est pas posée, l'agent lit la matière, le niveau et les chapitres dedans. | **a document, here it is**; the subject's name |
 | B2 | If no document: country, school system and track, school year? (school) | Sans document : pays, système et filière, année ? (scolaire) | free text; "to complete" |
 | B3 | If no document: framework, body, edition, certification targeted? (professional) | Sans document : référentiel, organisme, édition, certification visée ? (pro) | e.g. the CEFR B2 descriptors and the exam body; a first-aid certificate syllabus; the driving theory test; a cloud certification exam guide; a method's founding book |
 | B4 | (after step 1) Here is the list of notions I found, with sources. Keep, remove, add? | Voici la liste des notions trouvée, avec ses sources. On garde, on retire, on ajoute ? | **keep as is**; edit |
@@ -97,9 +98,9 @@ Every message to the user, in the conversation and in the Atelier, follows three
 ### E. Who the learner is
 | # | English | French | Options |
 |---|---|---|---|
+| E1 to F1 | **Options follow the audience (A2)**: `templates/intake.json`, key `audience` of E1, E2 and F1, gives the label, suggestions and options for children, teenagers and adults (an adult is asked what the course should bring, and is accompanied by a trainer or a manager, not a parent). | | |
 | E1 | What does the learner love (hobbies, sports, games, animals, jobs, series)? | Qu'est-ce que l'apprenant aime (loisirs, sports, jeux, animaux, métiers, séries) ? | free text, ranked |
 | E2 | What do they want to become or achieve (dream, personal or professional goal)? | Que veut-il devenir ou réussir (rêve, objectif personnel ou professionnel) ? | free text; "to complete" |
-| E3 | Who inspires them (for a quote)? | Qui l'inspire (pour une citation) ? | free text; **nobody in particular** |
 | E4 | Humour in the course? | De l'humour dans le cours ? | **yes, a little**; no |
 
 ### F. How

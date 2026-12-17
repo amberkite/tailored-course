@@ -127,7 +127,10 @@
    "support": "Support",
    "size": "Text size",
    "density": "Density",
-   "writing": "Writing zones"
+   "writing": "Writing zones",
+   "margins": "Margins",
+   "leading": "Line spacing",
+   "accent": "Accent colour"
   },
   "values": {
    "support": {
@@ -151,6 +154,26 @@
     "small": "Small",
     "normal": "Normal",
     "large": "Large"
+   },
+   "margins": {
+    "normal": "Normal",
+    "narrow": "Narrow",
+    "wide": "Wide"
+   },
+   "leading": {
+    "auto": "From the density",
+    "1.2": "1.2",
+    "1.3": "1.3",
+    "1.4": "1.4",
+    "1.5": "1.5"
+   },
+   "accent": {
+    "auto": "The skin's own",
+    "blue": "Blue",
+    "green": "Green",
+    "brick": "Brick red",
+    "violet": "Violet",
+    "charcoal": "Charcoal grey"
    }
   },
   "describe": {

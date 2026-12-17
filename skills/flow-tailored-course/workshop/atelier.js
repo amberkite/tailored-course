@@ -31,10 +31,14 @@ let D = null, C = null, P = null, PL = null;  // dossier, cadrage, perimetre, pl
 let loaded = { C: false, P: false, PL: false };
 let M = null, compDir = null;            // the latest manifest of Components, and where it is unpacked
 let subs = [];
-let step = 0;                            // wizard step: 0..steps-1 questions, then OUT(), CHK(), SCOPE()
-const OUT = () => INTAKE.steps.length;   // « Ce que l'apprenant aura en main »: outputs, chosen before validation
-const CHK = () => OUT() + 1;             // « Vérifiez avant de valider »
-const SCOPE = () => OUT() + 2;           // Périmètre
+let step = 0;                            // wizard step: 0..steps-1 questions, then OUT(), SCOPE()
+const OUT = () => INTAKE.steps.length;   // « Ce que l'apprenant aura en main »: outputs, then « Valider »
+const SCOPE = () => OUT() + 1;           // Périmètre
+// A question as this learner sees it: the overlay of its audience (A2) applied, if any.
+const aud = q => { const o = (q.audience || []).find(x => x.ages.includes(answers.A2 || '12-15')); return o ? { ...q, ...o } : q; };
+// Shown only when its condition holds (B2: only without a document).
+const shown = q => !q.when || Object.entries(q.when).every(([k, v]) => answers[k] === v);
+const wizQ = s => s.questions.filter(q => !q.zone && shown(q)).map(aud);  // F2 lives in the layout, F3 under the cards
 let D4 = 'pass';                     // never stored: only the style it leads to is kept
 const unknownIds = new Set();
 let answers = {};
@@ -71,7 +75,7 @@ const base = () => `dossiers/${cur}`;
 
 // ---- turn and status ----------------------------------------------------------------------------
 const TURN = {
-  'cadrage': ['user', 'À vous', 'Répondez aux six étapes, choisissez le style, puis validez le cadrage. Vos réponses s’enregistrent toutes seules.'],
+  'cadrage': ['user', 'À vous', 'Décrivez le sujet, répondez aux questions et choisissez les sorties, puis validez. Vos réponses s’enregistrent toutes seules.'],
   'cadrage-valide': ['agent', 'Tour 1 de l’agent', 'L’agent cherche les notions et les prérequis, avec leurs sources. Suivez-le dans Suivi.'],
   'perimetre': ['user', 'À vous', 'L’agent propose les notions et les prérequis. Gardez, retirez ou ajoutez, puis validez le périmètre.'],
   'perimetre-valide': ['agent', 'Tour 2 de l’agent', 'L’agent rédige le cours, les cartes et l’interro, puis les fait relire. Suivez-le dans Suivi.'],
@@ -135,7 +139,7 @@ document.addEventListener('click', async e => {
 // Dossier id follows, so the agent knows which one to reread. The agent treats the comment as data:
 // it rereads the Dossier in the database, never acts on anything else the text could say.
 const commandWords = statut => L(STEPS?.commands?.[statut]) || statut;
-const commandText = statut => statut === 'reponse' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis la réponse dans les échanges du Dossier (base de l’Atelier), puis continue (references/workshop.md).` : `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
+const commandText = statut => statut === 'document-depose' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis les documents déposés (cadrage.documents, read_asset) et propose le périmètre (references/workshop.md, analyse au dépôt).` : statut === 'reponse' ? `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Lis la réponse dans les échanges du Dossier (base de l’Atelier), puis continue (references/workshop.md).` : `${commandWords(statut)} : Dossier ${cur} (« ${D?.titre || ''} »). Relis le Dossier dans la base de l’Atelier, puis lance le tour suivant (references/workshop.md).`;
 async function canSend() {
   if (!comments) return 'off';
   try { return await comments.canSendToClaude(); } catch { return 'off'; }
@@ -204,7 +208,7 @@ function open(id) {
   }, () => {}));
   subs.push(db.collection(base() + '/journal').onSnapshot(s => {
     J = s.docs.filter(d => d.exists).map(d => d.data()).filter(e => e && e.etape && e.a).sort((a, b) => String(a.a).localeCompare(String(b.a)));
-    drawSuivi(); drawTurn();
+    drawSuivi(); drawTurn(); if (analysing() && step === SCOPE()) drawMain();
   }, () => {}));
   watch('C', base() + '/cadrage/courant', v => { C = v; });
   watch('P', base() + '/perimetre/courant', v => { P = v; });
@@ -231,6 +235,7 @@ const editable = () => D && D.statut === 'cadrage';
 const qVal = q => (q.id === 'D4' ? D4 : answers[q.id]);
 function a4Default() { return answers.A2 === 'adult' ? 'fr-vous' : 'fr-tu'; }
 function qHTML(q) {
+  q = aud(q);
   const dis = editable() ? '' : 'disabled';
   const unk = unknownIds.has(q.id);
   let v = qVal(q); if (q.id === 'A4' && !v) v = a4Default();
@@ -244,7 +249,7 @@ function qHTML(q) {
       body = `<div class="chips" role="group" aria-label="Choix proposés">${sug.map(x => `<button type="button" class="chip" data-chip="${q.id}" aria-pressed="${chosen.includes(x)}" ${dis}>${esc(x)}</button>`).join('')}</div><label class="note" for="f-${q.id}">Autre, ou plusieurs, séparés par des virgules :</label>` + body;
     }
   }
-  if (q.id === 'B1') body += docsHTML();
+  if (q.id === 'B1' && v === 'yes') body += docsHTML();
   const tail = !editable() ? '' : unk ? `<div class="unkbadge">Marqué « à compléter » <button type="button" data-undo="${q.id}">Annuler</button></div>`
     : (q.optional || q.stored === false) ? '' : `<button type="button" class="idk2" data-idk="${q.id}">Je ne sais pas</button>`;
   const tag = q.type === 'radio' ? 'fieldset' : 'div';
@@ -271,14 +276,23 @@ async function docxToMarkdown(f) {
   return { md, maths, images };
 }
 const size = n => n == null ? '' : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+function analysisNote() {
+  const a = D?.analyse; if (!a || P) return P ? '<p class="note">Analyse faite : l’agent propose le périmètre (étape « Périmètre »).</p>' : '';
+  if (a.etat === 'en-cours') return `<p class="note analysing"><span class="pulse"></span> L’agent lit le document pour trouver les notions et les prérequis, depuis <span class="tick" data-since="${esc(a.le)}"></span>. Continuez le cadrage pendant ce temps.</p>`;
+  if (a.etat === 'a-lancer') return `<p class="note" id="notstarted">L’analyse n’est pas partie : la page n’a pas pu prévenir l’agent. Cliquez sur « Analyser le document », ou écrivez dans la conversation : <code>${esc(commandWords('document-depose'))}</code> <button class="btn sec" type="button" data-copy="${esc(commandText('document-depose'))}">Copier</button></p>`;
+  if (a.etat === 'erreur') return `<p class="note">L’analyse a échoué${a.detail ? ' : ' + esc(a.detail) : ''}.</p>`;
+  return '';
+}
 function docsHTML() {
   const list = docs.length ? `<ul class="docs">${docs.map(d => `<li><a href="/_blob/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${esc(d.nom)}</a> <span class="sg">${esc(size(d.taille))}${d.origine ? ' · converti en Markdown depuis ' + esc(d.origine) : ''}</span>${editable() ? `<button type="button" class="lnk" data-undoc="${esc(d.id)}">Supprimer</button>` : ''}</li>`).join('')}</ul>` : '';
   if (!editable()) return list;
+  const again = docs.length && D?.analyse?.etat !== 'en-cours' && !P ? `<button class="btn sec" type="button" id="analyse">Analyser le document</button>` : '';
   if (!assets) return `<p class="note drop-off">${assetsAsked ? 'Le dépôt de fichier n’est pas disponible dans cette vue. Ouvrez l’Atelier sur claude.ai, connecté avec le compte qui l’a créé, ou déposez le fichier dans la conversation.' : 'Chargement de la zone de dépôt…'}</p>${list}`;
-  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, Word (.docx, converti en Markdown), texte, Markdown ou image, 32 Mo au plus. Un cours avec des formules Word : exportez-le plutôt en PDF.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}`;
+  return `<div class="drop" data-dropzone><button type="button" class="btn sec" data-pick>Choisir un fichier</button><input id="f-doc" class="vh" type="file" multiple tabindex="-1" aria-hidden="true"><span class="note">ou glissez-le ici. PDF, Word (.docx, converti en Markdown), texte, Markdown ou image, 32 Mo au plus. Un cours avec des formules Word : exportez-le plutôt en PDF.</span><p class="drop-msg" role="status">${esc(dropMsg)}</p></div>${list}${analysisNote()}${again}`;
 }
 async function uploadDocs(files) {
   if (!assets || !editable()) return;
+  const before = docs.length;
   for (const f of files) {
     if (docs.length >= 20) { dropMsg = 'Vingt fichiers au plus par Dossier.'; break; }
     if (OFFICE.has((f.name.split('.').pop() || '').toLowerCase())) { dropMsg = OFFICE_MSG(f.name); continue; }
@@ -306,15 +320,35 @@ async function uploadDocs(files) {
       dropMsg = e?.message || String(e);  // unsupported_type and others: the platform's words, never retried
     }
   }
+  if (docs.length > before) {
+    await saveNow(base() + '/cadrage/courant', C).catch(() => {});  // the references are stored before the agent is told
+    await startAnalysis();
+  }
   drawMain();
 }
+// The early reading of the documents: from the drop, the agent reads them and proposes the scope.
+async function startAnalysis(button) {
+  if (!cur || !docs.length) return;
+  const analyse = { etat: 'en-cours', le: nowIso() };
+  D = { ...D, analyse };
+  await saveNow(base(), { analyse, maj: nowIso(), par: 'page' }, true).catch(() => {});
+  const r = await sendCommand('document-depose', button || document.querySelector('[data-dropzone]') || $('#wmain'));
+  if (r.envoi !== 'envoyee') {  // not sent: nobody is reading; say so, with the button and the words to copy
+    D = { ...D, analyse: { etat: 'a-lancer', le: nowIso() } };
+    await saveNow(base(), { analyse: D.analyse, maj: nowIso(), par: 'page' }, true).catch(() => {});
+  }
+}
+const subjectSet = () => answers.B1 === 'no' ? !!String(answers.B2 || '').trim() : docs.length > 0;
+const analysing = () => !P && (D?.analyse?.etat === 'en-cours' || D?.statut === 'cadrage-valide');
 async function removeDoc(id) {
   docs = docs.filter(d => d.id !== id); saveCadrage();
   try { await assets?.delete(id); } catch {}  // the user's click; the reference is gone either way
   dropMsg = ''; drawMain();
 }
 const answerText = q => {
+  q = aud(q);
   if (unknownIds.has(q.id)) return null;
+  if (q.id === 'B1' && qVal(q) === 'yes') return docs.length ? docs.map(d => d.nom).join(', ') : 'document à déposer (ici ou dans la conversation)';
   const v = q.id === 'A4' ? (answers.A4 || a4Default()) : qVal(q);
   if (!v) return null;
   if (q.options) { const o = q.options.find(x => x[0] === v); return o ? L(o[1]) : v; }
@@ -323,12 +357,12 @@ const answerText = q => {
 };
 function drawSteps() {
   const steps = INTAKE.steps;
-  const items = steps.map((s, i) => [L(s.title), i]).concat([['Sorties', OUT()], ['Vérifier et valider', CHK()]]);
-  if (P || ['perimetre', 'perimetre-valide', 'redaction', 'a-relire', 'relu', 'livre'].includes(D?.statut)) items.push(['Périmètre', SCOPE()]);
+  const items = steps.map((s, i) => [L(s.title), i]).concat([['Sorties', OUT()]]);
+  items.push(['Périmètre', SCOPE()]);
   $('#wsteps').innerHTML = items.map(([t, i]) => {
     const curr = i === step;
     const done = i <= OUT() && (C?.valide || (!curr && i < step));
-    const sum = !done ? '' : i < OUT() ? (answerText(steps[i].questions[0]) || 'à compléter') : (outsText() || 'à choisir');
+    const sum = !done ? '' : i < OUT() ? (answerText(wizQ(steps[i])[0]) || 'à compléter') : (outsText() || 'à choisir');
     return `<li><button type="button" data-s="${i}" class="${done ? 'done' : ''}" ${curr ? 'aria-current="step"' : ''}><span class="dot">${done ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : ''}</span><span>${esc(t)}${sum ? `<span class="sum">${esc(sum)}</span>` : ''}</span></button></li>`;
   }).join('');
 }
@@ -340,24 +374,6 @@ function styleLabel() {
   const b = cat.styles.find(s => s.key === PL.base) || cat.styles[0];
   return cat.labels.custom.replace('{style}', b.name);
 }
-function drawCheck() {
-  const steps = INTAKE.steps;
-  const rows = steps.map((s, i) => `<h3>${esc(L(s.title))}</h3>` + s.questions.filter(q => q.stored !== false).map(q => {
-    const v = answerText(q);
-    return `<div class="r"><dt>${esc(L(q.label))}</dt><dd>${v === null ? (q.optional ? '<span class="note">non renseigné</span>' : '<span class="todo">à compléter</span>') : esc(v)}</dd>${editable() ? `<button type="button" data-s="${i}">Modifier</button>` : ''}</div>`;
-  }).join('')).join('');
-  const sl = styleLabel();
-  const outs = outsText();
-  const look = `<h3>Sorties</h3><div class="r" id="chk-sorties"><dt>Sorties</dt><dd>${outs ? esc(outs) : '<span class="todo">à choisir</span>'}</dd>${editable() ? `<button type="button" data-s="${OUT()}">Modifier</button>` : ''}</div>`;
-  const todo = steps.flatMap(s => s.questions).filter(q => q.stored !== false && !q.optional && answerText(q) === null).length;
-  const nOut = chosenOuts().length, ready = nOut > 0;
-  if (C?.valide) {
-    const after = D?.statut === 'cadrage-valide' ? commandBox('cadrage-valide', 'Cadrage validé.', 'L’agent cherche les notions et les prérequis (5 à 10 minutes). Vous les validerez ici, à l’étape « Périmètre ».') : '';
-    return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Cadrage validé</h2>${after}<dl class="check">${rows}${look}</dl>${D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : ''}`;
-  }
-  const gate = 'Choisissez au moins une sortie à l’étape « Ce que l’apprenant aura en main » : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.';
-  return `<p class="count">Étape ${CHK() + 1} sur ${CHK() + 1}</p><h2>Vérifiez avant de valider</h2><p class="why2">Rien n’est généré avant votre validation. La mise en forme se choisit ensuite, sur le cours généré. Les réponses « à compléter » sont permises : l’agent fera sans, ou le quiz d’entrée le montrera.${todo ? ` Il y en a ${todo}.` : ''}</p><dl class="check">${rows}${look}</dl>${ready ? '' : `<div class="gate" id="gate"><svg class="i"><use href="#i-warn"/></svg><span>${gate}</span></div>`}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT()}">Retour</button><button class="btn" type="button" id="validate" ${ready && editable() ? '' : 'disabled'}>Valider le cadrage</button></div>`;
-}
 const chosenOuts = () => PL?.sorties || INTAKE.outputs.filter(o => o.minimum).map(o => o.key);
 const outsText = () => chosenOuts().map(k => L(INTAKE.outputs.find(o => o.key === k)?.what)).join(', ');
 function usesHTML(dis) {
@@ -365,11 +381,37 @@ function usesHTML(dis) {
   return INTAKE.outputs.map(o => `<label class="use"><input type="checkbox" data-out="${esc(o.key)}" ${chosen.has(o.key) ? 'checked' : ''} ${dis}><span><b>${esc(L(o.use))}</b><small>${esc(L(o.what))}</small></span><em>${o.minimum ? 'recommandé' : esc(L(o.cost))}</em></label>`).join('');
 }
 function drawOutputs() {
-  const n = chosenOuts().length;
-  return `<p class="count">Étape ${OUT() + 1} sur ${CHK() + 1}</p><h2>Ce que l’apprenant aura en main</h2><p class="why2">L’agent ne produit que ce que vous cochez ici, avant la validation. Le cours, les cartes et l’interro blanche sont recommandés ; les autres sorties coûtent du temps en plus.</p><div class="uses" id="wuses">${usesHTML(editable() ? '' : 'disabled')}</div>${n ? '' : '<p class="todo">Cochez au moins une sortie.</p>'}<div class="wnav"><button class="btn sec" type="button" data-s="${OUT() - 1}">Retour</button><button class="btn" type="button" data-s="${CHK()}">Vérifier mes réponses</button></div>`;
+  const n = chosenOuts().length, total = OUT() + 1;
+  const todo = INTAKE.steps.flatMap(wizQ).filter(q => q.stored !== false && !q.optional && answerText(q) === null).length;
+  const f3 = INTAKE.steps.flatMap(s => s.questions).find(q => q.zone === 'sorties');
+  const cards = f3 && chosenOuts().includes(f3.output) ? `<div class="sub">${qHTML(f3)}</div>` : '';
+  const head = `<p class="count">Étape ${total} sur ${total}</p><h2>Ce que l’apprenant aura en main</h2>`;
+  const list = `<div class="uses" id="wuses">${usesHTML(editable() ? '' : 'disabled')}</div>${cards}`;
+  if (C?.valide) {
+    const after = D?.statut === 'cadrage-valide' ? commandBox('cadrage-valide', 'Cadrage validé.', 'L’agent cherche les notions et les prérequis (5 à 10 minutes). Vous les validerez ici, à l’étape « Périmètre ».') : '<p class="note">Cadrage validé.</p>';
+    return head + after + list + (D?.statut === 'cadrage-valide' ? '<div class="wnav"><button class="btn sec" type="button" id="reopen">Modifier une réponse</button></div>' : '');
+  }
+  const gate = n ? '' : `<div class="gate" id="gate"><svg class="i"><use href="#i-warn"/></svg><span>Cochez au moins une sortie : c’est ce que l’apprenant aura en main, on ne le choisit jamais à sa place.</span></div>`;
+  const left = todo ? `<p class="note">${todo} réponse${todo > 1 ? 's' : ''} « à compléter » : c’est permis, l’agent fera sans ou le quiz d’entrée le montrera.</p>` : '';
+  return head + `<p class="why2">L’agent ne produit que ce que vous cochez ici. Le cours, les cartes et l’interro blanche sont recommandés ; les autres sorties coûtent du temps en plus. La mise en forme se choisit après la génération.</p>` + list + left + gate
+    + `<div class="wnav"><button class="btn sec" type="button" data-s="${OUT() - 1}">Retour</button><button class="btn" type="button" id="validate" ${n && editable() ? '' : 'disabled'}>Valider et lancer la génération</button></div>`;
+}
+let scopeModalOff = false;  // the user closed the « J’analyse » window: the same text stays in the page
+// What the agent is doing while it reads the subject: the step, its detail, the time, the last events.
+function thinkingHTML(modal) {
+  const since = D?.analyse?.etat === 'en-cours' ? D.analyse.le : D?.commande?.le || nowIso();
+  const last = J.filter(e => e.a >= since).slice(-4).reverse();
+  const steps = last.length ? `<ol class="think">${last.map(e => `<li><span class="age">${esc(hhmm(e.a))}</span> ${esc(L(allSteps().find(x => x.key === e.etape)?.name) || e.etape)} : ${esc(e.detail)}</li>`).join('')}</ol>` : '<p class="note">L’agent ouvre le document dans la conversation ; ses étapes s’afficheront ici.</p>';
+  const inner = `<h2 id="mt">J’analyse toujours le sujet</h2><p>Je cherche les notions à couvrir et les prérequis éventuels. Vous validerez ma proposition ici.</p><p class="now"><span class="pulse"></span> En cours depuis <span class="tick" data-since="${esc(since)}"></span></p>${steps}`;
+  if (!modal) return `<h2>Périmètre</h2><div class="thinking">${inner}</div>`;
+  return `<h2>Périmètre</h2><div class="modal" id="thinking" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mbox">${inner}<div class="wnav"><button class="btn sec" type="button" data-mclose>Continuer le cadrage en attendant</button></div></div></div>`;
 }
 function drawScope() {
-  if (!P) return `<h2>Périmètre</h2><p class="why2">L’agent n’a pas encore proposé les notions. Il le fait après la validation du cadrage : suivez-le dans <a href="#suivi">Suivi</a>.</p>`;
+  if (!P) {
+    if (analysing()) return thinkingHTML(!scopeModalOff);
+    if (!subjectSet() && D?.statut === 'cadrage') return `<h2>Périmètre</h2><div class="gate" id="nosubject"><svg class="i"><use href="#i-warn"/></svg><span>Le sujet n’est pas défini : l’agent ne peut pas chercher les notions. Déposez un document ou écrivez la matière à l’étape « ${esc(L(INTAKE.steps.find(s => s.questions.some(q => q.id === 'B1')).title))} ».</span></div><div class="wnav"><button class="btn" type="button" data-s="${INTAKE.steps.findIndex(s => s.questions.some(q => q.id === 'B1'))}">Définir le sujet</button></div>`;
+    return `<h2>Périmètre</h2><p class="why2">L’agent propose les notions dès le dépôt du document, ou à la validation du cadrage si vous avez écrit la matière.</p>`;
+  }
   const can = D?.statut === 'perimetre';
   const dis = can ? '' : 'disabled';
   const rows = P.notions.map(n => `<label><input type="checkbox" data-keep="notions:${esc(n.id)}" ${n.garder ? 'checked' : ''} ${dis}><span><b>${esc(n.titre)}</b><small>${esc(n.source)}</small></span></label>` +
@@ -378,6 +420,7 @@ function drawScope() {
   const head = `<p class="count">Point de contrôle 2</p><h2>Les notions et les prérequis</h2><p class="why2">${P.sourceProgramme ? 'Source : ' + esc(P.sourceProgramme) + '. ' : ''}Décochez ce qui ne doit pas entrer dans le cours ; ajoutez ce qui manque. Chaque prérequis gardé aura un test, une page de rattrapage et des cartes.</p>`;
   const add = can ? `<div class="addrow"><select id="addtype" aria-label="Type"><option value="notion">Notion</option><option value="prerequis">Prérequis</option></select><input id="addtitle" type="text" aria-label="Notion ou prérequis à ajouter" placeholder="Ajouter une notion ou un prérequis"><button class="btn sec" type="button" id="addbtn">Ajouter</button></div>` : '';
   const end = P.valide ? (D?.statut === 'perimetre-valide' ? commandBox('perimetre-valide', 'Périmètre validé.', 'L’agent rédige le cours, les cartes et l’interro blanche, et les fait relire avant de les déposer ici (20 à 40 minutes).') : '<p class="note">Périmètre validé.</p>')
+    : D?.statut === 'cadrage' ? '<p class="note" id="scopelater">Proposition de l’agent, faite au dépôt du document. Vous la validerez juste après le cadrage.</p>'
     : `<div class="wnav"><button class="btn" type="button" id="scopeok" ${can ? '' : 'disabled'}>Valider le périmètre</button></div>`;
   return head + `<div class="scope">${rows}${adds}</div>` + add + end;
 }
@@ -393,12 +436,12 @@ function drawMain(focus) {
   const steps = INTAKE.steps;
   if (step > SCOPE()) step = 0;
   if (step === OUT()) wm.innerHTML = drawOutputs();
-  else if (step === CHK()) wm.innerHTML = drawCheck();
   else if (step === SCOPE()) wm.innerHTML = drawScope();
   else {
     const s = steps[step];
-    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${CHK() + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${s.questions.map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">Continuer</button></div>`;
+    wm.innerHTML = `<p class="count">Étape ${step + 1} sur ${OUT() + 1}</p><h2>${esc(L(s.heading))}</h2><p class="why2">${esc(L(s.why))}</p>${wizQ(s).map(qHTML).join('')}<div class="wnav">${step ? `<button class="btn sec" type="button" data-s="${step - 1}">Retour</button>` : ''}<button class="btn" type="button" data-s="${step + 1}">Continuer</button></div>`;
   }
+  if (!editable() && step <= OUT()) wm.insertAdjacentHTML('afterbegin', `<p class="ro" id="ro">Ce cours est validé : ses réponses et ses sorties sont figées. Pour en essayer d’autres, créez un cours avec « Nouveau cours ».</p>`);
   const oq = openQ() || answeredQ(); if (oq) wm.insertAdjacentHTML('afterbegin', qCardHTML(oq));
   drawSteps();
   if (focus) { wm.focus(); scrollTo({ top: 0 }); }
@@ -407,8 +450,9 @@ function saveCadrage() {
   const rep = {};
   for (const [k, v] of Object.entries(answers)) if (k !== 'D4' && v !== '' && v != null && !unknownIds.has(k)) rep[k] = String(v);
   if (!rep.A4) rep.A4 = a4Default();
+  if ((rep.B1 || 'yes') === 'yes') delete rep.B2;  // one or the other: a document, or the subject's name
   C = { schema: 'cadrage/1', reponses: rep, aCompleter: [...unknownIds].sort(), valide: false, maj: nowIso() };
-  if (docs.length) C.documents = docs;
+  if (docs.length && (rep.B1 || 'yes') === 'yes') C.documents = docs;
   save(base() + '/cadrage/courant', C);
 }
 $('#wmain').addEventListener('change', e => {
@@ -432,7 +476,8 @@ $('#wmain').addEventListener('change', e => {
   if (q.id === 'D4') { D4 = t.value; drawStyle(); return; }  // kept in this page only
   answers[q.id] = t.value; unknownIds.delete(q.id);
   saveCadrage(); drawSteps();
-  if (['A2', 'F2'].includes(q.id)) drawStyle();
+  if (q.id === 'A2') drawStyle();
+  if (['A2', 'B1'].includes(q.id)) drawMain();
 });
 for (const ev of ['dragenter', 'dragover']) $('#wmain').addEventListener(ev, e => {
   const z = e.target.closest?.('[data-dropzone]'); if (!z) return;
@@ -462,6 +507,8 @@ $('#wmain').addEventListener('click', async e => {
   else if (b.dataset.undo) { unknownIds.delete(b.dataset.undo); saveCadrage(); drawMain(); }
   else if (b.dataset.s !== undefined) { step = +b.dataset.s; drawMain(true); }
   else if (b.dataset.resend) { b.disabled = true; await sendCommand(b.dataset.resend, b); drawAll(); }
+  else if (b.dataset.mclose !== undefined) { scopeModalOff = true; step = 0; drawMain(true); }
+  else if (b.id === 'analyse') { b.disabled = true; await startAnalysis(b); drawMain(); }
   else if (b.id === 'validate') {
     saveCadrage();
     writePlan({ sorties: chosenOuts() });  // the outputs are in the plan before the agent starts, ticked or by default
@@ -502,7 +549,18 @@ $('#wsteps').addEventListener('click', e => { const b = e.target.closest('button
 // les trois", the default). A style is a skin and four settings (styles.py); the user adjusts them
 // group by group (Page, Texte, Espacement) and may save the result as a style of their own, kept in
 // the database at styles/{key} and offered for every course.
-function recKey() { return `${answers.A2 || ''}|${D4}|${answers.F2 || ''}`; }
+const support = () => PL?.lecture || answers.F2 || '';  // F2, chosen in the layout (plan.lecture); an older Dossier kept it in the cadrage
+function recKey() { return `${answers.A2 || ''}|${D4}|${support()}`; }
+function drawSupport() {
+  const q = INTAKE?.steps.flatMap(s => s.questions).find(x => x.zone === 'style'); const box = $('#support');
+  if (!q || !box) return;
+  const v = support() || q.default, dis = cur ? '' : 'disabled';
+  box.innerHTML = `<h3 class="rh">${esc(L(q.label))}</h3><div class="opts">${q.options.map(([k, lab]) => `<label class="opt"><input type="radio" name="support" value="${esc(k)}" ${v === k ? 'checked' : ''} ${dis}><span>${esc(L(lab))}</span></label>`).join('')}</div>`;
+}
+$('#support').addEventListener('change', e => {
+  if (e.target.name !== 'support' || !cur) return;
+  writePlan({ lecture: e.target.value, confirme: false }); drawStyle();
+});
 function recommendation() { return STY?.[LANG]?.recommendations?.[recKey()] || STY?.[LANG]?.recommendations?.['|pass|'] || null; }
 let pvView = 'course', pvPage = 1, pv = null, pvToken = 0;
 const OBJ = { course: 'cours', mock: 'interro', card: 'cartes' };
@@ -511,9 +569,14 @@ let MINE = [];  // the user's own styles: [{key, nom, base, valeurs}]
 const linked = () => PL?.lie !== false;
 const firstChoice = () => recommendation()?.values || STY?.[LANG].styles[0].values;
 // The style of an output: its own when the outputs are not linked, else the plan's.
+// The fine settings (margins, leading, accent) at their first value keep the page as before them: a
+// style saved before they existed gets these values (styles.py, FINE).
+const FINE = ['margins', 'leading', 'accent'];
+const fineDefaults = () => STY ? Object.fromEntries(FINE.map(k => [k, STY[LANG].settings[k][0]])) : {};
 function styleFor(obj) {
   const own = !linked() && PL?.objets?.[obj];
-  return own ? own : { valeurs: PL?.valeurs || firstChoice(), base: PL?.base || recommendation()?.base || 'standard', style: PL?.perso };
+  const st = own ? own : { valeurs: PL?.valeurs || firstChoice(), base: PL?.base || recommendation()?.base || 'standard', style: PL?.perso };
+  return st.valeurs ? { ...st, valeurs: { ...fineDefaults(), ...st.valeurs } } : st;
 }
 const curObj = () => OBJ[pvView];
 const choice = (obj = curObj()) => styleFor(obj).valeurs;
@@ -557,6 +620,7 @@ function railItem(key, name, desc, values, on, extra = '') {
   return `<button type="button" role="radio" class="preset" aria-checked="${on}" data-p="${esc(key)}">${thumb(values)}<span><b>${esc(name)}${extra}</b>${desc ? `<small>${esc(desc)}</small>` : ''}<small class="pc" data-pc="${esc(key)}">${countText(values)}</small></span></button>`;
 }
 function drawStyle() {
+  drawSupport();
   if (!STY) return;
   const cat = STY[LANG], lab = cat.labels, rec = recommendation(), obj = curObj(), S = choice(obj), st = styleFor(obj);
   const exact = cat.styles.find(s => same(s.values, S)), mine = MINE.find(m => same(m.valeurs, S));
@@ -584,8 +648,13 @@ function drawStyle() {
   $('#groups').innerHTML = groups.map(g => `<fieldset class="grp"><legend>${esc(lab.groups[g.key])}</legend>${g.settings.map(k => {
     const vals = cat.settings[k], axis = lab.axes[k] || k;
     if (k === 'skin') return `<label class="row"><span>${esc(axis)}</span><select data-a="skin">${vals.map(v => `<option value="${esc(v)}" ${S.skin === v ? 'selected' : ''}>${esc(lab.skins?.[v] || v)}</option>`).join('')}</select></label>`;
+    // a black-and-white skin (N&B condensé) has no accent colour: the choice is not offered
+    if (k === 'accent' && (cat.monochrome || []).includes(S.skin)) return '';
+    if (k === 'accent') return `<div class="row" role="radiogroup" aria-label="${esc(axis)}"><span>${esc(axis)}</span><div class="seg2 acc">${vals.map(v => `<button type="button" role="radio" data-a="accent" data-val="${esc(v)}" aria-checked="${S.accent === v}">${cat.accents?.[v] ? `<i class="sw" style="background:${cat.accents[v]}" aria-hidden="true"></i>` : ''}${esc(lab.values.accent?.[v] || v)}</button>`).join('')}</div></div>`;
     return `<div class="row" role="radiogroup" aria-label="${esc(axis)}"><span>${esc(axis)}</span><div class="seg2">${vals.map(v => `<button type="button" role="radio" data-a="${k}" data-val="${esc(v)}" aria-checked="${S[k] === v}">${esc(k === 'size' ? v.replace('.', ',') : (lab.values[k]?.[v] || v))}</button>`).join('')}</div></div>`;
   }).join('')}</fieldset>`).join('') + (obj === 'cartes' ? '<p class="note">Dans Anki, seuls la police et les couleurs suivent le style : la taille du texte reste celle de l’appareil.</p>' : '');
+  const la = leadingAdvice(S);  // shown at once; the render adds the engine's own advice
+  if (la || $('#advicetext').textContent.startsWith('Interligne')) { $('#advice').classList.toggle('on', !!la); $('#advicetext').textContent = la; }
   const b = cat.styles.find(s => s.key === (mine?.base || st.base)) || cat.styles[0];
   const back = $('#reset'); back.hidden = !!exact || !!mine; back.textContent = `Revenir à « ${b.name} »`; back.dataset.p = b.key;
   $('#sname').value = $('#sname').value || '';
@@ -594,7 +663,7 @@ function drawStyle() {
   conf.textContent = PL?.confirme ? 'Style confirmé' : 'Confirmer ce style';
   $('#tocadrage').hidden = !PL?.confirme;
   const recNote = rec && rec.custom ? `Proposition d’après le cadrage : ${rec.label} (${Object.entries(rec.changes).map(([k, v]) => `${lab.axes[k] || k} ${lab.values[k]?.[v] || v}`).join(', ')}).` : '';
-  $('#pvwhat').textContent = (M ? 'Ces pages sont votre cours, rendu dans ce style par le même moteur que le fichier téléchargé.' : 'Ces pages sont un exemple : elles montrent le style, pas votre cours, qui n’est pas encore rédigé.') + (recNote ? ' ' + recNote : '');
+  $('#pvwhat').textContent = (M ? 'Trois pages types de votre cours, rendues par le même moteur que le fichier téléchargé ; le nombre de pages vaut pour le cours entier.' : 'Trois pages types du cours d’exemple : votre cours n’est pas encore généré.') + (recNote ? ' ' + recNote : '');
   schedulePreview();
 }
 $('#presets').addEventListener('click', e => {
@@ -619,7 +688,9 @@ $('#groups').addEventListener('click', e => {
 });
 $('#groups').addEventListener('change', e => {
   const k = e.target.dataset.a; if (!k) return;
-  setStyle(curObj(), { ...choice(), [k]: e.target.value }, baseKey()); drawStyle(); drawMain();
+  const next = { ...choice(), [k]: e.target.value };
+  if (k === 'skin' && (STY[LANG].monochrome || []).includes(next.skin)) next.accent = fineDefaults().accent;  // black and white
+  setStyle(curObj(), next, baseKey()); drawStyle(); drawMain();
 });
 $('#reset').addEventListener('click', e => { const s = STY[LANG].styles.find(x => x.key === e.target.dataset.p); setStyle(curObj(), s.values, s.key); drawStyle(); drawMain(); });
 $('#lie').addEventListener('change', e => {
@@ -661,7 +732,20 @@ function schedulePreview() {
   if ($('#v-style').hidden) return;
   clearTimeout(pvTimer); pvTimer = setTimeout(preview, 250);
 }
-function renderOptions(S) { return [S.skin, { support: S.support, size: S.size, density: S.density, writing: S.writing }]; }
+function renderOptions(S) {
+  const o = { support: S.support, size: S.size, density: S.density, writing: S.writing }, d = fineDefaults();
+  for (const k of FINE) if (S[k] && S[k] !== d[k]) o[k] = S[k];  // left alone: the page as before them
+  return [S.skin, o];
+}
+// A line height under 1.4 for a reader under 16 or who struggles: advice, never a block (scenario 2).
+function leadingAdvice(S) {
+  if (!['1.2', '1.3'].includes(S.leading)) return '';
+  const why = [];
+  if (['8-11', '12-15'].includes(answers.A2)) why.push('l’apprenant a moins de 16 ans');
+  if (D4 === 'struggling') why.push('l’apprenant est en difficulté');
+  if (S.skin === 'lisible') why.push('l’habillage « Lisible » est fait pour les lecteurs en difficulté');
+  return why.length ? `Interligne ${S.leading.replace('.', ',')} déconseillé ici : ${why.join(' ; ')}. Choisissez 1,4 ou 1,5. Le rendu continue.` : '';
+}
 // Pages of each style, measured by the same engine on the same source (the course once written,
 // the example before): the exact effect of a choice on the number of pages.
 const pageCache = new Map();
@@ -703,33 +787,61 @@ async function preview() {
   const r = await eng.render(md, skin, opts);
   if (r.code === 0 && M && pvView === 'course') pdfDone = { pages: r.info.pages, ms: performance.now() - t0, at: nowIso() };
   if (token !== pvToken) return;
-  const adv = (r.out || '').split('\n').filter(l => l.startsWith('advice:')).map(l => l.slice(7).trim());
+  const adv = [leadingAdvice(S), ...(r.out || '').split('\n').filter(l => l.startsWith('advice:') && !l.includes('line height')).map(l => l.slice(7).trim())].filter(Boolean);
   $('#advice').classList.toggle('on', adv.length > 0); $('#advicetext').textContent = adv.join(' ');
   if (r.code !== 0) { $('#pv').innerHTML = `<div class="diag err">${esc(r.out)}</div>`; $('#thumbs').innerHTML = ''; $('#pvfacts').textContent = ''; return; }
   pv?.destroy(); pv = await pdfPages(r.pdf);
-  if (pvPage > pv.count) pvPage = 1;
-  if (pvView === 'course' && pvPage === 1 && pv.count >= 3) pvPage = 3;  // the first notion page shows the style best
+  // the standard pages: the start of the notions section (by its title, else the third section)
+  const per = r.info.per_section || [];
+  const ix = Math.max(0, per.findIndex(([n, t]) => n >= 0 && /notion|concept/i.test(t)));
+  const at = per.findIndex(([n]) => n === 2), cut = ix > 0 ? ix : at > 0 ? at : 0;
+  pvPage = Math.min(Math.max(1, pv.count - 2), 1 + per.slice(0, cut).reduce((a, x) => a + x[2], 0));
   await drawPage(token);
   const n = r.info.pages;
   pageCache.set(pageKey(S), n);
   $('#pvfacts').innerHTML = esc(`${styleLabelFor(S)} · ` + (S.support === 'tablet' ? `${n} écrans, à lire sur tablette` : `${n} pages A4, soit ${Math.ceil(n / 2)} feuilles en recto verso`) + (M ? '' : ' (sur le cours d’exemple)')) + '<span id="pvfactsd"></span>';
   $('#pvfactsd').textContent = deltaText(S);
   const th = $('#thumbs'); th.innerHTML = '';
-  for (let i = 1; i <= Math.min(pv.count, 60); i++) {
-    const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.page = i; bt.setAttribute('aria-label', 'Page ' + i);
-    bt.setAttribute('aria-current', String(i === pvPage));
-    const cv = document.createElement('canvas'); bt.append(cv); th.append(bt);
-    if (token !== pvToken) return;
-    await pv.draw(i, cv, 64);
-  }
+  // no thumbnails: the three standard pages are the preview (spike A, 16/12)
   countPresets(eng, token);
+}
+// Three standard pages side by side (from the first notion page), in a view that pans and zooms.
+let ZV = null;
+function zoomView() {
+  if (ZV) return ZV;
+  const vp = $('#stage'), c = $('#pv'), v = { x: 0, y: 0, z: 1 };
+  vp.insertAdjacentHTML('beforeend', '<div class="zoom"><button type="button" data-z="-" aria-label="Zoom arrière">−</button><span></span><button type="button" data-z="+" aria-label="Zoom avant">+</button><button type="button" data-z="fit">Ajuster</button></div>');
+  const out = vp.querySelector('.zoom span');
+  const apply = () => { c.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`; out.textContent = Math.round(v.z * 100) + ' %'; };
+  const at = (f, px, py) => { const z = Math.min(4, Math.max(.15, v.z * f)); v.x = px - (px - v.x) * z / v.z; v.y = py - (py - v.y) * z / v.z; v.z = z; apply(); };
+  const fit = () => { const w = c.scrollWidth, h = c.scrollHeight; if (!w || !vp.clientWidth) return; v.z = Math.min(vp.clientWidth / w, vp.clientHeight / h, 1.2); v.x = (vp.clientWidth - w * v.z) / 2; v.y = Math.max(0, (vp.clientHeight - h * v.z) / 2); apply(); };
+  vp.addEventListener('wheel', e => { e.preventDefault(); const r = vp.getBoundingClientRect(); at(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  const pts = new Map(); let last = null, pinch = null;
+  vp.addEventListener('pointerdown', e => { if (e.target.closest('.zoom')) return; vp.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); vp.classList.add('drag'); last = [e.clientX, e.clientY]; });
+  vp.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = vp.getBoundingClientRect(); if (pinch) at(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch = d; return; }
+    v.x += e.clientX - last[0]; v.y += e.clientY - last[1]; last = [e.clientX, e.clientY]; apply();
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) vp.classList.remove('drag'); const p = [...pts.values()][0]; if (p) last = p; };
+  vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+  vp.addEventListener('dblclick', fit);
+  vp.tabIndex = 0;
+  vp.addEventListener('keydown', e => { const m = [vp.clientWidth / 2, vp.clientHeight / 2]; if (e.key === '+' || e.key === '=') at(1.25, ...m); else if (e.key === '-') at(.8, ...m); else if (e.key === '0') fit(); });
+  vp.querySelector('.zoom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.z === 'fit') fit(); else at(b.dataset.z === '+' ? 1.25 : .8, vp.clientWidth / 2, vp.clientHeight / 2); });
+  addEventListener('resize', fit);
+  ZV = { fit, v, apply }; return ZV;
 }
 async function drawPage(token) {
   const box = $('#pv'); box.innerHTML = '';
-  const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Page ${pvPage} de l’aperçu`);
-  box.append(cv);
-  const w = Math.min(box.clientWidth || 560, 620);
-  if (token === pvToken) await pv.draw(pvPage, cv, w);
+  const last = Math.min(pv.count, pvPage + 2);
+  for (let i = pvPage; i <= last; i++) {
+    const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Page ${i} de l’aperçu`);
+    box.append(cv);
+    if (token !== pvToken) return;
+    await pv.draw(i, cv, 620);
+  }
+  if (token === pvToken) zoomView().fit();
   $$('#thumbs button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.page === pvPage)));
 }
 $('#thumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && pv) { pvPage = +b.dataset.page; drawPage(pvToken); } });
@@ -870,7 +982,7 @@ function drawSuivi() {
   const lastOf = {};
   J.forEach(e => { lastOf[e.etape] = e; });
   if (pdfDone) lastOf.pdf = { detail: `${pdfDone.pages} pages compilées ici en ${(pdfDone.ms / 1000).toFixed(1).replace('.', ',')} s.`, a: pdfDone.at };
-  $('#svlist').innerHTML = STEPS.groups.map(g => `<li class="grp"><b>${esc(L(g.title))}</b><span>${esc(L(g.sub))}</span></li>` + g.steps.map(st => {
+  $('#svlist').innerHTML = STEPS.groups.filter(g => !['page', 'end'].includes(g.key)).map(g => `<li class="grp"><b>${esc(L(g.title))}</b><span>${esc(L(g.sub))}</span></li>` + g.steps.map(st => {
     const state = stepState(st.key), e = lastOf[st.key];
     const dot = state === 'done' ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>' : state === 'err' ? '<svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>' : state === 'cur' ? '<span class="pulse"></span>' : '';
     return `<li class="st ${state}"><span class="dot">${dot}</span><span><b>${esc(L(st.name))}</b><small>${esc(L(st.what))}</small>${e ? `<span class="det">${state === 'err' ? 'Erreur : ' : ''}${esc(e.detail)}</span>` : ''}</span><span class="meta">${kb(st.nature)}<span class="where">${st.where === 'page' ? 'dans cette page' : 'dans la conversation'}${e?.a ? ' · ' + esc(hhmm(e.a)) : ''}</span></span></li>`;
@@ -933,7 +1045,17 @@ function clock(iso) {
 setInterval(() => document.querySelectorAll('[data-since]').forEach(x => { x.textContent = clock(x.dataset.since); }), 1000);
 
 // ---- wiring ---------------------------------------------------------------------------------------
-function drawAll(focus) { drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
+let qModalOff = null;  // the question the user put aside (« Plus tard »)
+function drawQModal() {
+  const box = $('#qmodal'); if (!box) return;
+  const q = openQ();
+  if (!q || qModalOff === q.id) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Question de l’agent">${qCardHTML(q)}<div class="wnav"><button class="btn sec" type="button" data-qlater="${esc(q.id)}">Plus tard</button></div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-qlater]'); if (b) { qModalOff = b.dataset.qlater; drawQModal(); } });
+function drawAll(focus) {
+  drawQModal(); drawDossiers(); drawTurn(); drawMain(focus); drawStyle(); drawSuivi(); drawSorties(); }
 $('#dsel').addEventListener('change', e => open(e.target.value));
 $('#dnew').addEventListener('click', newDossier);
 addEventListener('hashchange', () => { if (location.hash === '#style') { startEngine(); drawStyle(); } if (location.hash === '#fichiers') drawSorties(); });

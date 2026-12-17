@@ -10,7 +10,7 @@ pdf_fields.py stay on top of it.
 
 Why an annotation and not an optional content group (a layer that does not print): Acrobat Reader
 honours a layer's print state only through the `/AS` key of the layer configuration, and PDF/UA-1
-forbids that key (Matterhorn 20-003). Tested by Geoffroy on 2026-12-16: Acrobat Reader prints the
+forbids that key (Matterhorn 20-003). Tested by the maintainer on 2026-12-16: Acrobat Reader prints the
 annotation white; the layer without `/AS` printed beige. A reader that ignores the Print flag prints
 the colour (scenario 3 of the specification, not decided yet).
 
@@ -115,7 +115,7 @@ def backgrounds(reader):
 
 
 def autotest():
-    """The four validated scenarios (Geoffroy, 2026-12-16) on the autolinks test course:
+    """The four validated scenarios (maintainer, 2026-12-16) on the autolinks test course:
     1 the skin lisible shows its page colour on the screen; 2 the sheet itself is white and the
     background does not print; 4 PDF/UA-1, the form fields and the structure stay whole;
     5 a white skin gets no background. Scenario 3 (a reader that ignores the flag) is not decided."""

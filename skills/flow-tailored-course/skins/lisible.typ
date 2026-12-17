@@ -42,7 +42,7 @@
   zone: (stroke: 1.1pt + rgb("#b9ae8c"), radius: 8pt, rule: rgb("#cfc7ad")),
   blank: (width: 44mm, stroke: 1.1pt + rgb("#555555")),
   chip: (stroke: 1.1pt, radius: 50%, pad: 6pt, size: 10.5, fill: white,
-    colors: (tok.red, tok.orange, tok.green, tok.accent)),
+    colors: (tok.red, tok.orange, tok.green, tok-own.accent)),
   fig: (width: 0.9, height: 70mm, caption: 12),
   cheat: (size: 12, gutter: 8mm),
 )

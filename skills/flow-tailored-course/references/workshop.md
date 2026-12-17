@@ -17,7 +17,7 @@ no rule of its own: a rule that exists only in the page is a defect (ADR 0003).
 
 | Where | What |
 |---|---|
-| The page | Méthode, then the five steps in order: **1-2 Sujet et sorties** (intake wizard, then the outputs step « Ce que l’apprenant aura en main », then the check page; validating needs at least one output, never a style; then Périmètre), **3 Génération** (Suivi: steps, journal, exchanges), **4 Mise en forme** (Style, chosen on the generated course: styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right; the user's own styles saved at `styles/{key}`; real preview), **5 PDF et fichiers** (the chosen outputs read-only, downloads; `#sorties` still opens it) |
+| The page | Méthode, then the five steps in order: **1-2 Sujet et sorties** (intake wizard, then the outputs step « Ce que l’apprenant aura en main », then the check page; validating needs at least one output, never a style; then Périmètre), **3 Génération** (Suivi: steps, journal, exchanges), **4 Mise en forme** (Style, chosen on the generated course: styles on the left, the output in the centre: course, mock exam or cards, one style for the three or one each; settings by group on the right, the fine settings margins, line spacing and accent colour included (no accent in black and white); the user's own styles saved at `styles/{key}`; real preview), **5 PDF et fichiers** (the chosen outputs read-only, downloads; `#sorties` still opens it) |
 | The page's database | One **Dossier** per course, documents of `schemas/*.schema.json`, checked by `scripts/dossier.py validate` |
 | The conversation (you) | Every IA step and every Calcul step that needs a shell: notions, prerequisites, design, writing, sympy, cards, deck, review, render checks |
 | The page's engine | Pyodide + typst.ts (PDF/UA-1, the same bytes as `render_typst.py`) + genanki: preview and downloads, rendered in the browser |
@@ -43,6 +43,17 @@ checks; set `redaction` when you start) → `a-relire` (you deposited version n;
 `relu` (the user says they read it). The steps, their names, their nature and where they run are in
 `templates/steps.json` (`python3 scripts/dossier.py steps --lang fr`): **ia** (Claude searches or
 writes), **calc** (a program: same input, same result), **you** (the user decides).
+
+**Analysis at the drop (before round 1).** When the user drops a document, the page writes
+`analyse: {etat: en-cours, le}` on the Dossier and sends **« document déposé »** (the drop is the
+gesture; if the platform refuses, the user clicks « Analyser le document »). The status stays
+`cadrage`. Then: read each document of `cadrage.documents` with `read_asset`; write the `not` and
+`pre` events as in round 1 (the page shows them in its « J’analyse toujours le sujet » window); a
+multi-chapter document: ask the split as a page question (step 5 below); `db_write`
+`perimetre/courant` with `valide: false` (the proposal, read-only in the page until the intake is
+validated); then `db_write` a `merge` on the Dossier with `analyse: {etat: faite, le}` (or `erreur`
+and a `detail`). At « cadrage validé », round 1 then only adjusts the proposal to the answers (gaps
+D1, level D4 asked in the conversation, mastered D3) and sets `perimetre`.
 
 ## 3. Get an Atelier
 

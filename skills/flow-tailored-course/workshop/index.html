@@ -283,6 +283,22 @@ legend .note{display:block;font-weight:400;margin:2px 0 0}
 .use small{color:var(--soft);font-size:14px}
 .use em{font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}
 .tabs .tn{font-size:12px;font-weight:600;color:var(--soft);margin-right:5px;font-variant-numeric:tabular-nums}
+.ro{border:1.5px solid var(--rule);border-left:4px solid var(--violet);border-radius:8px;padding:10px 14px;margin:0 0 16px;background:var(--bg)}
+.support{margin-top:18px}
+.support .opts{display:grid;gap:6px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(20,22,28,.45);display:grid;place-items:center;padding:20px}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:12px;max-width:560px;width:100%;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.think{margin:10px 0 0;padding-left:18px;font-size:14px}
+.thinking{border:1.5px solid var(--rule);border-radius:10px;padding:14px 16px}
+.analysing{display:flex;gap:8px;align-items:center}
+.stage.vp{position:relative;overflow:hidden;display:block;height:min(72vh,760px);padding:0;cursor:grab;touch-action:none;user-select:none}
+.stage.vp.drag{cursor:grabbing}
+.stage.vp .canvas{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;gap:24px;padding:24px;min-height:0}
+.stage.vp .canvas canvas{max-width:none;pointer-events:none}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:4px;z-index:2}
+.zoom button{border:0;background:none;font:inherit;font-size:15px;min-width:32px;height:30px;border-radius:6px;cursor:pointer;color:inherit}
+.zoom span{font-size:13px;color:var(--soft);align-self:center;min-width:44px;text-align:center}
 .chosen{list-style:none;margin:14px 0 8px;padding:0;display:grid;gap:6px}
 .chosen li{border-left:3px solid var(--blue);padding:4px 10px}
 .chosen small{color:var(--soft);font-size:14px}
@@ -364,6 +380,7 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 .mineit{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:4px;align-items:stretch}
 .mineit .del{border:1.5px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--soft);cursor:pointer;display:grid;place-items:center}
 .mineit .del.armed{background:var(--red,#b42318);border-color:var(--red,#b42318);color:#fff}
+.objbar[hidden]{display:none}
 .objbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px}
 .objbar .seg{margin-bottom:0}
 .objbar .seg button{display:grid;text-align:left;line-height:1.2}
@@ -379,6 +396,8 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
 .seg2{display:flex;flex-wrap:wrap;gap:4px}
 .seg2 button{flex:1 1 auto;min-height:40px;min-width:44px;border:1.5px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;padding:0 8px}
 .seg2 button[aria-checked=true]{border-color:var(--blue);background:var(--blue-tint);color:var(--blue-ink)}
+.seg2.acc button{display:inline-flex;align-items:center;gap:6px}
+.seg2 .sw{width:12px;height:12px;border-radius:50%;flex:none}
 #reset{margin-top:12px}
 #reset[hidden]{display:none}
 .ssave{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px}
@@ -568,14 +587,15 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
   <div class="brand">Atelier<small id="brandsub">Tailored Course</small></div>
   <nav class="tabs" aria-label="Zones de l'Atelier" id="tabs">
     <a href="#methode"><i style="background:var(--yellow)"></i>Méthode</a>
-    <a href="#cadrage"><i style="background:var(--blue)"></i><span class="tn">1-2</span>Sujet et sorties</a>
-    <a href="#suivi"><i style="background:var(--violet)"></i><span class="tn">3</span>Génération</a>
-    <a href="#style"><i style="background:var(--red)"></i><span class="tn">4</span>Mise en forme</a>
-    <a href="#fichiers"><i style="background:var(--green)"></i><span class="tn">5</span>PDF et fichiers</a>
+    <a href="#cadrage"><i style="background:var(--blue)"></i>Sujet et sorties</a>
+    <a href="#suivi"><i style="background:var(--violet)"></i>Génération</a>
+    <a href="#style"><i style="background:var(--red)"></i>Mise en forme</a>
+    <a href="#fichiers"><i style="background:var(--green)"></i>PDF et fichiers</a>
   </nav>
 </div></div>
 <div class="wrap dbar" id="dbar"><label for="dsel">Cours :</label><select id="dsel"><option value="">Chargement…</option></select><button type="button" id="dnew">Nouveau cours</button><span id="dsave" aria-live="polite"></span></div>
 
+<div class="modal" id="qmodal" hidden></div>
 <section class="view" id="v-methode">
   <div class="act" id="a1" data-act>
     <div class="pin">
@@ -686,12 +706,10 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
         <h2>Styles</h2>
         <p class="note" id="squestion">Choisissez un style, puis ajustez ses réglages si besoin.</p>
         <div class="presets" id="presets" role="radiogroup" aria-label="Styles prêts à l'emploi"></div>
-        <h3 class="rh">Mes styles</h3>
-        <div class="presets" id="mine" role="radiogroup" aria-label="Mes styles"></div>
-        <p class="note" id="mineempty">Ajustez un style, puis enregistrez-le à droite : il sera proposé pour tous vos cours.</p>
+        <div hidden><div class="presets" id="mine"></div><p class="note" id="mineempty"></p></div>
       </nav>
       <div class="pvstage">
-        <div class="objbar">
+        <div class="objbar" hidden>
           <div class="seg" id="pvtabs" role="tablist" aria-label="Ce que vous réglez">
             <button type="button" role="tab" data-v="course" aria-selected="true">Cours<small></small></button>
             <button type="button" role="tab" data-v="mock" aria-selected="false">Interro blanche<small></small></button>
@@ -699,8 +717,8 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
           </div>
           <label class="lie"><input type="checkbox" id="lie" checked> Même style pour les trois</label>
         </div>
-        <div class="stage" id="stage"><div id="pv" class="pvbox"><p class="note">Le moteur de rendu se charge à la première visite (environ 58 Mo, une dizaine de secondes).</p></div></div>
-        <div class="thumbs" id="thumbs" aria-label="Pages"></div>
+        <div class="stage vp" id="stage"><div id="pv" class="pvbox canvas"><p class="note">Le moteur de rendu se charge à la première visite (environ 58 Mo, une dizaine de secondes).</p></div></div>
+        <div class="thumbs" id="thumbs" aria-label="Pages" hidden></div>
         <p class="pvfacts" id="pvfacts"></p>
       </div>
       <aside class="spanel" aria-labelledby="pname">
@@ -708,8 +726,9 @@ textarea{width:100%;min-height:150px;border:1px solid var(--rule);border-radius:
         <p class="note" id="pdesc"></p>
         <p class="applies" id="papplies"></p>
         <div id="groups"></div>
+        <div class="support" id="support"></div>
         <button class="btn sec" type="button" id="reset" hidden>Revenir au style</button>
-        <div class="ssave"><label for="sname">Enregistrer ces réglages comme style</label>
+        <div class="ssave" hidden><label for="sname">Enregistrer ces réglages comme style</label>
           <div><input id="sname" type="text" maxlength="40" placeholder="Nom du style" autocomplete="off"><button class="btn sec" type="button" id="ssave">Enregistrer</button></div>
           <p class="note" id="smsg" aria-live="polite"></p></div>
         <div class="advice" id="advice"><svg class="i"><use href="#i-warn"/></svg><span id="advicetext"></span></div>

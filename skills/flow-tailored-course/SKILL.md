@@ -23,7 +23,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.20.1'
+  version: '0.22.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -267,7 +267,7 @@ and let them keep, remove or add.
 ### 2. Starting point and profile
 Turn the intake into a **learner sheet** (`Components/learner.md`, local only): known gaps
 mapped to notions, typical errors (they will feed the "Pitfall" boxes), what is already
-mastered, interests ranked by the user, goals and dreams, people who inspire the learner,
+mastered, interests ranked by the user, goals and dreams,
 humour yes or no, the current level (D4), reading needs only if the user stated them (never asked).
 When the user names no typical error (often for an adult), take the "Pitfall" boxes from the errors
 commonly made in the domain, each with its source; never invent one for this learner.
@@ -375,7 +375,7 @@ numbers. Verify the answers like step 4.
   the exam, and no statement shares a formula or 8 words with the course.
 
 ### 8. Render
-**First, the style (F4 and F5 in one question), never skipped.** The content is written: ask it in a
+**First, how the course is read (F2), then the style (F4 and F5 in one question), never skipped.** The content is written: ask it in a
 turn of its own, before the first PDF, even when
 the user says "you decide" for the rest, even when the brief already names a skin: show the four styles
 and wait for the answer. The renderer refuses a course whose header has neither `skin:` nor `profile:`
@@ -386,7 +386,8 @@ it names the closest style, or "Custom, after <style>" with the settings that di
 each (key `reasons`), since the recommendation is `layout.py --recommend`, named (Standard itself
 when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
 (question, names, descriptions; translate them faithfully for another language), the recommended
-style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
+style marked, then "Adjust a setting" (skin, support, size, density, writing zones, and the fine
+settings: margins, line spacing, accent colour; `references/print.md` §5). Show
 `examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder
 is absent). Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or teenager who struggles,
 a dyslexic or low-vision reader, or with the skin `lisible` (`references/print.md` §0); if the user

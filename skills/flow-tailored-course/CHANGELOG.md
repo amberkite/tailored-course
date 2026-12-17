@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.22.0 - 2026-12-17
+**Three fine settings of the layout (the maintainer's scenarios of 17/12).**
+- `margins` (normal, narrow, wide), `leading` (1.2 to 1.5, apart from the density) and `accent` (blue,
+  green, brick red, violet, charcoal grey) in `layout.py`, the Typst renderer, the course header, the
+  plan and the Atelier's right column. Bounds: at 12 pt and more the line keeps its 45 to 70
+  characters; a line height under 1.4 gets an advice for a learner under 16 or struggling; each accent
+  keeps a contrast of 4.5:1 (tested); no accent in black and white (encre).
+- Left alone, they change nothing: the four ready-made styles render byte for byte as in 0.21.0.
+
+## 0.21.0 - 2026-12-17
+**The Atelier after the maintainer's comments of 16/12 (lot 1).**
+- Tabs without numbers: Méthode, Sujet et sorties, Génération, Mise en forme, PDF et fichiers.
+- E3 (« Qui l'inspire ») is no longer asked, in the page or in the conversation.
+- F2 (printed or on screen) moves to the layout: the Atelier asks it in Mise en forme and keeps it in
+  `plan.lecture`; the conversation asks it at step 8, with the style. F3 (where to review the cards)
+  sits under the cards at the outputs step: it sets the deck's format.
+- No « Vérifier et valider » step: « Valider et lancer la génération » closes the outputs step.
+- A validated course says it is read-only (its answers and outputs are fixed).
+- Saving one's own style is no longer offered: the database accepts the admin only, so another
+  user's save would fail.
+- Génération lists only the generation (rounds and Périmètre), no longer the layout or the PDFs.
+- **Lot 2.** « D'où vient le sujet » is one or the other: a document (the drop zone) or the subject's
+  name (B2), never both; the recap reads the subject in the document. E1, E2 and F1 follow the
+  learner's age (`intake.json`, key `audience`): an adult gets adult themes, « Ce que ce cours doit lui
+  apporter », and a trainer or manager rather than a parent.
+- **Lot 3.** The drop starts the analysis: the page writes `analyse` on the Dossier and sends
+  « document déposé » (a button and the words to copy if it cannot). Périmètre has three screens: no
+  subject (a warning that leads to it), analysis running (a window « J’analyse toujours le sujet »
+  with the clock and the agent's last steps), the proposal (read-only until the intake is validated).
+  An agent's question opens in a window wherever the user is (« Plus tard » puts it aside).
+- **Lot 4 (variant A of the spike, chosen by the maintainer).** Mise en forme shows three standard pages of
+  the course side by side (the start of the notions section), with pan and zoom (wheel, drag, pinch,
+  keys, « Ajuster »); every setting of the engine and « Imprimé ou à l'écran » sit in the right
+  column; the course only (no mock-exam or cards tab); no thumbnails. The page count stays for the
+  whole course.
+
 ## 0.20.1 - 2026-12-17
 **Every text of the Taste design reads, in light mode too.**
 - **Readable deals** (`taste_kit.readable`): 31 of the 64 palettes of the catalogue had a text colour
@@ -33,7 +69,7 @@
   repository, and a real Safari stays untested.
 
 ## 0.19.0 - 2026-12-16
-**The page colour of a skin shows on the screen and never prints** (Geoffroy, 2026-12-16).
+**The page colour of a skin shows on the screen and never prints** (maintainer, 2026-12-16).
 - New `scripts/pdf_background.py`: Typst paints the sheet white; a skin whose `page-bg` is not white
   (today `lisible`) gets one locked annotation per page in its colour, without the Print flag, blend
   mode Multiply, tagged for PDF/UA-1 (`Annot` element, `/Alt` from `render.page_background`). Its
@@ -41,7 +77,7 @@
   and fields kept, no background for a white skin).
 - Tested by hand: Acrobat Reader (Windows) prints white; veraPDF 1.28.2 passes PDF/UA-1. A layer
   (optional content) was rejected: Acrobat needs the `/AS` key, which PDF/UA-1 forbids.
-- Accepted by Geoffroy: on the screen the answer zones take the tint and the coloured boxes darken a
+- Accepted by the maintainer: on the screen the answer zones take the tint and the coloured boxes darken a
   little (at most about 4 %); a reader that ignores the Print flag prints the colour (one PDF only).
 
 ## 0.18.0 - 2026-12-16
@@ -55,7 +91,7 @@
 
 ## 0.17.0 - 2026-12-15
 **The Atelier takes the course document.**
-- **The Atelier follows the five steps in order** (Geoffroy, 2026-12-15): 1 Sujet, 2 Sorties attendues,
+- **The Atelier follows the five steps in order** (maintainer, 2026-12-15): 1 Sujet, 2 Sorties attendues,
   3 Génération, 4 Mise en forme, 5 PDF. Tabs: Méthode, « 1-2 Sujet et sorties », « 3 Génération »,
   « 4 Mise en forme », « 5 PDF et fichiers ». Validating the intake no longer waits for a style; the
   layout is chosen on the generated course, and Suivi shows « Mise en forme » after the generation.

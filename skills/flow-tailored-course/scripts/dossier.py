@@ -276,19 +276,24 @@ def recap(export, lang=None):
     labels = {o["key"]: o["what"].get(lang, o["what"]["en"]) for o in intake()["outputs"]}
     outputs = ", ".join(labels.get(k, k) for k in plan.get("sorties", [])) or unknown
     sep = " ; " if lang == "fr" else "; "
+    # B1 and B2 are one or the other: with a document, the agent reads the subject in it
+    from_doc = {"fr": "lue dans le document", "en": "read in the document"}.get(lang, "read in the document")
+    subject = a('B2') if r.get('B1') == 'no' or str(r.get('B2', '')).strip() else from_doc
+    # F2 is chosen in the Atelier's layout step (plan.lecture); an older Dossier or the conversation keeps it in the cadrage
+    reading = a('F2') if r.get('F2') or not plan.get('lecture') else answer_text('F2', plan['lecture'], lang)
     todo_names = ", ".join(sorted(todo)) or "-"
     lines = [
         L["title"],
         f"{L['for']} : {a('A3')}, {a('A2')}, {a('A4')}",
-        f"{L['subject']} : {a('B2')} - {L['source']} : {a('B1')}"
+        f"{L['subject']} : {subject} - {L['source']} : {a('B1')}"
         + "".join(f", {x['nom']}" for x in c.get("documents", []))
         + (f", {p['sourceProgramme']}" if p.get("sourceProgramme") else ""),
         f"{L['notions']} : {notions}",
         f"{L['prereqs']} : {'; '.join(pre) or unknown}",
         f"{L['goal']} : {a('C1')} - {r.get('C2') or L['none']} - {a('C3')}",
         f"{L['start']} : {L['gaps']} {a('D1')}{sep}{L['mastered']} {a('D3')}{sep}{L['draft']} {a('D2')}",
-        f"{L['learner']} : {L['interests']} {a('E1')}{sep}{L['aim']} {a('E2')}{sep}{L['inspiration']} {a('E3')}{sep}{L['humour']} {a('E4')}",
-        f"{L['conditions']} : {a('F1')}{sep}{a('F2')}{sep}{L['cards_on']} {a('F3')}",
+        f"{L['learner']} : {L['interests']} {a('E1')}{sep}{L['aim']} {a('E2')}{sep}{L['humour']} {a('E4')}",
+        f"{L['conditions']} : {a('F1')}{sep}{reading}{sep}{L['cards_on']} {a('F3')}",
         f"{L['outputs']} : {outputs}",
         f"{L['todo']} : {todo_names}",
         f"{L['privacy']} : {L['privacy_text']}",
@@ -592,7 +597,7 @@ def autotest():
     ok(all(st["nature"] in steps()["natures"] and st["where"] in ("conv", "page")
            for g in steps()["groups"] for st in g["steps"]), "step natures")
     # Each round is started by a command; « réponse donnée » (an answer to a question) starts none.
-    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]) - {"reponse"},
+    ok({g["startedBy"] for g in steps()["groups"]} - {None} == set(steps()["commands"]) - {"reponse", "document-depose"},
        "rounds started by commands")
     ok(announce("red", "fr") == "[IA] Rédaction" and announce("sym", "en") == "[Calculation] Checking the calculations",
        f"announce {announce('red', 'fr')}")

@@ -26,10 +26,11 @@ the look (font, colours, boxes), the four settings decide how much fits on a pag
     writing   small | normal (default) | large
               answer zones (`<!-- zone: N -->`) 0.75 / 1 / 1.5 times as high, wider ruling
 
-Margins are not a setting: at 12 to 14 pt the text column is computed from the size and the
-support so that a line holds 45 to 70 characters (references/print.md §4, aiming at about 62); at
-10 and 10.5 pt it is the full width between the margins of the first prototype (14 mm, 16 mm at the
-bottom; the tablet page keeps its thin margins).
+By default the margins follow from the size: at 12 to 14 pt the text column is computed from the size
+and the support so that a line holds 45 to 70 characters (references/print.md §4, aiming at about 62);
+at 10 and 10.5 pt it is the full width between the margins of the first prototype (14 mm, 16 mm at
+the bottom; the tablet page keeps its thin margins). The fine settings margins, leading and accent
+(FINE, below) adjust the page within these bounds.
 
 Profiles set everything, skin included:
     eco               basic, paper, 10.5, compact, normal (the default: full width, small margins)
@@ -108,6 +109,27 @@ TARGET_CHARS = 62  # references/print.md §4: 45 to 70, aim 60 to 65
 DENSE_CHARS = 68  # density dense: about 68 characters per line, the long end of the range, fewer lines
 CHAINED = ("compact", "dense")  # densities in which the sections follow each other
 SOURCES = ("option", "header", "profile", "default")
+# The fine settings (the maintainer's scenarios of 2026-12-17): never in a profile or a ready-made style,
+# set only by an option or the course header. Their first value keeps the page as it was before them
+# (a style that leaves them alone renders byte for byte as before).
+#   margins  normal (the margins above) | narrow | wide. At 12 pt and more the column keeps its 45 to 70
+#            characters: narrower margins only centre it, they never lengthen the line.
+#   leading  auto (the density's line height) | 1.2 | 1.3 | 1.4 | 1.5: the space between lines only;
+#            the density still sets the space between blocks and the page breaks.
+#   accent   auto (the skin's own) | blue | green | brick | violet | charcoal: titles, rules, links.
+#            Each keeps a contrast of 4.5:1 at least on the page (white) and on the screen background of
+#            every skin (autotest). Ignored by a black-and-white skin (encre).
+FINE = {
+    "margins": ("normal", "narrow", "wide"),
+    "leading": ("auto", "1.2", "1.3", "1.4", "1.5"),
+    "accent": ("auto", "blue", "green", "brick", "violet", "charcoal"),
+}
+FINE_MARGINS = {  # top, sides, bottom (mm), by support
+    ("paper", "narrow"): (10.0, 10.0, 12.0), ("paper", "wide"): (20.0, 24.0, 22.0),
+    ("tablet", "narrow"): (6.0, 6.0, 12.0), ("tablet", "wide"): (14.0, 16.0, 18.0),
+}
+ACCENTS = {"blue": "#1f5fa8", "green": "#2e6b30", "brick": "#a63d2a", "violet": "#6a3d9a", "charcoal": "#3a3f44"}
+MONOCHROME_SKINS = ("encre",)  # black and white: no accent colour
 
 
 class LayoutError(Exception):
@@ -116,6 +138,11 @@ class LayoutError(Exception):
 
 def _norm(axis, value):
     v = str(value).strip().lower()
+    if axis in FINE:
+        v = v.replace(",", ".")
+        if v not in FINE[axis]:
+            raise LayoutError(f"invalid {axis} '{value}'; admitted values: {', '.join(FINE[axis])}")
+        return v
     if axis == "size":
         v = re.sub(r"\s*pt$", "", v).replace(",", ".")
         v = {"10.0": "10", "10.50": "10.5", "12.0": "12", "13.0": "13", "14.0": "14"}.get(v, v)
@@ -165,6 +192,57 @@ def dense_notes(lay, learner=None):
             "reader (references/print.md §5); the render goes on"]
 
 
+def contrast(fg, bg):
+    """The WCAG 2 contrast ratio of two #rrggbb colours (1 to 21)."""
+    def lum(h):
+        c = [int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    a, b = sorted((lum(fg), lum(bg)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+# The backgrounds an accent colour is read on: the sheet, each skin's screen background, the tinted
+# boxes of the themes whose titles take the accent (skins/*.typ).
+ACCENT_BACKGROUNDS = ("#ffffff", "#eef5fb", "#e5edf6", "#eef5fc")
+
+
+def leading(lay):
+    """The line height: the fine setting `leading` when set, else None (the density's, or the skin's)."""
+    v = (lay or {}).get("fine", {}).get("leading", "auto")
+    return None if v == "auto" else float(v)
+
+
+def accent(lay):
+    """The accent colour (#rrggbb) chosen for titles, rules and links, or None (the skin's own)."""
+    v = (lay or {}).get("fine", {}).get("accent", "auto")
+    return None if v == "auto" or lay.get("skin") in MONOCHROME_SKINS else ACCENTS[v]
+
+
+def leading_notes(lay, learner=None):
+    """Why a line height under 1.4 is not recommended here ([] otherwise): the lisible skin, a learner under 16, struggling or dyslexic (references/print.md
+    §4: 1.4 to 1.5 for these readers). Advice only: the render goes on."""
+    lh = leading(lay)
+    if lh is None or lh >= 1.4:
+        return []
+    why = []
+    if lay["skin"] == "lisible":
+        why.append("the skin lisible is meant for struggling or dyslexic readers")
+    L = learner or {}
+    try:
+        age = int(float(str(L.get("age", "")).strip())) if str(L.get("age", "")).strip() else None
+    except ValueError:
+        age = None
+    if age is not None and age < 16:
+        why.append(f"the learner is {age}, under 16")
+    if _yes(L.get("struggling", "")) or _yes(L.get("dyslexia", "")):
+        why.append("the learner struggles with reading or is dyslexic")
+    if not why:
+        return []
+    return [f"advice: a line height of {lay['fine']['leading']} is not recommended here: {'; '.join(why)}. "
+            "1.4 or 1.5 for these readers (references/print.md §4); the render goes on"]
+
+
 def needs_readability(profile, skin, learner=None):
     """Why the readability rules are required here ([] when they are advice only): the profile
     struggling-child, the skin lisible, a struggling or dyslexic (or low-vision) learner
@@ -186,8 +264,11 @@ def full_width(lay):
 
 
 def margins(lay):
-    """(top, sides, bottom) of the page in mm: the tablet's thin margins, the eco margins at 10 and
-    10.5 pt on paper, else the skin's own."""
+    """(top, sides, bottom) of the page in mm: the fine setting `margins` when narrow or wide; else the
+    tablet's thin margins, the eco margins at 10 and 10.5 pt on paper, else the skin's own."""
+    fine = lay.get("fine", {}).get("margins", "normal")
+    if fine != "normal":
+        return FINE_MARGINS[(lay["settings"]["support"], fine)]
     if lay["settings"]["support"] == "tablet":
         return TABLET_MARGINS
     if full_width(lay):
@@ -284,10 +365,17 @@ def resolve(meta=None, cli=None, learner=None, quiet=False):
     else:
         skin, source["skin"] = skins.resolve(None), "default"
     active = any(source[a] != "default" for a in AXES)
+    fine = {}
+    for axis in FINE:
+        v = next((src[axis] for src in (cli, meta) if src.get(axis) not in (None, "")), FINE[axis][0])
+        fine[axis] = _norm(axis, v)
+    if skin in MONOCHROME_SKINS:
+        fine["accent"] = "auto"
     lay = {"profile": profile, "skin": skin, "settings": settings, "source": source, "active": active,
-           "implicit": implicit}
+           "implicit": implicit, "fine": fine}
     small = readability_advice(lay, learner)
-    lay["notes"] = small + dense_notes(lay, learner) + ([] if small else small_notes(lay, learner))
+    lay["notes"] = (small + dense_notes(lay, learner) + ([] if small else small_notes(lay, learner))
+                    + leading_notes(lay, learner))
     if not quiet:
         for n in lay["notes"]:
             print(n, file=sys.stderr)
@@ -295,8 +383,9 @@ def resolve(meta=None, cli=None, learner=None, quiet=False):
 
 
 def pop_layout_args(argv):
-    """Remove --profile, --support, --size, --density, --writing (with a value, or `--x=value`)."""
-    names = ("profile",) + tuple(AXES)
+    """Remove --profile, --support, --size, --density, --writing and the fine settings --margins,
+    --leading, --accent (with a value, or `--x=value`)."""
+    names = ("profile",) + tuple(AXES) + tuple(FINE)
     found, rest, i = {}, [], 0
     while i < len(argv):
         a = argv[i]
@@ -738,6 +827,37 @@ def autotest():
         bad.append("no information: the profile eco")
     if recommend({"age": "40", "struggling": "yes"})["skin"] != "basic":
         bad.append("a struggling adult printing in colour: adult-paper in basic")
+    # The fine settings (scenarios of 2026-12-17): left alone, nothing changes; each accent stays readable.
+    base = resolve({"profile": "pupil"}, {}, quiet=True)
+    if base["fine"] != {a: v[0] for a, v in FINE.items()} or leading(base) or accent(base):
+        bad.append("fine settings left alone must keep the page as before")
+    if margins(base) != margins(dict(base, fine=dict(base["fine"], margins="normal"))):
+        bad.append("margins normal must be the margins before the fine settings")
+    backs = set(ACCENT_BACKGROUNDS) | {skins.tokens(s)["page-bg"].lower() for s in skins.available()}
+    for name, hexa in ACCENTS.items():
+        worst = min(contrast(hexa, b) for b in backs)
+        if worst < 4.5:
+            bad.append(f"accent {name} {hexa}: contrast {worst:.2f} under 4.5:1")
+    if resolve({"skin": "encre", "accent": "green"}, {}, quiet=True)["fine"]["accent"] != "auto":
+        bad.append("encre is black and white: the accent must be ignored")
+    for size in ("12", "13", "14"):
+        for sup in AXES["support"]:
+            w = {m: column_mm(resolve({}, {"size": size, "support": sup, "margins": m, "density": "standard"}, quiet=True))[0]
+                 for m in FINE["margins"]}
+            if w["narrow"] != w["normal"] and w["narrow"] > w["normal"]:
+                bad.append(f"{size} pt {sup}: narrow margins lengthened the line ({w})")
+    lay = resolve({"leading": "1,3"}, {}, quiet=True)
+    if leading(lay) != 1.3 or lay["settings"]["density"] != PROFILES["eco"]["density"]:
+        bad.append("leading must not change the density")
+    if leading_notes(lay, {}) or not leading_notes(lay, {"age": "13"}) or not leading_notes(lay, {"struggling": "yes"}):
+        bad.append("leading under 1.4: advice for a learner under 16 or struggling only")
+    if leading_notes(resolve({"leading": "1.4"}, {}, quiet=True), {"age": "9"}):
+        bad.append("leading 1.4: no advice")
+    try:
+        resolve({}, {"accent": "pink"}, quiet=True)
+        bad.append("an unknown accent was accepted")
+    except LayoutError:
+        pass
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
