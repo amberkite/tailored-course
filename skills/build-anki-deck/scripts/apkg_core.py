@@ -39,7 +39,7 @@ except ImportError:  # pragma: no cover
     sys.stderr.write("error: genanki is missing: pip install genanki\n")
     raise
 
-ZIP_DATE = (1980, 1, 1, 0, 0, 0)
+ZIP_DATE = (1980, 1, 1, 0, 0, 0)  # the earliest date a ZIP entry can hold (MS-DOS date, Python's zipfile)
 
 
 class ApkgError(Exception):

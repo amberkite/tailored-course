@@ -19,7 +19,7 @@ import pathlib
 
 RADIO = 1 << 15  # drapeau de champ : bouton radio (sans NoToggleToOff : un second clic décoche)
 MULTILINE = 1 << 12  # drapeau de champ : texte sur plusieurs lignes
-FONT_SIZE = 11
+FONT_SIZE = 11  # réglage non mesuré : la taille du texte tapé dans un champ ; à régler sur un PDF rempli
 
 
 def add_fields(pdf_in, boxes, pdf_out, words, contexts=None, zones=()):
