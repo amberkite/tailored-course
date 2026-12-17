@@ -38,9 +38,8 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 SKILL = HERE.parent
-SCHEMAS = SKILL / "schemas"
-TEMPLATES = SKILL / "templates"
 sys.path.insert(0, str(HERE))
+import dossier_files  # noqa: E402  (the skill's JSON files, Components/, a bundle's files: the disk)
 
 KINDS = ("dossier", "cadrage", "perimetre", "plan", "composants", "partie", "journal", "echange")
 STATUSES = ("cadrage", "cadrage-valide", "perimetre", "perimetre-valide", "redaction", "a-relire", "relu",
@@ -58,7 +57,7 @@ TEXT_SUFFIXES = (".md", ".json", ".py", ".svg", ".txt", ".csv", ".typ", ".css", 
 def steps():
     """templates/steps.json: the groups of steps, each step with its nature (ia, calc, you) and where it
     runs (conv: the agent's conversation; page: the Atelier)."""
-    return json.loads((TEMPLATES / "steps.json").read_text(encoding="utf-8"))
+    return dossier_files.skill_json("templates/steps.json")
 
 
 def step(key):
@@ -131,7 +130,7 @@ class DossierError(Exception):
 def schema(kind):
     if kind not in KINDS:
         raise DossierError(f"unknown kind '{kind}'; admitted: {', '.join(KINDS)}")
-    return json.loads((SCHEMAS / f"{kind}.schema.json").read_text(encoding="utf-8"))
+    return dossier_files.skill_json(f"schemas/{kind}.schema.json")
 
 
 def _check(value, sch, path, errors):
@@ -213,7 +212,7 @@ def validate(kind, doc):
 # ---- intake data ---------------------------------------------------------------------------------
 
 def intake():
-    return json.loads((TEMPLATES / "intake.json").read_text(encoding="utf-8"))
+    return dossier_files.skill_json("templates/intake.json")
 
 
 def questions():
@@ -308,20 +307,17 @@ def recap(export, lang=None):
 def bundle(components):
     """{relative path: text, or {"b64": ...} for a binary file} of Components/, sorted, without the
     learner sheet and the rendered outputs. Returns (bundle, left out)."""
-    root = pathlib.Path(components)
-    if not root.is_dir():
-        raise DossierError(f"not a folder: {root}")
-    files, left = {}, []
-    for p in sorted(root.rglob("*")):
-        if not p.is_file():
-            continue
-        rel = p.relative_to(root).as_posix()
-        if (p.name in NEVER_PACKED or p.suffix.lower() in SKIP_SUFFIXES or "__pycache__" in rel
-                or any(part.startswith(".") for part in rel.split("/"))):
-            left.append(rel)
-            continue
-        data = p.read_bytes()
-        if p.suffix.lower() in TEXT_SUFFIXES:
+    def keep(rel, name, suffix):
+        return not (name in NEVER_PACKED or suffix in SKIP_SUFFIXES or "__pycache__" in rel
+                    or any(part.startswith(".") for part in rel.split("/")))
+
+    try:
+        read, left = dossier_files.read_tree(components, keep)
+    except NotADirectoryError:
+        raise DossierError(f"not a folder: {components}")
+    files = {}
+    for rel, data in read:
+        if pathlib.PurePosixPath(rel).suffix.lower() in TEXT_SUFFIXES:
             try:
                 files[rel] = data.decode("utf-8")
                 continue
@@ -417,16 +413,11 @@ def join(manifest, parts):
 
 def unpack(files, out):
     """Write a bundle's files under `out`; refuses a path that leaves it."""
-    out = pathlib.Path(out)
-    for rel, v in files.items():
+    for rel in files:
         if rel.startswith("/") or ".." in rel.split("/") or "\\" in rel:
             raise DossierError(f"unsafe path in bundle: {rel}")
-        p = out / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        if isinstance(v, dict):
-            p.write_bytes(base64.b64decode(v["b64"]))
-        else:
-            p.write_text(v, encoding="utf-8", newline="")  # the bytes as packed, on Windows too
+    dossier_files.write_files(out, {rel: base64.b64decode(v["b64"]) if isinstance(v, dict) else v
+                                    for rel, v in files.items()})
     return sorted(files)
 
 
@@ -619,7 +610,7 @@ def autotest():
 
 def _load_json(path):
     try:
-        return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+        return dossier_files.load_json(path)
     except (OSError, ValueError) as e:
         raise DossierError(f"cannot read {path}: {e}")
 

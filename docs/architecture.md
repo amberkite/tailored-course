@@ -21,7 +21,7 @@ same commit as the fix. Raising it is never automatic: it needs a reason in the 
 | # | Context | What it holds | Modules |
 |---|---|---|---|
 | 1 | source | reading the learner's material, safely | `read_source` |
-| 2 | course | the course and its rules: the Dossier, no quiz leak, every number computed, marks that add up, skeletons in step | `dossier`, `quiz_leak`, `mock_check`, `numbers_in`, `check_skeletons` |
+| 2 | course | the course and its rules: the Dossier, no quiz leak, every number computed, marks that add up, skeletons in step | `dossier`, `dossier_files` (adapter), `quiz_leak`, `mock_check`, `numbers_in`, `check_skeletons` |
 | 3 | presentation | how a course looks: skins, the four layout settings, styles | `layout`, `skins`, `styles` |
 | 4 | rendering | the course PDF and its navigation | `render_pdf`, `render_typst`, `autolinks`, `pdf_fields`, `svg_kit`, `taste_kit`, `page_guard` |
 | 5 | practice | the HTML pages and the deck the learner trains with | `build_practice_html`, `build_simulation_html`, `build_training_html`, `build_deck` |
@@ -71,7 +71,7 @@ Not counted by the tool, checked by hand:
    this page); the three other checks were already pure. What is left is `dossier`, to clean once the
    open Atelier work on it has landed: the style is no longer asked in the intake but at the render
    step, and the output plan moves to presentation ([ADR 0006](adr/0006-style-chosen-after-content.md); removes the upstream import); the time of an event is passed in, not read (clock); reading and writing
-   files moves to the command shell (disk). The clock is done: the time of a journal entry or an exchange is passed in. The course rules then run as pure functions.
+   files moves to the command shell (disk). The clock is done: the time of a journal entry or an exchange is passed in. The disk is done (2026-12-17): `dossier_files.py` (adapter) reads the skill's JSON files and a Components folder and writes a bundle's files; what is packed and which path is safe stay rules of `dossier`, and a pack is byte for byte the same. The course context has no disk access left.
 2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
    course reader to its own module. Started 2026-12-16: `course_files.py` (adapter) reads the course
    file and the labels, and the answer-key rule has one home (`autolinks.ANSWER_KEY`, which
