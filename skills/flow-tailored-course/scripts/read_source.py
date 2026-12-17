@@ -36,7 +36,7 @@ except ImportError:  # older PyMuPDF
 
 MATH_FONT = re.compile(r"symbol|mt ?extra|math|equation|^cm(sy|mi|ex)|msam|msbm|stix|euclid|mathtype|wingding", re.I)
 PRIVATE = re.compile("[-]")
-LITTLE = 200
+LITTLE = 200  # a setting, not measured: under it a page with drawings or images is read as an image; calibrate on scanned pages
 
 
 def look(page):
