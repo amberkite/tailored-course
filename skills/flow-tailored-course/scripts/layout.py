@@ -54,7 +54,9 @@ Sources of the numbers (references/print.md, §5, table « The layout settings �
 line heights 1.5 / 1.4 / 1.3 / 1.2 of the densities (§4, Butterick and the BDA, grade C; Rello et
 al. 2016, grade B); PAGE, A4 paper and the 180 x 240 mm tablet page (a design choice of the skill,
 no study cited); ZONE_FACTOR, the answer zones x 0.75 / 1 / 1.5 (a design choice of the skill, no
-study cited).
+study cited); SPACING, the space between blocks, and RULING, the ruling of the answer zones (settings
+of the skill, not measured: §5, « Two numbers under the settings », gives the nearest references and
+how to calibrate them); LEGACY_RULING is RULING's normal step, for a course written before `writing`.
 
 Usage:
     python3 layout.py --list
@@ -96,7 +98,7 @@ SPACING = {"airy": (0.75, 0.35, 1.1, 1.6), "standard": (0.45, 0.22, 0.8, 1.3), "
            "dense": (0.15, 0.06, 0.4, 0.75)}
 ZONE_FACTOR = {"small": 0.75, "normal": 1.0, "large": 1.5}
 RULING = {"small": 7.0, "normal": 7.8, "large": 9.6}  # mm between two writing lines
-LEGACY_RULING = 7.8
+LEGACY_RULING = RULING["normal"]
 PAGE = {"paper": (210.0, 297.0), "tablet": (180.0, 240.0)}
 TABLET_MARGINS = (10.0, 10.0, 15.0)  # top, sides, bottom (the footer lives in the bottom one)
 ECO_MARGINS = (14.0, 14.0, 16.0)  # top, sides, bottom at 10 and 10.5 pt: the first prototype's sheet
