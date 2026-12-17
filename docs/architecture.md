@@ -26,7 +26,7 @@ same commit as the fix. Raising it is never automatic: it needs a reason in the 
 | 4 | rendering | the course PDF and its navigation | `render_pdf`, `render_typst`, `autolinks`, `pdf_fields`, `svg_kit`, `taste_kit`, `page_guard` |
 | 5 | practice | the HTML pages and the deck the learner trains with | `build_practice_html`, `build_simulation_html`, `build_training_html`, `build_deck` |
 | 6 | exports | other uses of the same course | `export_notebooklm`, `export_video_storyboard` |
-| - | shared | infrastructure; imports no context | `cdn_assets`, the pinned bricks under `assets/` (ADR 0004) |
+| - | shared | infrastructure; imports no context | `cdn_assets`, `skill_files` (adapter: the language templates, the skins' stylesheets, the fonts), the pinned bricks under `assets/` (ADR 0004) |
 | - | surfaces | outside the chain, may read everything | the Atelier (`workshop/`), `build_layout_explorer` |
 
 A context may import itself, an earlier context and `shared`; never a later one.
@@ -82,6 +82,9 @@ Not counted by the tool, checked by hand:
    (2026-12-16); `SPACING` and `RULING` are settings of the skill, not measured: print.md §5
    gives the nearest references (Butterick, ruled paper) and how to calibrate them (2026-12-17);
    `LEGACY_RULING` is `RULING["normal"]`; `AGE_OF` is an age inside each band, read only against 16.
+   The disk is done (2026-12-17): `skins`, `layout` and `styles` read the skill's files through
+   `skill_files` (shared adapter), as `autolinks` does for its labels; same stylesheets and labels,
+   byte for byte.
 4. **practice** and **exports**: split core from shell, page by page, when a page is next changed.
 5. **words**: one glossary section per context, "profile" split in two, the Dossier names in
    English with a reader that still accepts the old ones.

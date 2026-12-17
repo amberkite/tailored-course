@@ -47,6 +47,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import layout  # noqa: E402
+import skill_files  # noqa: E402  (the language templates, read from the disk)
 
 STYLES = {
     "standard": {"skin": "basic", "support": "paper", "size": "10.5", "density": "standard", "writing": "normal"},
@@ -74,10 +75,7 @@ def labels(lang="en"):
 
 
 def _load(lang):
-    p = layout.TEMPLATES / f"{lang}.json"
-    if not p.is_file():
-        p = layout.TEMPLATES / "en.json"
-    return json.loads(p.read_text(encoding="utf-8"))
+    return skill_files.lang_template(lang)
 
 
 def values(name):
