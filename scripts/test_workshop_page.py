@@ -259,7 +259,7 @@ def question_checks(browser, origin):
 
 
 def outputs_checks(browser, origin):
-    """Outputs chosen in Cadrage (2026-12-15) and Geoffroy's comments of 2026-12-16 (lot 1)."""
+    """Outputs chosen in Cadrage (2026-12-15) and the maintainer's comments of 2026-12-16 (lot 1)."""
     bad = []
     page = browser.new_page()
     page.add_init_script(MOCK)

@@ -227,6 +227,31 @@ def scope_css(css, scope):
     return "\n".join(out)
 
 
+THEME_VARS = "--paper:#fff;--on-blue:#fff;--muted2:#6e6e73;--field:#767676;--sel:#e6f0fb;--changed:#fff3c4"
+# the plain design in a dark system scheme: the exercise and simulation cards turn dark too; the
+# figures (svg) keep their white ground, since the simulations draw them in fixed colours
+DARK_CARDS = ("@media (prefers-color-scheme:dark){html:not([data-scheme]) .slot :is(.tp-p,.tp-s){--ink:#eef0f4;--muted:#aab0bb;"
+              "--blue:#8fb0ff;--box:#1b1d23;--line:#3a3e48;--ok:#7fe0ad;--bad:#ff8f84;--paper:#121317;--on-blue:#0d1220;"
+              "--muted2:#9aa0ab;--field:#8a909b;--sel:#1a2544;--changed:#3a3212}}")
+
+
+def themable(css, scope):
+    """The fixed colours of an engine's scoped css as variables (THEME_VARS, light by default), so that
+    the page can turn its cards dark; rules on svg keep their colours."""
+    def rule(m):
+        head, body = m.group(1), m.group(2)
+        if "svg" in head:
+            return m.group(0)
+        body = re.sub(r"\bbackground:\s*(?:#fff|white)\b", "background:var(--paper)", body)
+        body = re.sub(r"(?<![-\w])color:\s*(?:#fff|white)\b", "color:var(--on-blue)", body)
+        body = re.sub(r"(?<![-\w])accent-color:\s*#0066cc\b", "accent-color:var(--blue)", body)
+        body = re.sub(r"(outline:\s*\d+px solid )#1d1d1f\b", r"\1var(--ink)", body)
+        for old, var in (("#6e6e73", "--muted2"), ("#767676", "--field"), ("#e6f0fb", "--sel"), ("#fff3c4", "--changed")):
+            body = body.replace(old, f"var({var})")
+        return f"{head}{{{body}}}"
+    return re.sub(r"([^{}]+)\{([^{}]*)\}", rule, css) + f"\n.{scope}{{{THEME_VARS}}}"
+
+
 def rich(text, table):
     """Text of a JSON file to HTML: formulas from the MathML table, **bold**, the rest escaped."""
     out, last = [], 0
@@ -277,15 +302,17 @@ def build_html(spec, sims=None, extra=None, skin=None, design="taste", seed=None
     spec = dict(spec, skin=None, address=address)
     ppage = practice.build_html(spec, skin)
     pcss, pdata, pcode = engine(ppage, "tp-p")
+    pcss = themable(pcss, "tp-p")
     parts = [pdata]
     css = [pcss, ".tp-p.hold{display:none}"]
     codes = [pcode]
     if sim_list:
         spage = simulation.build_html(dict(sims, lang=lang, address=address), skin)
         scss, sdata, scode = engine(spage, "tp-s", (("intro", "s-intro"), ("page-title", "s-page-title"), ("sims", "s-sims")))
-        css += [scss, ".tp-s.hold{display:none}"]
+        css += [themable(scss, "tp-s"), ".tp-s.hold{display:none}"]
         parts.append(sdata)
         codes.append(scode)
+    css.append(DARK_CARDS)
 
     title = spec["title"]
     sections, nav = [], []
@@ -391,8 +418,8 @@ __CSS__
 :root{color-scheme:light dark;--r:10px;--ease:cubic-bezier(.16,1,.3,1);--nav:56px;--bg:#ffffff;--raise:#f4f5f7;--ink:#16181d;--soft:#4f5560;--rule:#d5d9e0;--accent:#1d5bd8;--accent-ink:#ffffff;--tint:#e9f0fe;--ok:#137a49;--ok-bg:#e6f4ec;--err:#b42318;--err-bg:#fdecea;--warn:#8a5300;--warn-bg:#fff4e0}
 @supports (color:light-dark(#000,#fff)){:root{--bg:light-dark(#ffffff,#121317);--raise:light-dark(#f4f5f7,#1b1d23);--ink:light-dark(#16181d,#eef0f4);--soft:light-dark(#4f5560,#aab0bb);--rule:light-dark(#d5d9e0,#33363f);--accent:light-dark(#1d5bd8,#8fb0ff);--accent-ink:light-dark(#ffffff,#0d1220);--tint:light-dark(#e9f0fe,#1a2544);--ok:light-dark(#137a49,#7fe0ad);--ok-bg:light-dark(#e6f4ec,#12301f);--err:light-dark(#b42318,#ff8f84);--err-bg:light-dark(#fdecea,#3a1512);--warn:light-dark(#8a5300,#ffc36b);--warn-bg:light-dark(#fff4e0,#352610)}}
 /* Safari before 17.5 has no light-dark(): the same colours by the system's scheme; on a dealt Taste palette
-   (data-scheme) only the status colours, since the palette gives the rest */
-@supports not (color:light-dark(#000,#fff)){html[data-scheme=dark]{--ok:#7fe0ad;--ok-bg:#12301f;--err:#ff8f84;--err-bg:#3a1512;--warn:#ffc36b;--warn-bg:#352610}@media (prefers-color-scheme:dark){html:not([data-scheme]){--bg:#121317;--raise:#1b1d23;--ink:#eef0f4;--soft:#aab0bb;--rule:#33363f;--accent:#8fb0ff;--accent-ink:#0d1220;--tint:#1a2544;--ok:#7fe0ad;--ok-bg:#12301f;--err:#ff8f84;--err-bg:#3a1512;--warn:#ffc36b;--warn-bg:#352610}}.slot :is(.tp-p,.tp-s){--bg:#ffffff;--raise:#f4f5f7;--ink:#16181d;--soft:#4f5560;--rule:#d5d9e0;--accent:#1d5bd8;--accent-ink:#ffffff;--tint:#e9f0fe;--ok:#137a49;--ok-bg:#e6f4ec;--err:#b42318;--err-bg:#fdecea;--warn:#8a5300;--warn-bg:#fff4e0}}
+   (data-scheme) only the status colours, since the palette gives the rest, and its cards stay light */
+@supports not (color:light-dark(#000,#fff)){html[data-scheme=dark]{--ok:#7fe0ad;--ok-bg:#12301f;--err:#ff8f84;--err-bg:#3a1512;--warn:#ffc36b;--warn-bg:#352610}@media (prefers-color-scheme:dark){html:not([data-scheme]){--bg:#121317;--raise:#1b1d23;--ink:#eef0f4;--soft:#aab0bb;--rule:#33363f;--accent:#8fb0ff;--accent-ink:#0d1220;--tint:#1a2544;--ok:#7fe0ad;--ok-bg:#12301f;--err:#ff8f84;--err-bg:#3a1512;--warn:#ffc36b;--warn-bg:#352610}}html[data-scheme] .slot :is(.tp-p,.tp-s){--bg:#ffffff;--raise:#f4f5f7;--ink:#16181d;--soft:#4f5560;--rule:#d5d9e0;--accent:#1d5bd8;--accent-ink:#ffffff;--tint:#e9f0fe;--ok:#137a49;--ok-bg:#e6f4ec;--err:#b42318;--err-bg:#fdecea;--warn:#8a5300;--warn-bg:#fff4e0}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--nav) + 16px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
@@ -479,9 +506,9 @@ main.shell{max-width:820px;margin:0 auto;padding:0 20px 96px}
 .ck{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:8px 0}
 .ck input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok)}
 .ck:has(input:checked) span{color:var(--soft)}
-.slot .tp-s label.stepck{display:flex;gap:10px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed #d5d9e0;color:#1a1a1a;font-size:.95rem;font-weight:400}
-.slot .tp-s label.stepck input{width:22px;height:22px;margin:0;flex:none;accent-color:#137a49}
-.slot .tp-s .rate2{color:#1a1a1a}
+.slot .tp-s label.stepck{display:flex;gap:10px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);color:var(--ink);font-size:.95rem;font-weight:400}
+.slot .tp-s label.stepck input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--ok)}
+.slot .tp-s .rate2{color:var(--ink)}
 .sais{margin-top:24px;padding:18px 20px;border-radius:var(--r);border:1.5px solid var(--rule);background:var(--raise)}
 .sais h3{font-size:1.05rem}.sais ul{list-style:none;padding:0;margin:8px 0 0}
 .synth{padding-top:56px;margin-top:40px;border-top:2px solid var(--ink)}
@@ -889,8 +916,17 @@ def wheel(pg, x, y, inner=None, steps=60, start="0"):
     for _ in range(steps):
         y0 = pg.evaluate(pos)
         pg.mouse.wheel(0, 300)
-        pg.wait_for_timeout(120)
-        moves.append(pg.evaluate(pos) - y0)
+        # the scroll lands when it lands (a loaded CI runner can apply one tick late, which read as
+        # moves of 0 then 600): wait for the position to move, then to hold still, up to 1.5 s
+        y, still = y0, 0
+        for _ in range(30):
+            pg.wait_for_timeout(50)
+            now = pg.evaluate(pos)
+            still = still + 1 if now == y and now != y0 else 0
+            y = now
+            if still >= 2:
+                break
+        moves.append(y - y0)
         if pg.evaluate("window.scrollY") >= top - 1:
             break
     return moves

@@ -68,7 +68,7 @@ The intake asks which skin to use; the course header carries it (`skin: lisible`
 |---|---|
 | `basic` (default) | no particular need: blue titles, tinted boxes with a coloured bar (the first prototype's look) |
 | `clean` | calm, one accent colour; made for the screen, or a colour print |
-| `lisible` | children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet, line height 1.5, after the British Dyslexia Association style guide |
+| `lisible` | children, struggling or dyslexic readers: Atkinson Hyperlegible 13 pt, cream sheet on the screen, white on paper (a reader that ignores the PDF Print flag prints the cream), line height 1.5, after the British Dyslexia Association style guide |
 | `encre` | black-and-white laser print, adults in training: rules and symbols, no colour fill |
 
 See them side by side: [`examples/layout/Skins_showcase.pdf`](examples/layout/Skins_showcase.pdf).

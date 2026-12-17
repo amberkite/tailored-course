@@ -53,13 +53,13 @@ CONTEXTS = {
     "source": ["read_source"],
     "course": ["dossier", "quiz_leak", "mock_check", "numbers_in", "check_skeletons"],
     "presentation": ["layout", "skins", "styles"],
-    "rendering": ["render_pdf", "render_typst", "autolinks", "pdf_fields", "svg_kit", "taste_kit", "page_guard"],
+    "rendering": ["course_files", "render_pdf", "render_typst", "autolinks", "pdf_fields", "pdf_background", "svg_kit", "taste_kit", "page_guard"],
     "practice": ["build_practice_html", "build_simulation_html", "build_training_html", "build_deck"],
     "exports": ["export_notebooklm", "export_video_storyboard"],
     "shared": ["cdn_assets"],
     "surfaces": ["atelier_py", "typst_shim", "build_layout_explorer"],
 }
-ADAPTERS = {"cdn_assets", "read_source", "build_layout_explorer", "atelier_py", "typst_shim"}
+ADAPTERS = {"cdn_assets", "course_files", "read_source", "build_layout_explorer", "atelier_py", "typst_shim"}
 SHELL = {"main", "cli", "_cli", "autotest", "_autotest", "selftest", "_selftest"}
 DISK = {"read_text", "write_text", "read_bytes", "write_bytes", "open", "mkdir", "unlink", "rmdir",
         "rglob", "glob", "iterdir", "touch", "copyfile", "copytree", "rmtree"}

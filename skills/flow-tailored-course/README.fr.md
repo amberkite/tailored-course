@@ -68,7 +68,7 @@ de texte tient 45 à 70 caractères par ligne, aux 10,5 pt par défaut elle pren
 |---|---|
 | `basic` (par défaut) | sans besoin particulier : titres bleus, encadrés teintés avec une barre de couleur (l'aspect du premier prototype) |
 | `clean` | sobre, une couleur d'accent ; fait pour l'écran, ou une impression couleur |
-| `lisible` | enfant, lecteur en difficulté ou dyslexique : Atkinson Hyperlegible 13 pt, fond crème, interligne 1,5, d'après le guide de style de la British Dyslexia Association |
+| `lisible` | enfant, lecteur en difficulté ou dyslexique : Atkinson Hyperlegible 13 pt, fond crème à l'écran, blanc sur papier (un lecteur qui ignore le drapeau d'impression du PDF imprime le crème), interligne 1,5, d'après le guide de style de la British Dyslexia Association |
 | `encre` | impression noir et blanc sur laser, adulte en formation : filets et pictogrammes, aucun aplat de couleur |
 
 Les quatre côte à côte : [`examples/layout/Skins_showcase.pdf`](examples/layout/Skins_showcase.pdf).

@@ -73,9 +73,14 @@ Not counted by the tool, checked by hand:
    step, and the output plan moves to presentation ([ADR 0006](adr/0006-style-chosen-after-content.md); removes the upstream import); the time of an event is passed in, not read (clock); reading and writing
    files moves to the command shell (disk). The clock is done: the time of a journal entry or an exchange is passed in. The course rules then run as pure functions.
 2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
-   course reader to its own module.
-3. **presentation**: source the 6 layout numbers (`references/print.md` or the maintainer's
-   calibration, dated).
+   course reader to its own module. Started 2026-12-16: `course_files.py` (adapter) reads the course
+   file and the labels, and the answer-key rule has one home (`autolinks.ANSWER_KEY`, which
+   `render_pdf.BREAK_KEPT` names); `autolinks` no longer imports `render_pdf`. Left: `render_pdf` and
+   `render_typst` import each other (`footer_fit`, and the command line that hands over to Typst).
+3. **presentation**: source the layout numbers (`references/print.md` or the maintainer's
+   calibration, dated). `LINE_HEIGHT`, `PAGE` and `ZONE_FACTOR` now cite the table of print.md §5
+   (2026-12-16); `SPACING`, `LEGACY_RULING` and `AGE_OF` have no source yet: the maintainer's
+   calibration is to be written down, not guessed.
 4. **practice** and **exports**: split core from shell, page by page, when a page is next changed.
 5. **words**: one glossary section per context, "profile" split in two, the Dossier names in
    English with a reader that still accepts the old ones.
