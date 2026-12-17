@@ -503,7 +503,8 @@ def fine_checks(browser, origin):
     try:
         page.wait_for_function(f"(window.__store['{P}'] || {{}}).valeurs?.skin === 'encre'", timeout=5000)
     except Exception:
-        bad.append(f"fine 5: N&B condensé not applied: {page.evaluate('document.querySelector(\'#presets\').outerHTML')[:600]}")
+        rail = page.evaluate("document.querySelector('#presets').outerHTML")[:600]
+        bad.append(f"fine 5: N&B condensé not applied: {rail}")
     if page.locator("#groups button[data-a=accent]").count():
         bad.append("fine 3: N&B condensé still offers an accent colour")
     v = page.evaluate(f"window.__store['{P}'].valeurs")
