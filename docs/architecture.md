@@ -79,8 +79,9 @@ Not counted by the tool, checked by hand:
    `render_typst` import each other (`footer_fit`, and the command line that hands over to Typst).
 3. **presentation**: source the layout numbers (`references/print.md` or the maintainer's
    calibration, dated). `LINE_HEIGHT`, `PAGE` and `ZONE_FACTOR` now cite the table of print.md §5
-   (2026-12-16); `SPACING`, `LEGACY_RULING` and `AGE_OF` have no source yet: the maintainer's
-   calibration is to be written down, not guessed.
+   (2026-12-16); `SPACING` and `RULING` are settings of the skill, not measured: print.md §5
+   gives the nearest references (Butterick, ruled paper) and how to calibrate them (2026-12-17);
+   `LEGACY_RULING` is `RULING["normal"]`; `AGE_OF` is an age inside each band, read only against 16.
 4. **practice** and **exports**: split core from shell, page by page, when a page is next changed.
 5. **words**: one glossary section per context, "profile" split in two, the Dossier names in
    English with a reader that still accepts the old ones.
