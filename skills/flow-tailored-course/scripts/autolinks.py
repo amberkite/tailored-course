@@ -63,6 +63,8 @@ import sys
 import unicodedata
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import skill_files  # noqa: E402  (the language templates, read from the disk)
 TEMPLATES = HERE.parent / "templates"
 
 # The answer-key sections, which keep their page break: the one home of the rule, render_pdf.BREAK_KEPT
@@ -172,10 +174,7 @@ def enabled(meta):
 
 def load_config(lang):
     """`render.autolinks` of templates/<lang>.json (English when the language is unknown)."""
-    path = TEMPLATES / f"{lang}.json"
-    if not path.is_file():
-        path = TEMPLATES / "en.json"
-    return json.loads(path.read_text(encoding="utf-8"))["render"]["autolinks"]
+    return skill_files.lang_template(lang)["render"]["autolinks"]
 
 
 class Vocab:

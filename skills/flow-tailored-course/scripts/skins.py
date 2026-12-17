@@ -40,6 +40,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SKINS_DIR = HERE.parent / "skins"
 FONTS_DIR = HERE.parent / "assets" / "fonts"
+sys.path.insert(0, str(HERE))
+import skill_files  # noqa: E402  (the skins' stylesheets and the fonts, read from the disk)
 DEFAULT = "basic"
 HTML_BASE = "clean"  # the look the HTML templates are written in: no override needed
 REQUIRED = ("footer-accent", "footer-text", "footer-rule", "footer-size", "page-bg", "app-font", "app-ink",
@@ -52,7 +54,7 @@ class SkinError(Exception):
 
 
 def available():
-    return sorted(p.stem for p in SKINS_DIR.glob("*.css"))
+    return skill_files.skin_names()
 
 
 def resolve(name=None):
@@ -66,18 +68,18 @@ def resolve(name=None):
 def _raw(name):
     """The generated tokens of the skin (tokens/<name>.css), then its stylesheet."""
     name = resolve(name)
-    generated = SKINS_DIR / "tokens" / f"{name}.css"
-    if not generated.is_file():
-        raise SkinError(f"skin '{name}' has no generated tokens ({generated.name}); run the build of tools/tokens")
-    return generated.read_text(encoding="utf-8") + (SKINS_DIR / f"{name}.css").read_text(encoding="utf-8")
+    tokens, sheet = skill_files.skin_text(name)
+    if tokens is None:
+        raise SkinError(f"skin '{name}' has no generated tokens ({name}.css); run the build of tools/tokens")
+    return tokens + sheet
 
 
 def _embed_fonts(css):
     def data(m):
-        path = FONTS_DIR / m.group(1)
-        if not path.is_file():
-            raise SkinError(f"font not found: {path}")
-        return 'url("data:font/woff2;base64,%s")' % base64.b64encode(path.read_bytes()).decode("ascii")
+        raw = skill_files.font_bytes(m.group(1))
+        if raw is None:
+            raise SkinError(f"font not found: {FONTS_DIR / m.group(1)}")
+        return 'url("data:font/woff2;base64,%s")' % base64.b64encode(raw).decode("ascii")
     return FONT_URL.sub(data, css)
 
 

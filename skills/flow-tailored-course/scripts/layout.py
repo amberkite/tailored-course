@@ -74,6 +74,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import skins  # noqa: E402
+import skill_files  # noqa: E402  (the language templates, read from the disk)
 
 TEMPLATES = HERE.parent / "templates"
 AXES = {
@@ -556,10 +557,7 @@ def rules(lay):
 # ---- advice ---------------------------------------------------------------------------------------
 
 def labels(lang):
-    path = TEMPLATES / f"{lang}.json"
-    if not path.is_file():
-        path = TEMPLATES / "en.json"
-    return json.loads(path.read_text(encoding="utf-8"))["layout"]
+    return skill_files.lang_template(lang)["layout"]
 
 
 def _yes(v):
