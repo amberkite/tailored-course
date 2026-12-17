@@ -625,3 +625,44 @@ A ____ to fill in. Back to [section 0](#s0).
 > [!danger] The trap
 > Run / rise.
 """
+
+
+def pdf_facts(pdf_path):
+    """What the autotest reads back from a PDF (PyMuPDF)."""
+    import fitz
+    with fitz.open(pdf_path) as doc:
+        texts = [p.get_text() for p in doc]
+        fonts = {f[3]: f[1] for p in doc for f in p.get_fonts()}  # name: extension ('' = not embedded)
+        links = [l for p in doc for l in p.get_links()]
+        facts = {"texts": texts, "toc": doc.get_toc(), "fonts": fonts, "links": links,
+                 "size_mm": (doc[0].rect.width / 72 * 25.4, doc[0].rect.height / 72 * 25.4),
+                 "metadata": doc.metadata or {}, "xmp": doc.get_xml_metadata() or "",
+                 "left_mm": min(b[0] for b in doc[0].get_text("blocks")) / 72 * 25.4}
+    facts["tagged"] = is_tagged(pdf_path)
+    return facts
+
+
+def priority_checks(render):
+    """The option beats the header, which beats the profile; an invalid value lists the admitted ones.
+    render: the engine's render function (render_typst.render)."""
+    import contextlib
+    import io
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        base = SKINS_COURSE
+        prio = d / "prio.md"
+        prio.write_text(base.replace("lang: en", "lang: en\nprofile: pupil\nsize: 14", 1), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code, info = render(prio, d / "prio.pdf", None, {"density": "compact"})
+        want = {"support": "paper", "size": "14", "density": "compact", "writing": "normal", "profile": "pupil"}
+        if code != 0 or info.get("layout") != want or info.get("skin") != "basic":
+            bad.append(f"layout priority: got {info.get('layout')} in {info.get('skin')}")
+        for meta_line, opt in (("density: tight", {}), ("", {"size": "11"}), ("profile: kid", {})):
+            wrong = d / "wrong.md"
+            wrong.write_text(base.replace("lang: en", "lang: en\n" + meta_line, 1), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                code, _ = render(wrong, d / "wrong.pdf", None, opt)
+            if code != 2 or "admitted" not in out.getvalue():
+                bad.append(f"layout: invalid {meta_line or opt} gave code {code} without the admitted values")
+    return bad
