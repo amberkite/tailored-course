@@ -93,7 +93,15 @@ Full lines hold about 100 characters in `basic` (DDD: 103 with Typst, 101 with C
 | `support` | A4 paper / tablet page 180 x 240 mm | at 12 to 14 pt the measure of §4 holds on both: the column is computed from size and support | design choice of the skill, no study cited |
 | `writing` | zones x 0.75 / 1 / 1.5 | larger zones and ruling for a child's handwriting, smaller for an adult who writes little | design choice of the skill, no study cited |
 
-Margins are not a setting: at 12 to 14 pt they follow from the measure (45 to 70 characters, aiming at 62; about 68 in `dense`); at 10 and 10.5 pt they are the first prototype's, 14 mm (16 mm at the bottom), and the text fills the width between them.
+By default the margins follow from the measure: at 12 to 14 pt, from the 45 to 70 characters (aiming at 62; about 68 in `dense`); at 10 and 10.5 pt they are the first prototype's, 14 mm (16 mm at the bottom), and the text fills the width between them.
+
+**Three fine settings** (the maintainer's scenarios of 2026-12-17). They are never part of a profile or a ready-made style: a style leaves them at their first value, which renders the page byte for byte as before them; changing one makes the style "Custom, after <style>". Written in the course header like the four settings, given as options (`--margins`, `--leading`, `--accent`), kept in the plan (`plan.valeurs`).
+
+| Fine setting | Steps | Bound it keeps |
+|---|---|---|
+| `margins` | normal (the margins above) / narrow / wide; paper narrow 10 mm (12 at the bottom), wide 24 mm at the sides; tablet narrow 6 mm, wide 16 mm | at 12 pt and more the column keeps its measure (§4): narrower margins centre it, they never lengthen the line; at 10 and 10.5 pt the text fills the new width |
+| `leading` | auto (the density's) / 1.2 / 1.3 / 1.4 / 1.5 | the space between lines only: the density still sets the space between blocks and the page breaks. Under 1.4, an `advice:` for a learner under 16, struggling or dyslexic, or the skin `lisible` (§4: 1.4 to 1.5 for them); never a refusal |
+| `accent` | auto (the skin's) / blue / green / brick / violet / charcoal | titles, rules, links and the footer's accent take the colour; each keeps a contrast of 4.5:1 at least (WCAG 2, level AA) on the sheet, the screen background of every skin and the tinted boxes (`layout.py --autotest`); ignored by `encre`, black and white |
 
 `scripts/layout.py` holds the profiles (`eco`, the default, then `struggling-child`, `pupil`, `adult-paper`, `adult-tablet`, `quick-review`), the priority of the settings and `recommend()`; its reasons, in French and English, are in `templates/<lang>.json`, key `layout.reasons`.
 

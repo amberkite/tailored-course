@@ -184,6 +184,35 @@
       "normal",
       "large"
      ]
+    },
+    "margins": {
+     "enum": [
+      "normal",
+      "narrow",
+      "wide"
+     ],
+     "description": "Fine setting (optional; missing = normal, the margins before 0.22.0)."
+    },
+    "leading": {
+     "enum": [
+      "auto",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5"
+     ],
+     "description": "Fine setting (optional; missing = auto, the density's line height)."
+    },
+    "accent": {
+     "enum": [
+      "auto",
+      "blue",
+      "green",
+      "brick",
+      "violet",
+      "charcoal"
+     ],
+     "description": "Fine setting (optional; missing = auto, the skin's colour; ignored by encre)."
     }
    }
   }

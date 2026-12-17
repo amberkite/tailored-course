@@ -23,7 +23,7 @@ compatibility: >-
   pinned CDN libraries unless assets/offline/ (release zip) or --offline-assets is there.
 metadata:
   author: 'flow-tailored-course contributors'
-  version: '0.21.0'
+  version: '0.22.0'
   status: 'draft'
   scope: 'transverse'
   lang: 'en, fr'
@@ -386,7 +386,8 @@ it names the closest style, or "Custom, after <style>" with the settings that di
 each (key `reasons`), since the recommendation is `layout.py --recommend`, named (Standard itself
 when nothing points elsewhere). Ask with the labels of `templates/<lang>.json`, key `styles`
 (question, names, descriptions; translate them faithfully for another language), the recommended
-style marked, then "Adjust a setting" (skin, support, size, density, writing zones). Show
+style marked, then "Adjust a setting" (skin, support, size, density, writing zones, and the fine
+settings: margins, line spacing, accent colour; `references/print.md` §5). Show
 `examples/layout/Skins_showcase.pdf` when the user wants to see the skins (on GitHub when the folder
 is absent). Never propose Standard, B&W condensed, `eco` or a size under 12 pt for a child or teenager who struggles,
 a dyslexic or low-vision reader, or with the skin `lisible` (`references/print.md` §0); if the user

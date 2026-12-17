@@ -39,7 +39,7 @@
   zone: (stroke: 0.75pt + tok.line, radius: 3pt, rule: rgb("#e4e4e4")),
   blank: (width: 40mm, stroke: 0.75pt + rgb("#888888")),
   chip: (stroke: 0.75pt, radius: 2pt, pad: 3pt, size: 8.5,
-    colors: (rgb("#c01f20"), rgb("#b85a00"), rgb("#23801f"), tok.blue)),
+    colors: (rgb("#c01f20"), rgb("#b85a00"), rgb("#23801f"), tok-own.blue)),
   fig: (width: 0.72, height: 82mm, caption: 9),
   cheat: (size: 10, gutter: 6mm),
 )

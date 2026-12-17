@@ -22,7 +22,7 @@
   h2: (size: 15, fill: tok.ink), h3: (size: 12.5, fill: tok.ink),
   qh: (size: 13, bar: 3pt + tok.blue), h4: (size: 11, fill: tok.ink),
   link: it => if type(it.dest) == str { text(fill: tok.blue, it) } else {
-    underline(stroke: 0.75pt + rgb(0, 102, 204, 89), offset: 2pt, text(fill: tok.blue, it)) },
+    underline(stroke: 0.75pt + (if tok.blue == tok-own.blue { rgb(0, 102, 204, 89) } else { tok.blue.transparentize(65%) }), offset: 2pt, text(fill: tok.blue, it)) },
   table: (stroke: (x, y) => (bottom: if y == 0 { 1.1pt + tok.ink } else { 0.75pt + tok.line }),
     inset: (x: 6pt, y: 4.5pt), fill: none, size: 10.5, head-fill: tok.grey),
   kinds: (
@@ -42,7 +42,7 @@
   zone: (stroke: 0.75pt + rgb("#d2d2d7"), radius: 11pt, rule: rgb("#ececf0")),
   blank: (width: 42mm, stroke: 0.75pt + rgb("#86868b")),
   chip: (stroke: 0.9pt, radius: 50%, pad: 5pt, size: 9,
-    colors: (tok.red, tok.orange, tok.green, tok.blue)),
+    colors: (tok.red, tok.orange, tok.green, tok-own.blue)),
   fig: (width: 0.86, height: 82mm, caption: 10),
   cheat: (size: 10.5, gutter: 7mm),
 )

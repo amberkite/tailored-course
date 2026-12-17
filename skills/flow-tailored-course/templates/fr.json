@@ -125,7 +125,10 @@
    "support": "Support",
    "size": "Taille du texte",
    "density": "Densité",
-   "writing": "Zones d'écriture"
+   "writing": "Zones d'écriture",
+   "margins": "Marges",
+   "leading": "Interligne",
+   "accent": "Couleur d'accent"
   },
   "values": {
    "support": {
@@ -149,6 +152,26 @@
     "small": "Petites",
     "normal": "Normales",
     "large": "Grandes"
+   },
+   "margins": {
+    "normal": "Normales",
+    "narrow": "Étroites",
+    "wide": "Larges"
+   },
+   "leading": {
+    "auto": "Selon la densité",
+    "1.2": "1,2",
+    "1.3": "1,3",
+    "1.4": "1,4",
+    "1.5": "1,5"
+   },
+   "accent": {
+    "auto": "Celle de l'habillage",
+    "blue": "Bleu",
+    "green": "Vert",
+    "brick": "Rouge brique",
+    "violet": "Violet",
+    "charcoal": "Gris anthracite"
    }
   },
   "describe": {

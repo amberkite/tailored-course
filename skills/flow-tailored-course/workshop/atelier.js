@@ -569,9 +569,14 @@ let MINE = [];  // the user's own styles: [{key, nom, base, valeurs}]
 const linked = () => PL?.lie !== false;
 const firstChoice = () => recommendation()?.values || STY?.[LANG].styles[0].values;
 // The style of an output: its own when the outputs are not linked, else the plan's.
+// The fine settings (margins, leading, accent) at their first value keep the page as before them: a
+// style saved before they existed gets these values (styles.py, FINE).
+const FINE = ['margins', 'leading', 'accent'];
+const fineDefaults = () => STY ? Object.fromEntries(FINE.map(k => [k, STY[LANG].settings[k][0]])) : {};
 function styleFor(obj) {
   const own = !linked() && PL?.objets?.[obj];
-  return own ? own : { valeurs: PL?.valeurs || firstChoice(), base: PL?.base || recommendation()?.base || 'standard', style: PL?.perso };
+  const st = own ? own : { valeurs: PL?.valeurs || firstChoice(), base: PL?.base || recommendation()?.base || 'standard', style: PL?.perso };
+  return st.valeurs ? { ...st, valeurs: { ...fineDefaults(), ...st.valeurs } } : st;
 }
 const curObj = () => OBJ[pvView];
 const choice = (obj = curObj()) => styleFor(obj).valeurs;
@@ -643,8 +648,13 @@ function drawStyle() {
   $('#groups').innerHTML = groups.map(g => `<fieldset class="grp"><legend>${esc(lab.groups[g.key])}</legend>${g.settings.map(k => {
     const vals = cat.settings[k], axis = lab.axes[k] || k;
     if (k === 'skin') return `<label class="row"><span>${esc(axis)}</span><select data-a="skin">${vals.map(v => `<option value="${esc(v)}" ${S.skin === v ? 'selected' : ''}>${esc(lab.skins?.[v] || v)}</option>`).join('')}</select></label>`;
+    // a black-and-white skin (N&B condensé) has no accent colour: the choice is not offered
+    if (k === 'accent' && (cat.monochrome || []).includes(S.skin)) return '';
+    if (k === 'accent') return `<div class="row" role="radiogroup" aria-label="${esc(axis)}"><span>${esc(axis)}</span><div class="seg2 acc">${vals.map(v => `<button type="button" role="radio" data-a="accent" data-val="${esc(v)}" aria-checked="${S.accent === v}">${cat.accents?.[v] ? `<i class="sw" style="background:${cat.accents[v]}" aria-hidden="true"></i>` : ''}${esc(lab.values.accent?.[v] || v)}</button>`).join('')}</div></div>`;
     return `<div class="row" role="radiogroup" aria-label="${esc(axis)}"><span>${esc(axis)}</span><div class="seg2">${vals.map(v => `<button type="button" role="radio" data-a="${k}" data-val="${esc(v)}" aria-checked="${S[k] === v}">${esc(k === 'size' ? v.replace('.', ',') : (lab.values[k]?.[v] || v))}</button>`).join('')}</div></div>`;
   }).join('')}</fieldset>`).join('') + (obj === 'cartes' ? '<p class="note">Dans Anki, seuls la police et les couleurs suivent le style : la taille du texte reste celle de l’appareil.</p>' : '');
+  const la = leadingAdvice(S);  // shown at once; the render adds the engine's own advice
+  if (la || $('#advicetext').textContent.startsWith('Interligne')) { $('#advice').classList.toggle('on', !!la); $('#advicetext').textContent = la; }
   const b = cat.styles.find(s => s.key === (mine?.base || st.base)) || cat.styles[0];
   const back = $('#reset'); back.hidden = !!exact || !!mine; back.textContent = `Revenir à « ${b.name} »`; back.dataset.p = b.key;
   $('#sname').value = $('#sname').value || '';
@@ -678,7 +688,9 @@ $('#groups').addEventListener('click', e => {
 });
 $('#groups').addEventListener('change', e => {
   const k = e.target.dataset.a; if (!k) return;
-  setStyle(curObj(), { ...choice(), [k]: e.target.value }, baseKey()); drawStyle(); drawMain();
+  const next = { ...choice(), [k]: e.target.value };
+  if (k === 'skin' && (STY[LANG].monochrome || []).includes(next.skin)) next.accent = fineDefaults().accent;  // black and white
+  setStyle(curObj(), next, baseKey()); drawStyle(); drawMain();
 });
 $('#reset').addEventListener('click', e => { const s = STY[LANG].styles.find(x => x.key === e.target.dataset.p); setStyle(curObj(), s.values, s.key); drawStyle(); drawMain(); });
 $('#lie').addEventListener('change', e => {
@@ -720,7 +732,20 @@ function schedulePreview() {
   if ($('#v-style').hidden) return;
   clearTimeout(pvTimer); pvTimer = setTimeout(preview, 250);
 }
-function renderOptions(S) { return [S.skin, { support: S.support, size: S.size, density: S.density, writing: S.writing }]; }
+function renderOptions(S) {
+  const o = { support: S.support, size: S.size, density: S.density, writing: S.writing }, d = fineDefaults();
+  for (const k of FINE) if (S[k] && S[k] !== d[k]) o[k] = S[k];  // left alone: the page as before them
+  return [S.skin, o];
+}
+// A line height under 1.4 for a reader under 16 or who struggles: advice, never a block (scenario 2).
+function leadingAdvice(S) {
+  if (!['1.2', '1.3'].includes(S.leading)) return '';
+  const why = [];
+  if (['8-11', '12-15'].includes(answers.A2)) why.push('l’apprenant a moins de 16 ans');
+  if (D4 === 'struggling') why.push('l’apprenant est en difficulté');
+  if (S.skin === 'lisible') why.push('l’habillage « Lisible » est fait pour les lecteurs en difficulté');
+  return why.length ? `Interligne ${S.leading.replace('.', ',')} déconseillé ici : ${why.join(' ; ')}. Choisissez 1,4 ou 1,5. Le rendu continue.` : '';
+}
 // Pages of each style, measured by the same engine on the same source (the course once written,
 // the example before): the exact effect of a choice on the number of pages.
 const pageCache = new Map();
@@ -762,7 +787,7 @@ async function preview() {
   const r = await eng.render(md, skin, opts);
   if (r.code === 0 && M && pvView === 'course') pdfDone = { pages: r.info.pages, ms: performance.now() - t0, at: nowIso() };
   if (token !== pvToken) return;
-  const adv = (r.out || '').split('\n').filter(l => l.startsWith('advice:')).map(l => l.slice(7).trim());
+  const adv = [leadingAdvice(S), ...(r.out || '').split('\n').filter(l => l.startsWith('advice:') && !l.includes('line height')).map(l => l.slice(7).trim())].filter(Boolean);
   $('#advice').classList.toggle('on', adv.length > 0); $('#advicetext').textContent = adv.join(' ');
   if (r.code !== 0) { $('#pv').innerHTML = `<div class="diag err">${esc(r.out)}</div>`; $('#thumbs').innerHTML = ''; $('#pvfacts').textContent = ''; return; }
   pv?.destroy(); pv = await pdfPages(r.pdf);

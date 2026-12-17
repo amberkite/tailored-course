@@ -41,7 +41,9 @@ SKILL = REPO / "skills" / "flow-tailored-course"
 sys.path.insert(0, str(SKILL / "scripts"))
 
 COURSE = "examples/fractions-fr/Components/course.md"
-STYLE = ("basic", {"support": "paper", "size": "10.5", "density": "compact", "writing": "normal"})
+# The fine settings (17/12) ride on the first style: the page renders them as render_typst.py does, byte for byte.
+STYLE = ("basic", {"support": "paper", "size": "10.5", "density": "compact", "writing": "normal",
+                  "margins": "narrow", "leading": "1.5", "accent": "green"})
 STYLE2 = ("encyclo", {"support": "paper", "size": "12", "density": "standard", "writing": "normal"})
 BAD_MACRO = "\\foo"
 READY_LIMIT, RERENDER_LIMIT = 15.0, 3.0

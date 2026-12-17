@@ -466,6 +466,59 @@ def lot3_checks(browser, origin):
     return bad
 
 
+def fine_checks(browser, origin):
+    """The fine settings of 17/12 (validated): margins, line spacing, accent colour in the layout panel."""
+    bad = []
+    P = f"dossiers/{DOSSIER}/plan/courant"
+    page = browser.new_page()
+    page.add_init_script(MOCK)
+    page.add_init_script("(() => { const s = window.__store; s['dossiers/%s/cadrage/courant'] = { schema: 'cadrage/1', "
+                         "reponses: { A2: '12-15' }, aCompleter: [], valide: true }; })();" % DOSSIER)
+    page.goto(origin + "/index.html#style")
+    page.wait_for_selector("#groups button[data-a=margins]", timeout=15000)
+    rows = page.evaluate("[...document.querySelectorAll('#groups [data-a]')].map(b => b.dataset.a)")
+    for k in ("margins", "leading", "accent"):
+        if k not in rows:
+            bad.append(f"fine 1-3: no {k} in the right panel")
+    if page.locator("#groups .acc .sw").count() != 5:
+        bad.append("fine 3: the 5 accent colours are not shown with their swatch")
+    # 1: margins are stored in the plan's style
+    page.locator("#groups button[data-a=margins][data-val=narrow]").click()
+    page.wait_for_function(f"(window.__store['{P}'] || {{}}).valeurs?.margins === 'narrow'", timeout=5000)
+    if "Personnalisé" not in page.locator("#pname").inner_text():
+        bad.append("fine 1: a fine setting does not make the style custom")
+    # 2: a line height under 1.4 for a learner under 16: advice, not a block
+    page.locator("#groups button[data-a=leading][data-val='1.3']").click()
+    page.wait_for_function(f"(window.__store['{P}'] || {{}}).valeurs?.leading === '1.3'", timeout=5000)
+    if "moins de 16 ans" not in page.locator("#advicetext").inner_text() or not page.locator("#advice.on").count():
+        bad.append(f"fine 2: no advice for 1.3 and a learner under 16 ({page.locator('#advicetext').inner_text()!r})")
+    page.locator("#groups button[data-a=leading][data-val='1.5']").click()
+    page.wait_for_timeout(200)
+    if "Interligne" in page.locator("#advicetext").inner_text():
+        bad.append("fine 2: the advice stays at 1.5")
+    # 3: an accent; N&B condensé offers none and drops it
+    page.locator("#groups button[data-a=accent][data-val=brick]").click()
+    page.wait_for_function(f"(window.__store['{P}'] || {{}}).valeurs?.accent === 'brick'", timeout=5000)
+    page.locator("#presets .preset[data-p=nb-condense]").click()
+    try:
+        page.wait_for_function(f"(window.__store['{P}'] || {{}}).valeurs?.skin === 'encre'", timeout=5000)
+    except Exception:
+        bad.append(f"fine 5: N&B condensé not applied: {page.evaluate('document.querySelector(\'#presets\').outerHTML')[:600]}")
+    if page.locator("#groups button[data-a=accent]").count():
+        bad.append("fine 3: N&B condensé still offers an accent colour")
+    v = page.evaluate(f"window.__store['{P}'].valeurs")
+    if v.get("accent") != "auto" or v.get("margins") != "normal" or v.get("leading") != "auto":
+        bad.append(f"fine 5: a ready-made style does not reset the fine settings ({v})")
+    if page.locator("#pname").inner_text() != "N&B condensé":
+        bad.append(f"fine 5: the ready-made style is not named as such ({page.locator('#pname').inner_text()!r})")
+    page.locator("#groups select[data-a=skin]").select_option("basic")
+    page.wait_for_timeout(200)
+    if not page.locator("#groups button[data-a=accent]").count():
+        bad.append("fine 3: a colour skin does not offer the accent colour")
+    page.close()
+    return bad
+
+
 def to_b1(page, origin, query=""):
     page.goto(origin + "/index.html" + query + "#cadrage")
     page.wait_for_selector("#wmain .qq", timeout=15000)
@@ -577,6 +630,7 @@ def run():
                 bad += outputs_checks(browser, origin)
                 bad += lot2_checks(browser, origin)
                 bad += lot3_checks(browser, origin)
+                bad += fine_checks(browser, origin)
                 browser.close()
         finally:
             server.shutdown()
@@ -589,7 +643,8 @@ def run():
           "results, reduced motion, silence; questions: card, answer, command or words to copy, exchanges; outputs chosen in Cadrage, "
           "no validation without one, Fichiers read-only, tab order; 16/12: no E3, F2 in the layout, F3 under the "
           "cards, no check step, read-only note, no saved styles; lot 2: document or name, options by audience; "
-          "lot 3: analysis from the drop, Périmètre screens, thinking window, question modal)")
+          "lot 3: analysis from the drop, Périmètre screens, thinking window, question modal; 17/12: margins, line "
+          "spacing with its advice, accent colour, none in black and white)")
     return 0
 
 

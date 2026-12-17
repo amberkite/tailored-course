@@ -121,7 +121,14 @@ class UsageError(Exception):
     """A skin without Typst template, or the typst package missing."""
 
 
-def template(skin):
+# The token each skin's theme draws its titles, rules and links with: the fine setting `accent`
+# (layout.py) rebinds it, and the footer's accent with it. encre is black and white: no accent.
+ACCENT_TOKEN = {"basic": "blue", "clean": "blue", "lisible": "accent", "encyclo": "rule"}
+
+
+def template(skin, accent=None):
+    """The Typst template of a skin: its tokens, its theme, the common code. accent: a #rrggbb colour
+    for the skin's accent token (layout.accent()), or None for the skin's own."""
     path = SKINS_DIR / f"{skin}.typ"
     if skin.startswith("_") or not path.is_file():
         have = ", ".join(sorted(p.stem for p in SKINS_DIR.glob("*.typ") if not p.stem.startswith("_")))
@@ -130,7 +137,12 @@ def template(skin):
     tokens = SKINS_DIR / "tokens" / f"{skin}.typ"  # `tok`, generated from tokens/<skin>.json (tools/tokens)
     if not tokens.is_file():
         raise UsageError(f"skin '{skin}' has no generated tokens (skins/tokens/{skin}.typ); run the build of tools/tokens")
-    return "\n".join(f.read_text(encoding="utf-8") for f in (tokens, path, SKINS_DIR / "_common.typ"))
+    parts = [f.read_text(encoding="utf-8") for f in (tokens, path, SKINS_DIR / "_common.typ")]
+    # `tok-own`: the skin's own tokens, for what must not follow the accent (the four rating colours)
+    over = (f'\n#let tok = tok + ({ACCENT_TOKEN[skin]}: rgb("{accent}"), footer-accent: rgb("{accent}"))'
+            if accent and skin in ACCENT_TOKEN else "")
+    parts.insert(1, "#let tok-own = tok" + over)
+    return "\n".join(parts)
 
 
 def compiler():
@@ -460,6 +472,7 @@ def settings(lay, skin):
     else:
         lh = layout.LINE_HEIGHT[s["density"]]
         par, li, box, head = layout.SPACING[s["density"]]
+    lh = layout.leading(lay) or lh  # the fine setting: the space between lines only, not between blocks
     size = layout.text_size(lay)
     col, _ = layout.column_mm(lay)
     t = skins.tokens(skin)
@@ -470,7 +483,7 @@ def settings(lay, skin):
         "gap": {"par": par, "li": li, "box": box, "head": head},
         "col": col, "compact": layout.chained(lay), "figwide": round(layout.body_mm(lay) * layout.WIDE_FIGURE_HEIGHT, 2),
         "pitch": layout.RULING[s["writing"]] if src["writing"] != "default" else layout.LEGACY_RULING,
-        "foot": {"accent": hex_colour(t["footer-accent"]), "text": hex_colour(t["footer-text"]),
+        "foot": {"accent": layout.accent(lay) or hex_colour(t["footer-accent"]), "text": hex_colour(t["footer-text"]),
                  "rule": hex_colour(t["footer-rule"]),
                  "size": float(t["footer-size"]), "inset": layout.footer_inset(lay) / 72 * 25.4},
     }
@@ -551,7 +564,7 @@ def source(meta, sections, base, labels, lay, skin):
         cheat=int(cheat) if cheat and cheat.isdigit() else -1,
         cover=has_cover(meta, sections),
     )
-    doc = (PREAMBLE + f"#let cfg = {tval(cfg)}\n" + template(skin) + "\n#show: course\n"
+    doc = (PREAMBLE + f"#let cfg = {tval(cfg)}\n" + template(skin, layout.accent(lay)) + "\n#show: course\n"
            f"#set page(margin: (x: {side}mm))\n" + ("#cover()\n" if cfg["cover"] else "") + code + "\n#report()\n")
     return doc, root
 

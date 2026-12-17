@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0 - 2026-12-17
+**Three fine settings of the layout (the maintainer's scenarios of 17/12).**
+- `margins` (normal, narrow, wide), `leading` (1.2 to 1.5, apart from the density) and `accent` (blue,
+  green, brick red, violet, charcoal grey) in `layout.py`, the Typst renderer, the course header, the
+  plan and the Atelier's right column. Bounds: at 12 pt and more the line keeps its 45 to 70
+  characters; a line height under 1.4 gets an advice for a learner under 16 or struggling; each accent
+  keeps a contrast of 4.5:1 (tested); no accent in black and white (encre).
+- Left alone, they change nothing: the four ready-made styles render byte for byte as in 0.21.0.
+
 ## 0.21.0 - 2026-12-17
 **The Atelier after the maintainer's comments of 16/12 (lot 1).**
 - Tabs without numbers: Méthode, Sujet et sorties, Génération, Mise en forme, PDF et fichiers.
