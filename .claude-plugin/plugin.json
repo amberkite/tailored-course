@@ -1,6 +1,6 @@
 {
   "name": "tailored-learning",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Agent skills to build tailored courses, Anki decks and mock exams for one learner.",
   "author": {
     "name": "amberkite"
