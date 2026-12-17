@@ -25,7 +25,7 @@ same commit as the fix. Raising it is never automatic: it needs a reason in the 
 | 3 | presentation | how a course looks: skins, the four layout settings, styles | `layout`, `skins`, `styles` |
 | 4 | rendering | the course PDF and its navigation | `render_pdf`, `render_typst`, `course_prep`, `render_checks`, `autolinks`, `pdf_fields`, `svg_kit`, `taste_kit`, `page_guard` |
 | 5 | practice | the HTML pages and the deck the learner trains with | `build_practice_html`, `build_simulation_html`, `build_training_html`, `build_deck` |
-| 6 | exports | other uses of the same course | `export_notebooklm`, `export_video_storyboard` |
+| 6 | exports | other uses of the same course | `export_notebooklm`, `export_video_storyboard`, `export_files` (adapter) |
 | - | shared | infrastructure; imports no context | `cdn_assets`, `skill_files` (adapter: the language templates, the skins' stylesheets, the fonts), the pinned bricks under `assets/` (ADR 0004) |
 | - | surfaces | outside the chain, may read everything | the Atelier (`workshop/`), `build_layout_explorer` |
 
@@ -97,6 +97,10 @@ Not counted by the tool, checked by hand:
    `skill_files` (shared adapter), as `autolinks` does for its labels; same stylesheets and labels,
    byte for byte.
 4. **practice** and **exports**: split core from shell, page by page, when a page is next changed.
+   Exports, done 2026-12-17: `export_files.py` (adapter) reads the course and its figures and writes
+   an export's files; which sections go out, what a storyboard holds and how a name is made safe stay
+   in the two scripts. The exports of both examples (NotebookLM sources, storyboards, pages) are byte
+   for byte the same. Exports disk 11 to 0.
 5. **words**: one glossary section per context, "profile" split in two, the Dossier names in
    English with a reader that still accepts the old ones.
 

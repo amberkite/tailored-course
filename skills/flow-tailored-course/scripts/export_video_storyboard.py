@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cdn_assets  # noqa: E402  (pinned KaTeX, integrity hash, offline copies)
 import skins  # noqa: E402  (font and accent of the chosen skin)
+import export_files  # noqa: E402  (the course and its figures read, the export's files written)
 
 LABELS = {
     "fr": {"hook": "Analogie", "figure": "Figure", "example": "Exemple",
@@ -70,7 +71,7 @@ TYPE_ALIAS = {"parent": "companion"}
 
 
 def read_course(path):
-    text = Path(path).read_text(encoding="utf-8-sig")
+    text = export_files.course_text(path)
     lines = text.splitlines()
     meta = {}
     body = lines
@@ -344,10 +345,9 @@ def storyboard_md(sb):
 
 
 def load_svg(course_dir, src):
-    p = (course_dir / src).resolve()
-    if not p.is_file():
+    t = export_files.figure_text((course_dir / src).resolve())
+    if t is None:
         return None
-    t = p.read_text(encoding="utf-8")
     t = re.sub(r"<\?xml[^>]*\?>", "", t)
     t = re.sub(r"<!DOCTYPE[^>]*>", "", t)
     return t.strip()
@@ -558,7 +558,6 @@ def export(course, out_dir, only=None, skin=None):
     if only is not None and not 1 <= only <= len(notions):
         print(f"error: --notion {only} out of range 1..{len(notions)}", file=sys.stderr)
         return 1
-    out.mkdir(parents=True, exist_ok=True)
     rc = 0
     for num, (title, lines) in enumerate(notions, 1):
         if only is not None and num != only:
@@ -570,15 +569,14 @@ def export(course, out_dir, only=None, skin=None):
             print(f"error: notion {num}: {e}", file=sys.stderr)
             rc = 1
             continue
-        (out / f"storyboard-{num:02d}.json").write_text(
-            json.dumps(sb, ensure_ascii=False, indent=2), encoding="utf-8")
-        (out / f"storyboard-{num:02d}.md").write_text(storyboard_md(sb), encoding="utf-8")
         if override:
             page = page.replace("</head>", override + "\n</head>", 1)
-        (out / f"notion-{num:02d}.html").write_text(page, encoding="utf-8")
+        export_files.write_texts(out, {f"storyboard-{num:02d}.json": json.dumps(sb, ensure_ascii=False, indent=2),
+                                       f"storyboard-{num:02d}.md": storyboard_md(sb),
+                                       f"notion-{num:02d}.html": page})
         print(f"notion {num:02d}: {len(sb['scenes'])} scenes, {sb['total_seconds']} s"
               + (f" ({'; '.join(sb['warnings'])})" if sb["warnings"] else ""))
-    (out / "README.md").write_text(README[lang], encoding="utf-8")
+    export_files.write_texts(out, {"README.md": README[lang]})
     return rc
 
 
