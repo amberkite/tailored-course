@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE))
 import autolinks  # noqa: E402  (statement and answer, mentions, key terms: the links both engines get)
 import layout  # noqa: E402  (support, size, density, writing, profiles)
 import skins  # noqa: E402  (skin names and tokens)
+import skill_files  # noqa: E402  (the shipped fonts, read from the disk)
 from course_files import load_labels, read_course  # noqa: E402  (the course file and the labels)
 
 
@@ -178,12 +179,14 @@ def footer_chain(skin):
 _CMAPS = {}
 
 def font_codepoints(path):
-    """The characters a TrueType or OpenType font file maps (its `cmap`, formats 4 and 12)."""
+    """The characters a shipped font file maps (its `cmap`, formats 4 and 12); the font is read by its name from assets/fonts."""
     import struct
     path = pathlib.Path(path)
     if path in _CMAPS:
         return _CMAPS[path]
-    data = path.read_bytes()
+    data = skill_files.font_bytes(path.name)
+    if data is None:
+        raise FileNotFoundError(path)
     tables = {data[12 + 16 * i:16 + 16 * i]: struct.unpack(">II", data[20 + 16 * i:28 + 16 * i])
               for i in range(struct.unpack(">H", data[4:6])[0])}
     base = tables[b"cmap"][0]

@@ -55,6 +55,7 @@ import course_files  # noqa: E402  (the course file and the labels, read from th
 import course_prep  # noqa: E402  (the style guard, boxes, links, lists, figures, the footer's font chain and fit)
 import render_checks  # noqa: E402  (the measures of a PDF, the test courses and their checks)
 import skins  # noqa: E402  (skin names and tokens)
+import skill_files  # noqa: E402  (the Typst templates of the skins, read from the disk)
 
 SKILL = HERE.parent
 SKINS_DIR = SKILL / "skins"
@@ -131,15 +132,15 @@ ACCENT_TOKEN = {"basic": "blue", "clean": "blue", "lisible": "accent", "encyclo"
 def template(skin, accent=None):
     """The Typst template of a skin: its tokens, its theme, the common code. accent: a #rrggbb colour
     for the skin's accent token (layout.accent()), or None for the skin's own."""
-    path = SKINS_DIR / f"{skin}.typ"
-    if skin.startswith("_") or not path.is_file():
-        have = ", ".join(sorted(p.stem for p in SKINS_DIR.glob("*.typ") if not p.stem.startswith("_")))
+    theme = None if skin.startswith("_") else skill_files.typst_text(f"{skin}.typ")
+    if theme is None:
+        have = ", ".join(skill_files.typst_names())
         raise UsageError(f"skin '{skin}' has no Typst template (skins with one: {have}); "
                          "a new skin needs skins/<name>.typ (references/print.md)")
-    tokens = SKINS_DIR / "tokens" / f"{skin}.typ"  # `tok`, generated from tokens/<skin>.json (tools/tokens)
-    if not tokens.is_file():
+    tokens = skill_files.typst_text(f"tokens/{skin}.typ")  # `tok`, generated from tokens/<skin>.json (tools/tokens)
+    if tokens is None:
         raise UsageError(f"skin '{skin}' has no generated tokens (skins/tokens/{skin}.typ); run the build of tools/tokens")
-    parts = [f.read_text(encoding="utf-8") for f in (tokens, path, SKINS_DIR / "_common.typ")]
+    parts = [tokens, theme, skill_files.typst_text("_common.typ")]
     # `tok-own`: the skin's own tokens, for what must not follow the accent (the four rating colours)
     over = (f'\n#let tok = tok + ({ACCENT_TOKEN[skin]}: rgb("{accent}"), footer-accent: rgb("{accent}"))'
             if accent and skin in ACCENT_TOKEN else "")
@@ -493,8 +494,8 @@ def settings(lay, skin):
 
 def skin_has_dropcap(skin):
     """True when the skin's theme sets `dropcap:` (a dropped capital opens each section)."""
-    p = SKINS_DIR / f"{skin}.typ"
-    return p.is_file() and re.search(r"^\s*dropcap:", p.read_text(encoding="utf-8"), re.M) is not None
+    theme = skill_files.typst_text(f"{skin}.typ")
+    return theme is not None and re.search(r"^\s*dropcap:", theme, re.M) is not None
 
 
 def has_cover(meta, sections):

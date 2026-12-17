@@ -26,7 +26,8 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-TEMPLATES = HERE.parent / "templates"
+sys.path.insert(0, str(HERE))
+import skill_files  # noqa: E402  (the language templates, read from the disk)
 BRICK = HERE.parent / "assets" / "typst-pdf" / "pdf_fields.py"
 PDF_FIELDS_PINNED = "08bb7b365432ec923ea2d7a47e39900338ded1f028c7ecf49ee77bcf6d2f661f"
 
@@ -39,10 +40,7 @@ def _brick():
 
 
 def labels(lang):
-    path = TEMPLATES / f"{lang}.json"
-    if not path.is_file():
-        path = TEMPLATES / "en.json"
-    r = json.loads(path.read_text(encoding="utf-8"))["render"]
+    r = skill_files.lang_template(lang)["render"]
     b = r.get("boxes", {})
     return {**r["ratings"], **r.get("yesno", {}), "field": b.get("field", "Self-assessment"),
             "zone": b.get("zone", "Answer zone")}
