@@ -36,6 +36,18 @@
   column; the course only (no mock-exam or cards tab); no thumbnails. The page count stays for the
   whole course.
 
+## 0.20.1 - 2026-12-17
+**Every text of the Taste design reads, in light mode too.**
+- **Readable deals** (`taste_kit.readable`): 31 of the 64 palettes of the catalogue had a text colour
+  under 4.5:1 on their ground (the example: an accent heading at 1.94:1 on its orange ground). The
+  muted text, the accent and the action of a deal now move in lightness only, darker on a light deal
+  and lighter on a dark one, until they read on the ground, the surface and, for the muted text, the
+  page's tint; the ink on the accent follows. A deal that already reads is left as dealt. The
+  autotest checks all 64 palettes.
+- **Browser test:** a text under 4.5:1 is now a failure in light mode and on a deal dealt dark too
+  (it was a note), and a translucent bar is measured over what it covers, not over white. Checked
+  in Chromium on 32 pages (16 seeds, light and dark): no text under 4.5:1.
+
 ## 0.20.0 - 2026-12-16
 **The Training page follows the dark mode, in both designs; a browser test written for Safari, run in Chromium.**
 - **Taste design in dark mode:** a light deal now has a dark version, used when the system is in dark

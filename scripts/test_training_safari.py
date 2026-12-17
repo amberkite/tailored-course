@@ -97,11 +97,19 @@ document.querySelectorAll('body *').forEach(function (e) {
   var own = [].some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
   if (!own) return;
   var st = getComputedStyle(e); if (st.visibility === 'hidden' || +st.opacity === 0) return;
-  var p = e, bg = null;
-  for (; p; p = p.parentElement) { var b = getComputedStyle(p); if (b.backgroundImage !== 'none') { bg = null; break; }
-    var c = b.backgroundColor; if (c && c !== 'transparent' && !/,\\s*0\\)$/.test(c)) { bg = c; break; } }
-  if (p && !bg) return;  // text on an image or a gradient: not measured
-  var r = ratio(px(st.color), px(bg || 'rgb(255, 255, 255)'));
+  // the backgrounds above it down to the first opaque one, painted in order (a translucent bar over
+  // the page is measured as it shows, not over white)
+  var p = e, layers = [], img = false;
+  for (; p; p = p.parentElement) { var b = getComputedStyle(p); if (b.backgroundImage !== 'none') { img = true; break; }
+    var c = b.backgroundColor; if (!c || c === 'transparent' || /,\\s*0\\)$/.test(c)) continue;
+    layers.push(c); cx.fillStyle = '#000'; cx.fillRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+    var w = cx.getImageData(0, 0, 1, 1).data; cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+    var k = cx.getImageData(0, 0, 1, 1).data; if (w[0] === k[0] && w[1] === k[1] && w[2] === k[2]) break; }
+  if (img) return;  // text on an image or a gradient: not measured
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1);
+  for (var i = layers.length - 1; i >= 0; i--) { cx.fillStyle = layers[i]; cx.fillRect(0, 0, 1, 1); }
+  var g = cx.getImageData(0, 0, 1, 1).data, ground = [g[0], g[1], g[2]];
+  var r = ratio(px(st.color), ground);
   if (r < MIN) out.push(e.tagName.toLowerCase() + '.' + (e.className || '') + ' ' + r.toFixed(2) + ' "' + e.textContent.trim().slice(0, 30) + '"');
 });
 return out;
@@ -260,13 +268,9 @@ def check_page(drv, path, design, scheme, base):
         if design == "plain" and scheme == "dark" and luminance(bg) > 0.2:
             bad.append(f"{tag} 2: {what}: a light background in dark mode ({pair[3]})")
     # 2 (all the text): every element with its own text, outside figures, reads on its background
-    # (in dark mode, the scenario; in light mode and on a deal dealt dark, the dealt Taste palettes
-    # still have texts under 4.5:1, a known gap reported as a note: changing them changes the light page)
     sweep = drv.js(SWEEP)
-    if sweep and scheme == "dark" and design != "taste-dark":
+    if sweep:
         bad.append(f"{tag} 2: {len(sweep)} texts under {MIN_CONTRAST}:1, e.g. {sweep[:3]}")
-    elif sweep:
-        notes.append(f"{tag}: known gap, {len(sweep)} texts under {MIN_CONTRAST}:1, e.g. {sweep[:2]}")
     if scheme == "dark":
         ground = drv.js(COLOURS, "main") or drv.js(COLOURS, "body")
         if ground and luminance(rgb(ground[1])) > 0.2:
