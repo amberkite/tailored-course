@@ -23,6 +23,11 @@ Decisions:
 - Adapters are named in ADAPTERS: they may touch the network and the disk. Elsewhere, a disk call
   counts as a debt only outside the command shell of the script (the functions named in SHELL),
   because every script is still a command and its core is not yet split from its shell.
+- TEST_SUPPORT names the modules that hold the test courses and the checks of a rendered file, used
+  by the autotests only (render_checks). Writing a test course to a temporary folder and opening the
+  PDF it makes is their job, so their disk calls do not count, as the tests context of the
+  maintainer's other ratchets already does. Everything else still counts for them: the network, the
+  clock, imports (upstream and cycles) and unsourced numbers.
 - A module-level UPPERCASE constant holding a number other than 0 and 1 is sourced when the module
   docstring names it or its line carries a trailing comment; the comment is trusted, not judged.
 - `replace` and `rename` are not disk calls here: the tree cannot tell `Path.replace` from
@@ -59,6 +64,7 @@ CONTEXTS = {
     "shared": ["cdn_assets", "skill_files"],
     "surfaces": ["atelier_py", "typst_shim", "build_layout_explorer"],
 }
+TEST_SUPPORT = {"render_checks"}
 ADAPTERS = {"cdn_assets", "skill_files", "course_files", "dossier_files", "export_files", "read_source", "build_layout_explorer", "atelier_py", "typst_shim"}
 SHELL = {"main", "cli", "_cli", "autotest", "_autotest", "selftest", "_selftest"}
 DISK = {"read_text", "write_text", "read_bytes", "write_bytes", "open", "mkdir", "unlink", "rmdir",
@@ -122,9 +128,9 @@ def scan_module(stem: str, path: Path, known: set[str]) -> dict:
                 base = f.value.id if isinstance(f.value, ast.Name) else getattr(f.value, "attr", "")
                 if (base, f.attr) in CLOCK or base == "random":
                     clock.append(f"{stem}:{n.lineno} {base}.{f.attr}")
-                if f.attr in DISK and stem not in ADAPTERS:
+                if f.attr in DISK and stem not in ADAPTERS | TEST_SUPPORT:
                     disk.append(f"{stem}:{n.lineno} .{f.attr}")
-            elif isinstance(f, ast.Name) and f.id == "open" and stem not in ADAPTERS:
+            elif isinstance(f, ast.Name) and f.id == "open" and stem not in ADAPTERS | TEST_SUPPORT:
                 disk.append(f"{stem}:{n.lineno} open")
     for n in getattr(tree, "body", []):
         if not isinstance(n, ast.Assign):
@@ -283,6 +289,9 @@ def autotest() -> int:
         (s / "render_pdf.py").write_text("import render_typst\nimport urllib.request\n", encoding="utf-8")
         (s / "render_typst.py").write_text("import render_pdf\n", encoding="utf-8")
         (s / "cdn_assets.py").write_text("import urllib.request\nimport layout\n", encoding="utf-8")
+        (s / "render_checks.py").write_text("import datetime\nfrom pathlib import Path\n"
+                                            "def course(d):\n    Path(d).write_text('x')\n    return datetime.date.today()\n",
+                                            encoding="utf-8")
         cnt = counts(audit(s))
         check("a number named in the docstring or commented is sourced; the other is not",
               cnt["presentation"]["unsourced_numbers"] == 1)
@@ -292,6 +301,8 @@ def autotest() -> int:
         check("a disk call outside the shell counts", cnt["course"]["disk"] == 1)
         check("network outside an adapter counts", cnt["rendering"]["network"] == 1)
         check("network in an adapter does not", cnt["shared"]["network"] == 0)
+        check("disk in the test support does not count, its clock does", cnt["rendering"]["disk"] == 0
+              and cnt["rendering"]["clock"] == 1)
         check("shared importing a context counts", cnt["shared"]["upstream_imports"] == 1)
         check("a two-module import cycle counts once", cnt["rendering"]["cycles"] == 1)
         base = {k: dict(v) for k, v in cnt.items()}
