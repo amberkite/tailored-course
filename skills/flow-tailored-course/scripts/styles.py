@@ -210,7 +210,7 @@ def options(choice, base=None):
 
 # The intake answers that decide the recommendation (references/intake.md): A2 the age band, D4 the
 # current level (never stored), F2 how the course is read.
-AGE_OF = {"8-11": 10, "12-15": 13, "16-18": 17, "adult": 30}
+AGE_OF = {"8-11": 10, "12-15": 13, "16-18": 17, "adult": 30}  # an age inside each A2 band, not measured: layout.recommend() only compares it with 16
 A2 = ("", "8-11", "12-15", "16-18", "adult")
 D4 = ("ease", "pass", "struggling")
 F2 = ("", "printed", "printed-bw", "screen", "both")
