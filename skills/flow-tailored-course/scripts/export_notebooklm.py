@@ -26,6 +26,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import export_files  # noqa: E402  (the course read, the export's files written)
+
 HEADER_KEYS = {"title", "subtitle", "kicker", "for", "footer", "hero", "lang", "cheat"}
 DROPPED_CALLOUTS = {"companion", "parent"}  # "parent" is a legacy alias of "companion"
 
@@ -197,7 +200,7 @@ def leftover_names(texts):
 
 
 def export(course, out_dir, wanted=None, redact=()):
-    header, sections = parse_course(Path(course).read_text(encoding="utf-8-sig"))
+    header, sections = parse_course(export_files.course_text(course))
     lang = header.get("lang", "en").lower()
     lang = lang if lang in LABELS else "en"
     learner = LABELS[lang]["learner"]
@@ -205,8 +208,6 @@ def export(course, out_dir, wanted=None, redact=()):
     chosen = pick_sections(sections, wanted, cheat)
     if not chosen:
         raise ValueError("no section selected")
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
     texts, written = [], []
     for i in chosen:
         title, func, body = sections[i]
@@ -215,11 +216,9 @@ def export(course, out_dir, wanted=None, redact=()):
             md += f"*{LABELS[lang]['function']} : {func}*\n\n"
         md += clean_body(body, lang, learner) + "\n"
         md = apply_redact(md, redact, learner)
-        path = out / f"{i:02d} - {safe_name(title)}.md"
-        path.write_text(md, encoding="utf-8")
+        written += export_files.write_texts(out_dir, {f"{i:02d} - {safe_name(title)}.md": md})
         texts.append(md)
-        written.append(path)
-    (out / "README.md").write_text(README[lang], encoding="utf-8")
+    export_files.write_texts(out_dir, {"README.md": README[lang]})
     return written, leftover_names(texts)
 
 
