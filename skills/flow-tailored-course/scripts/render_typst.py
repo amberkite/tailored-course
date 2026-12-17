@@ -436,7 +436,7 @@ def keep_zones(nodes):
 
 # Default density: line height and the space between blocks (em) of each stylesheet (p, li,
 # .callout and h2 margins, px converted at the skin's body size; collapsed margins as in CSS).
-DEFAULT_SPACING = {
+DEFAULT_SPACING = {  # measured from the four skins' stylesheets (comment above)
     "basic": {"lh": 1.45, "par": 0.25, "li": 0.25, "box": 0.625, "head": 1.125},
     "clean": {"lh": 1.47, "par": 0.31, "li": 0.31, "box": 0.625, "head": 1.25},
     "encre": {"lh": 1.3, "par": 0.19, "li": 0.19, "box": 0.5, "head": 0.875},
@@ -445,7 +445,7 @@ DEFAULT_SPACING = {
 # A line box as in CSS: `line-height` em tall, the baseline placed as for a font whose ascent and
 # descent sum to 1 em (Helvetica: 0.77 + 0.23); the half-leading goes above and below. Typst then
 # needs no leading: every line, heading or table cell is as tall as in the browser.
-ASCENT = 0.77
+ASCENT = 0.77  # Helvetica's AFM: ascender 718, descender -207, so 718 / 925 = 0.776 of 1 em
 
 
 def hex_colour(css):

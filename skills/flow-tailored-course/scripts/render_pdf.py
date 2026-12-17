@@ -938,9 +938,10 @@ def footer_line(pdf_path, page=0):
 
 # A footer text with letters, dashes and arrows beyond Latin-1, and a check mark no shipped font has.
 FOOTER_GLYPHS = "\u0141\u00f3d\u017a \u2013 \u0153 \u2192 \u2713"
-FOOTER_400 = ("A long footer text of four hundred characters, much longer than any footer should be, "
-              "to check that it is set smaller down to seven points, then cut with an ellipsis. ") * 3
-FOOTER_400 = (FOOTER_400 + "x" * 400)[:400]
+FOOTER_400 = (  # a test fixture, not a setting
+    "A long footer text of four hundred characters, much longer than any footer should be, "
+    "to check that it is set smaller down to seven points, then cut with an ellipsis. ") * 3
+FOOTER_400 = (FOOTER_400 + "x" * 400)[:400]  # a test fixture, not a setting: a footer far too long, cut to 400 characters
 
 
 def print_cases():

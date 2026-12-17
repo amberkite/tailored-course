@@ -34,7 +34,7 @@ KEEP_WORDS = ("notion", "concept", "correctif", "answer", "solution", "thésauru
               "thesaurus", "glossaire", "glossary")
 SKIP_WORDS = ("anki", "cheat", "quiz", "autoévaluation", "self-assessment",
               "entraînement", "practice", "exercise", "comment fonctionne", "how this course")
-DEFAULT_INDICES = (2, 5, 7)
+DEFAULT_INDICES = (2, 5, 7)  # the notions, the answer key and the thesaurus (references/course-structure.md §4)
 
 LABELS = {
     "fr": {
