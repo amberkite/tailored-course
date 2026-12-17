@@ -23,7 +23,7 @@ same commit as the fix. Raising it is never automatic: it needs a reason in the 
 | 1 | source | reading the learner's material, safely | `read_source` |
 | 2 | course | the course and its rules: the Dossier, no quiz leak, every number computed, marks that add up, skeletons in step | `dossier`, `dossier_files` (adapter), `quiz_leak`, `mock_check`, `numbers_in`, `check_skeletons` |
 | 3 | presentation | how a course looks: skins, the four layout settings, styles | `layout`, `skins`, `styles` |
-| 4 | rendering | the course PDF and its navigation | `render_pdf`, `render_typst`, `autolinks`, `pdf_fields`, `svg_kit`, `taste_kit`, `page_guard` |
+| 4 | rendering | the course PDF and its navigation | `render_pdf`, `render_typst`, `course_prep`, `render_checks`, `autolinks`, `pdf_fields`, `svg_kit`, `taste_kit`, `page_guard` |
 | 5 | practice | the HTML pages and the deck the learner trains with | `build_practice_html`, `build_simulation_html`, `build_training_html`, `build_deck` |
 | 6 | exports | other uses of the same course | `export_notebooklm`, `export_video_storyboard` |
 | - | shared | infrastructure; imports no context | `cdn_assets`, `skill_files` (adapter: the language templates, the skins' stylesheets, the fonts), the pinned bricks under `assets/` (ADR 0004) |
@@ -75,8 +75,13 @@ Not counted by the tool, checked by hand:
 2. **rendering**: break the `autolinks` / `render_pdf` / `render_typst` cycle by moving the shared
    course reader to its own module. Started 2026-12-16: `course_files.py` (adapter) reads the course
    file and the labels, and the answer-key rule has one home (`autolinks.ANSWER_KEY`, which
-   `render_pdf.BREAK_KEPT` names); `autolinks` no longer imports `render_pdf`. Left: `render_pdf` and
-   `render_typst` import each other (`footer_fit`, and the command line that hands over to Typst).
+   `course_prep.BREAK_KEPT` names); `autolinks` no longer imports `render_pdf`. Done 2026-12-17: the
+   cycle is broken. `course_prep.py` holds what the engine and the command line share (style guard,
+   boxes, links, lists, figures, the footer's font chain and fit), `render_checks.py` the test courses
+   and the checks of a PDF (they take a render function, never import the engine); `render_typst`
+   imports neither `render_pdf` nor its tests, and the end-to-end checks of `pdf_fields` and
+   `pdf_background` run in `render_typst --autotest`. `render_pdf` keeps every name for its callers.
+   The four reference PDFs (two examples, a skin, a long footer on a tablet) are byte for byte the same.
 3. **presentation**: source the layout numbers (`references/print.md` or the maintainer's
    calibration, dated). `LINE_HEIGHT`, `PAGE` and `ZONE_FACTOR` now cite the table of print.md §5
    (2026-12-16); `SPACING` and `RULING` are settings of the skill, not measured: print.md §5

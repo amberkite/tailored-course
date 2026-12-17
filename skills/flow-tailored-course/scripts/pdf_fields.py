@@ -21,7 +21,6 @@ also runs in the Atelier's Pyodide). Usage:
 """
 import hashlib
 import importlib.util
-import io
 import json
 import pathlib
 import sys
@@ -69,54 +68,13 @@ def outline_levels(reader):
 
 
 def autotest():
-    """Render the autolinks test course, add the fields, check them: one radio group per rating,
-    each widget on its drawn box, in a Form element with a description, and the same bytes twice."""
-    import contextlib
-    import tempfile
-    sys.path.insert(0, str(HERE))
-    import render_pdf
-    import render_typst
-    from pypdf import PdfReader
-    bad = []
+    """The pinned brick, unchanged. The fields on a rendered course (radio groups, text fields, PDF/UA
+    structure, bookmarks, the same bytes twice) are checked by render_typst.py --autotest
+    (render_checks.fields_checks), so that this module never imports the engine that calls it."""
     if hashlib.sha256(BRICK.read_bytes()).hexdigest() != PDF_FIELDS_PINNED:
-        bad.append("assets/typst-pdf/pdf_fields.py differs from its pinned sha256 (PDF_FIELDS_PINNED)")
-    with tempfile.TemporaryDirectory() as tmp:
-        d = pathlib.Path(tmp)
-        (d / "c.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")
-        out = []
-        for name in ("a.pdf", "b.pdf"):
-            with contextlib.redirect_stdout(io.StringIO()):
-                code, info = render_typst.render(d / "c.md", d / name)
-            if code:
-                return print(f"AUTOTEST FAILED:\n  render: exit {code}") or 1
-            out.append((d / name).read_bytes())
-        if out[0] != out[1]:
-            bad.append("two renders differ")
-        r = PdfReader(str(d / "a.pdf"))
-        fields = r.get_fields() or {}
-        groups = [f for f in fields.values() if f.get("/FT") == "/Btn"]
-        texts = [f for f in fields.values() if f.get("/FT") == "/Tx"]
-        if len(texts) != info.get("zones") or not texts:
-            bad.append(f"{len(texts)} text fields for {info.get('zones')} answer zones")
-        if r.trailer["/Root"].get("/PageMode") != "/UseOutlines" or not any(t[0] == 2 for t in outline_levels(r)):
-            bad.append("the file does not open on bookmarks of levels 1 and 2")
-        if len(groups) != info.get("boxes", 0) // 4 or not groups:
-            bad.append(f"{len(groups)} radio groups for {info.get('boxes')} boxes")
-        for p in r.pages:
-            for a in p.get("/Annots") or []:
-                a = a.get_object()
-                if a.get("/Subtype") != "/Widget":
-                    continue
-                if "/StructParent" not in a or not a.get("/TU") or p.get("/Tabs") != "/S":
-                    bad.append("a widget without StructParent, TU or /Tabs /S")
-                    break
-        if not bad and (r.trailer["/Root"]["/StructTreeRoot"]["/ParentTreeNextKey"] <= 0):
-            bad.append("the parent tree did not grow")
-    if bad:
-        print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
+        print("AUTOTEST FAILED:\n  assets/typst-pdf/pdf_fields.py differs from its pinned sha256 (PDF_FIELDS_PINNED)")
         return 1
-    print(f"autotest: ok ({len(groups)} radio groups, {len(texts)} text fields, bookmarks of 2 levels, "
-          "PDF/UA structure, same bytes twice)")
+    print("autotest: ok (the pinned brick; the fields on a course: render_typst.py --autotest)")
     return 0
 
 
