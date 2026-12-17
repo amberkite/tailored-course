@@ -28,7 +28,7 @@ import pathlib
 import re
 import sys
 
-ANSWER_KEY = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)  # as render_pdf.BREAK_KEPT
+ANSWER_KEY = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)  # as course_prep.BREAK_KEPT
 LABEL = re.compile(r"^\s*\*\*([QP])\s*(\d+)\s*[.:)]?\s*\*\*")
 FORMULA = re.compile(r"\$\$(.+?)\$\$|\$(.+?)\$", re.S)
 WORD = re.compile(r"[\w'’]+", re.U)

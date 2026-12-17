@@ -7,8 +7,8 @@ and a PDF/UA-1 file (tagged, checked by the compiler) in one pass.
 
 Self-contained script: standard library and the `typst` Python package (bindings of the Typst
 compiler, pinned in requirements.txt: one wheel per system, no binary to install apart), plus
-`layout.py`, `skins.py`, `autolinks.py` and `render_pdf.py` (source reader, labels, automatic links)
-from the same skill. It imports
+`layout.py`, `skins.py`, `autolinks.py`, `course_files.py`, `course_prep.py` and `render_checks.py`
+(source reader, labels, automatic links, the test courses) from the same skill. It imports
 nothing from any other skill or project. PyMuPDF is used by the autotest only.
 
 Usage:
@@ -51,7 +51,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autolinks  # noqa: E402  (the anchor marker, slug and plain shared with the automatic links)
 import layout  # noqa: E402  (support, size, density, writing, profiles)
-import render_pdf  # noqa: E402  (read_course, load_labels, list_spacing, the test courses)
+import course_files  # noqa: E402  (the course file and the labels, read from the disk)
+import course_prep  # noqa: E402  (the style guard, boxes, links, lists, figures, the footer's font chain and fit)
+import render_checks  # noqa: E402  (the measures of a PDF, the test courses and their checks)
 import skins  # noqa: E402  (skin names and tokens)
 
 SKILL = HERE.parent
@@ -289,7 +291,7 @@ class Builder:
             m = CALLOUT.match(line)
             if m:
                 flush()
-                kind = render_pdf.CALLOUT_ALIASES.get(m.group(1), m.group(1))
+                kind = course_prep.CALLOUT_ALIASES.get(m.group(1), m.group(1))
                 title = m.group(2).strip() or self.labels.get("callouts", {}).get(kind, "")
                 body = []
                 i += 1
@@ -318,7 +320,7 @@ class Builder:
                 flush()
                 m = FIGURE.match(line)
                 nodes.append(("figure", m.group(1), self.path(m.group(2)), False))
-            elif render_pdf.WIDE_FIGURE.match(line) and i + 1 < len(lines) and FIGURE.match(lines[i + 1]):
+            elif course_prep.WIDE_FIGURE.match(line) and i + 1 < len(lines) and FIGURE.match(lines[i + 1]):
                 flush()  # `<!-- figure: wide -->` just before a figure: it takes the full text width
                 m = FIGURE.match(lines[i + 1])
                 nodes.append(("figure", m.group(1), self.path(m.group(2)), True))
@@ -367,7 +369,7 @@ class Builder:
                 out.append(f"wide({head})" if top and self.wide else head)
                 out.append(self.emit([("md", node[1][1:])], top))
             elif kind == "md":
-                text = "\n".join(render_pdf.list_spacing(node[1]))
+                text = "\n".join(course_prep.list_spacing(node[1]))
                 code = f"md({tstr(self.inline(text))})"
                 if any(SUBQ.match(x) for x in node[1]):
                     code = f"subq({code})"
@@ -515,7 +517,7 @@ def source(meta, sections, base, labels, lay, skin):
     for n, (title, function, content) in enumerate(sections):
         is_cheat = cheat == str(n)
         after_cheat = cheat is not None and cheat == str(n - 1)
-        newpage = (not cfg["compact"]) or n == 0 or is_cheat or after_cheat or bool(render_pdf.BREAK_KEPT.search(title))
+        newpage = (not cfg["compact"]) or n == 0 or is_cheat or after_cheat or bool(course_prep.BREAK_KEPT.search(title))
         want = side if is_cheat else text_x
         if want != current:
             body.append(f"#set page(margin: (x: {want}mm))")
@@ -549,8 +551,8 @@ def source(meta, sections, base, labels, lay, skin):
     code = "\n".join(body)
     for p in files:  # absolute paths were written while segmenting; make them root-relative
         code = code.replace(tstr(p.as_posix()), tstr(rel(p)))
-    own, own_size = render_pdf.footer_fit(meta, skin, lay, labels, cfg["foot"]["size"])
-    cfg["foot"].update(own=own_size, chain=[n for n, _ in render_pdf.footer_chain(skin)])
+    own, own_size = course_footer(meta, skin, lay, labels, cfg["foot"]["size"])
+    cfg["foot"].update(own=own_size, chain=[n for n, _ in course_prep.footer_chain(skin)])
     cfg.update(
         text_x=text_x,
         labels={"contents": labels["contents"], "section": labels["section"], "page": labels["page"],
@@ -569,16 +571,27 @@ def source(meta, sections, base, labels, lay, skin):
     return doc, root
 
 
+def course_footer(meta, skin, lay, labels, size):
+    """(text, size) of the course's footer text, measured by Typst with the shipped fonts."""
+    text, missing = course_prep.footer_text(meta, skin)
+    if missing:
+        print(f"note: the footer text holds characters no shipped font has, printed as '?': {' '.join(missing)}",
+              file=sys.stderr)
+    if not text:
+        return "", size
+    return footer_fit(text, skin, lay, labels, size)
+
+
 def footer_fit(text, skin, lay, labels, size):
-    """(text, size) of the course's footer text: render_pdf.fit_footer, with the widths Typst measures
+    """(text, size) of the course's footer text: course_prep.fit_footer, with the widths Typst measures
     in the footer's font chain (one query). Both engines call it, so both print the same text at the
     same size."""
     typst = compiler()
-    E = render_pdf.ELLIPSIS
+    E = course_prep.ELLIPSIS
     right = f"{labels['section']} 99 - {labels['page']} 99/99"
     probes = list(dict.fromkeys([text, right, labels["back_to_contents"]]
                                 + [text[:k].rstrip() + E for k in range(len(text) + 1)]))
-    chain = [n for n, _ in render_pdf.footer_chain(skin)]
+    chain = [n for n, _ in course_prep.footer_chain(skin)]
     doc = (f"#set text(font: {tval(chain)}, fallback: false, size: 10pt, tracking: 0pt, spacing: 100%)\n"
            f"#let probes = {tval(probes)}\n"
            "#context [#metadata(probes.map(t => measure(text(t)).width.pt())) <w>]\n")
@@ -588,7 +601,7 @@ def footer_fit(text, skin, lay, labels, size):
 
     def width(t, s):
         return at10[t] * s / 10
-    return render_pdf.fit_footer(text, render_pdf.footer_room(lay, labels, size, width), size, width)
+    return course_prep.fit_footer(text, course_prep.footer_room(lay, labels, size, width), size, width)
 
 
 def pdf_background_needed(colour):
@@ -626,14 +639,14 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
         print(f"error: source not found: {md_path}")
         return 2, {}
     try:
-        meta, sections = render_pdf.read_course(md_path)
+        meta, sections = course_files.read_course(md_path)
     except (OSError, UnicodeDecodeError) as e:
         print(f"error: cannot read {md_path}: {e}")
         return 2, {}
     if not sections:
         print("error: no section found (a section starts with a line `# Title`)")
         return 2, {}
-    code, sections = render_pdf.link_course(meta, sections)
+    code, sections = course_prep.link_course(meta, sections)
     if code:
         return code, {}
     try:
@@ -646,7 +659,7 @@ def render(md_path, pdf_path, skin=None, options=None, browser=None):
         return 2, {}
     if not meta.get("title", "").strip():  # PDF/UA-1 needs a document title: the first section, else the file name
         meta["title"] = plain(sections[0][0]).strip() or md_path.stem
-    labels = render_pdf.load_labels(meta.get("lang", "en"))
+    labels = course_files.load_labels(meta.get("lang", "en"))
     sections = [(t, k, rewrite_latex(c)) for t, k, c in sections]
     wrong = [f for _, _, c in sections for f in latex_problems(c)]
     if wrong:
@@ -716,7 +729,7 @@ def pdf_facts(pdf_path):
                  "size_mm": (doc[0].rect.width / 72 * 25.4, doc[0].rect.height / 72 * 25.4),
                  "metadata": doc.metadata or {}, "xmp": doc.get_xml_metadata() or "",
                  "left_mm": min(b[0] for b in doc[0].get_text("blocks")) / 72 * 25.4}
-    facts["tagged"] = render_pdf.is_tagged(pdf_path)
+    facts["tagged"] = render_checks.is_tagged(pdf_path)
     return facts
 
 
@@ -777,14 +790,125 @@ def autotest():
     import io
     import itertools
     import shutil
+    def fields_checks(render_fn):
+        """The form fields of pdf_fields.py on the autolinks test course: one radio group per rating, a
+        text field per answer zone, each widget in the structure, bookmarks of two levels, the same bytes
+        twice. Returns (problems, summary)."""
+        import contextlib
+        import io
+        import pdf_fields
+        from pypdf import PdfReader
+        bad = []
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "c.md").write_text(render_checks.AUTOLINKS_COURSE, encoding="utf-8")
+            out = []
+            for name in ("a.pdf", "b.pdf"):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code, info = render_fn(d / "c.md", d / name)
+                if code:
+                    return [f"fields: render exit {code}"], ""
+                out.append((d / name).read_bytes())
+            if out[0] != out[1]:
+                bad.append("fields: two renders differ")
+            r = PdfReader(str(d / "a.pdf"))
+            fields = r.get_fields() or {}
+            groups = [f for f in fields.values() if f.get("/FT") == "/Btn"]
+            texts = [f for f in fields.values() if f.get("/FT") == "/Tx"]
+            if len(texts) != info.get("zones") or not texts:
+                bad.append(f"fields: {len(texts)} text fields for {info.get('zones')} answer zones")
+            if r.trailer["/Root"].get("/PageMode") != "/UseOutlines" or not any(t[0] == 2 for t in pdf_fields.outline_levels(r)):
+                bad.append("fields: the file does not open on bookmarks of levels 1 and 2")
+            if len(groups) != info.get("boxes", 0) // 4 or not groups:
+                bad.append(f"fields: {len(groups)} radio groups for {info.get('boxes')} boxes")
+            for p in r.pages:
+                for a in p.get("/Annots") or []:
+                    a = a.get_object()
+                    if a.get("/Subtype") != "/Widget":
+                        continue
+                    if "/StructParent" not in a or not a.get("/TU") or p.get("/Tabs") != "/S":
+                        bad.append("fields: a widget without StructParent, TU or /Tabs /S")
+                        break
+            if not bad and (r.trailer["/Root"]["/StructTreeRoot"]["/ParentTreeNextKey"] <= 0):
+                bad.append("fields: the parent tree did not grow")
+        return bad, f"{len(groups)} radio groups, {len(texts)} text fields"
+
+
+    def background_checks(render_fn, is_ua):
+        """The four validated scenarios of pdf_background.py (maintainer, 2026-12-16) on the autolinks
+        test course: 1 the skin lisible shows its page colour on the screen; 2 the sheet itself is white
+        and the background does not print; 4 PDF/UA-1 (is_ua(pdf)), the form fields and the structure
+        stay whole; 5 a white skin gets no background. Scenario 3 (a reader that ignores the flag) is not
+        decided. Returns (problems, summary)."""
+        import contextlib
+        import io
+        import fitz
+        import pdf_background as pb
+        import skins
+        from pypdf import PdfReader
+        bad = []
+
+        def ok(cond, msg):
+            if not cond:
+                bad.append("background: " + msg)
+
+        colour = skins.tokens("lisible")["page-bg"]
+        want = tuple(round(c * 255) for c in pb.rgb(colour))
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "c.md").write_text(render_checks.AUTOLINKS_COURSE, encoding="utf-8")
+            infos = {}
+            for name, skin in (("a.pdf", "lisible"), ("b.pdf", "lisible"), ("w.pdf", "basic")):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code, infos[name] = render_fn(d / "c.md", d / name, skin=skin)
+                if code:
+                    return [f"background: render {skin}: exit {code}"], ""
+            ok((d / "a.pdf").read_bytes() == (d / "b.pdf").read_bytes(), "two renders differ")
+            r = PdfReader(str(d / "a.pdf"))
+            bgs = pb.backgrounds(r)
+            ok(len(bgs) == len(r.pages) == len({i for i, _ in bgs}), f"{len(bgs)} backgrounds for {len(r.pages)} pages")
+            with fitz.open(d / "a.pdf") as doc:
+                for i, page in enumerate(doc):
+                    shown = page.get_pixmap(dpi=20, annots=True).pixel(1, 1)
+                    sheet = page.get_pixmap(dpi=20, annots=False).pixel(1, 1)
+                    ok(all(abs(a - b) <= 2 for a, b in zip(shown, want)), f"page {i + 1}: screen {shown}, not {colour}")
+                    ok(sheet == (255, 255, 255), f"page {i + 1}: the printed sheet is {sheet}, not white")
+                words = sum(len(p.get_text("words")) for p in doc)
+            ok(words > 50, "the text of the course is not readable any more")
+            for i, a in bgs:
+                f = int(a.get("/F", 0))
+                ok(f & pb.PRINT == 0 and f & (2 | 32) == 0, f"page {i + 1}: flags {f} (Print, Hidden or NoView set)")
+                ok(r.pages[i]["/Annots"][0].get_object() is a or r.pages[i]["/Annots"][0].get_object() == a,
+                   f"page {i + 1}: the background is not under the form fields")
+            info = infos["a.pdf"]
+            fields = r.get_fields() or {}
+            ok(len([f for f in fields.values() if f.get("/FT") == "/Tx"]) == info["zones"] and info["zones"],
+               "the answer zones lost their text fields")
+            ok(len([f for f in fields.values() if f.get("/FT") == "/Btn"]) == info["boxes"] // 4 and info["boxes"],
+               "the boxes to tick lost their radio groups")
+            ok(is_ua(d / "a.pdf"), "the PDF no longer declares PDF/UA-1")
+            tree = r.trailer["/Root"]["/StructTreeRoot"]
+            nums = tree["/ParentTree"]["/Nums"]
+            keys = {int(nums[k]) for k in range(0, len(nums), 2)}
+            for i, a in bgs:
+                sp = a.get("/StructParent")
+                el = nums[2 * sorted(keys).index(int(sp)) + 1].get_object() if sp is not None and int(sp) in keys else None
+                ok(el is not None and el.get("/S") == "/Annot" and el.get("/Alt"),
+                   f"page {i + 1}: the background has no Annot element with a description")
+                ok(r.pages[i].get("/Tabs") == "/S", f"page {i + 1}: no /Tabs /S")
+            ok(len(keys) == len(nums) // 2 and int(tree["/ParentTreeNextKey"]) > max(keys),
+               "the parent tree keys are wrong")
+            ok(not pb.backgrounds(PdfReader(str(d / "w.pdf"))), "the white skin basic got a background")
+        return bad, f"lisible {colour} on {len(bgs)} pages on the screen only, basic without background"
+
     bad = []
-    lab = render_pdf.load_labels("fr")
-    boxed = render_pdf.fill_boxes([("S", "", "| Question | Ma note avant | J'ai progressé ? | Notion |\n|---|---|---|---|\n"
+    lab = course_files.load_labels("fr")
+    boxed = course_prep.fill_boxes([("S", "", "| Question | Ma note avant | J'ai progressé ? | Notion |\n|---|---|---|---|\n"
                                          "| Q1 | | | x |\n| Q2 | <!-- rating --> | non | |\n\nSuite")], lab)
     want = ("| Q1 | <!-- rating: short | Q1 · Ma note avant --> | <!-- yesno | Q1 · J'ai progressé ? --> | x |\n"
             "| Q2 | <!-- rating: short | Q2 · Ma note avant --> | non |  |\n\n"
             f"*{lab['boxes']['legend']}*\n\nSuite")
-    if want not in boxed[0][2] or render_pdf.fill_boxes(boxed, lab) != boxed:
+    if want not in boxed[0][2] or course_prep.fill_boxes(boxed, lab) != boxed:
         bad.append(f"boxes in tables: {boxed[0][2]!r}")
     # formulas Typst misread on the first real test: a space inside the dollars, decimal commas
     for src, lang, want in (("$a = $ ____", "en", "$a =$ ____"), ("costs $5 and $6", "en", "costs $5 and $6"),
@@ -842,7 +966,7 @@ def autotest():
                            "straight after a page break", "Right after the box"),
                  "figure_para": ("Bold paragraph straight after the figure", "list item one", "list item two"),
                  "question": ("Question 9", "Le cas", "donnée deux", "(a) Classe", "(b) Nomme", "Question 10")}
-        for lang, text in render_pdf.COURSES.items():
+        for lang, text in render_checks.COURSES.items():
             src, pdf = d / f"{lang}.md", d / f"{lang}.pdf"
             src.write_text(text, encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
@@ -850,7 +974,7 @@ def autotest():
             if code != 0:
                 bad.append(f"{lang}: render failed with code {code}")
                 continue
-            b, f = contract(lang, pdf, info, render_pdf.load_labels(lang), words.get(lang, ()))
+            b, f = contract(lang, pdf, info, course_files.load_labels(lang), words.get(lang, ()))
             bad += b
             if lang == "question":  # a question, its case and its first zone never split
                 q, a = page_of(f["texts"], "Question 9"), page_of(f["texts"], "(a) Classe")
@@ -858,34 +982,34 @@ def autotest():
                     bad.append(f"question: title on page {q + 1}, sub-question (a) on page {a + 1}")
         # The skins course in every skin: every feature, the measure, the cheat sheet, the box symbols.
         src = d / "skins.md"
-        src.write_text(render_pdf.SKINS_COURSE, encoding="utf-8")
+        src.write_text(render_checks.SKINS_COURSE, encoding="utf-8")
         for name in sorted(skins.available()):
             with contextlib.redirect_stdout(io.StringIO()):
                 code, info = render(src, d / "skins.pdf", name)
             if code != 0:
                 bad.append(f"skins course, {name}: render failed with code {code}")
                 continue
-            b, f = contract(f"skins course, {name}", d / "skins.pdf", info, render_pdf.load_labels("en"),
+            b, f = contract(f"skins course, {name}", d / "skins.pdf", info, course_files.load_labels("en"),
                             ("Question 1", "(a) Compute", "Pitfall", "For the person helping", "Again", "Cheat"), name)
             bad += b
             if name != "encre" and not any(k.split("+")[-1].startswith("NotoEmoji") for k in f["fonts"]):
                 bad.append(f"skins course, {name}: the box symbols (Noto Emoji) are missing")
-            problem = render_pdf.measure_problem(d / "skins.pdf",
+            problem = render_checks.measure_problem(d / "skins.pdf",
                                                  layout.resolve({}, {"skin": name}, quiet=True), f"skins course, {name}")
             if problem:
                 bad.append(problem)
         # The automatic links: their count and targets, `autolinks: no`; the arrows in every skin's font.
-        bad += render_pdf.autolinks_checks(render, d, "typst")
-        bad += render_pdf.print_checks(render, d, "typst")[0]
-        (d / "autolinks.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")
+        bad += render_checks.autolinks_checks(render, d, "typst")
+        bad += render_checks.print_checks(render, d, "typst")[0]
+        (d / "autolinks.md").write_text(render_checks.AUTOLINKS_COURSE, encoding="utf-8")
         for name in sorted(skins.available()):
             with contextlib.redirect_stdout(io.StringIO()):
                 code, info = render(d / "autolinks.md", d / "autolinks.pdf", name)
             if code != 0:
                 bad.append(f"autolinks course, {name}: render failed with code {code}")
                 continue
-            al = render_pdf.load_labels("en")["autolinks"]
-            bad += contract(f"autolinks course, {name}", d / "autolinks.pdf", info, render_pdf.load_labels("en"),
+            al = course_files.load_labels("en")["autolinks"]
+            bad += contract(f"autolinks course, {name}", d / "autolinks.pdf", info, course_files.load_labels("en"),
                             (al["to_answer"], al["to_statement"]), name)[0]
         # Usage errors: a missing template names the file to write, an unknown skin, an unknown macro; a broken link.
         try:
@@ -903,7 +1027,7 @@ def autotest():
                  ("$a^2 + b^2 = c^2$", "$\\foo{a}$", "a macro unknown to mitex"))
         for old, new, what in cases:
             wrong = d / "wrong.md"
-            wrong.write_text(render_pdf.COURSES["en"].replace(old, new), encoding="utf-8")
+            wrong.write_text(render_checks.COURSES["en"].replace(old, new), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 code, _ = render(wrong, d / "wrong.pdf")
             if code != 1:
@@ -913,15 +1037,15 @@ def autotest():
         # A course may not run Typst code: raw-typst comments are dropped, never executed.
         for payload in ('<!--raw-typst #panic("INJECTED") -->', "<!--raw-typst #while true {} -->"):
             wrong = d / "inject.md"
-            wrong.write_text(render_pdf.COURSES["en"].replace("(#s1)", "(#s1) " + payload, 1), encoding="utf-8")
+            wrong.write_text(render_checks.COURSES["en"].replace("(#s1)", "(#s1) " + payload, 1), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 code, _ = render(wrong, d / "inject.pdf")
             if code != 0 or "INJECTED" in out.getvalue():
                 bad.append(f"injection {payload!r}: exit {code}, want 0 with the comment dropped")
         # No `title:` falls back to the first section; a UTF-8 BOM is read as such.
-        head, sep, rest = render_pdf.COURSES["en"].partition("\n---\n")
+        head, sep, rest = render_checks.COURSES["en"].partition("\n---\n")
         notitle = "\n".join(l for l in head.splitlines() if not l.startswith("title:")) + sep + rest
-        for what, text in (("no title", notitle), ("a UTF-8 BOM", "\ufeff" + render_pdf.COURSES["en"])):
+        for what, text in (("no title", notitle), ("a UTF-8 BOM", "\ufeff" + render_checks.COURSES["en"])):
             wrong = d / "edge.md"
             wrong.write_text(text, encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -930,8 +1054,8 @@ def autotest():
                 bad.append(f"{what}: exit {code}, want 0 ({out.getvalue().strip()[-120:]})")
                 continue
             title = pdf_facts(d / "edge.pdf")["metadata"].get("title", "")
-            want = render_pdf.read_course(wrong)[1][0][0] if what == "no title" else \
-                render_pdf.read_course(d / "en.md")[0]["title"]
+            want = course_files.read_course(wrong)[1][0][0] if what == "no title" else \
+                course_files.read_course(d / "en.md")[0]["title"]
             if title != want:
                 bad.append(f"{what}: PDF title {title!r}, want {want!r}")
         # The layout grid of every skin: support x size x density.
@@ -952,12 +1076,12 @@ def autotest():
                     bad.append(f"layout {tag}: render failed with code {code}")
                     continue
                 pages[(sup, size, den)] = info["pages"]
-                problem = render_pdf.measure_problem(pdf,
+                problem = render_checks.measure_problem(pdf,
                                                      layout.resolve({}, dict(opts, skin=name), quiet=True), f"layout {tag}")
                 if problem:
                     bad.append(problem)
-                if size == "10.5" and den == "compact" and render_pdf.body_size(pdf) != 10.5:
-                    bad.append(f"layout {tag}: running text at {render_pdf.body_size(pdf)} pt, want 10.5")
+                if size == "10.5" and den == "compact" and render_checks.body_size(pdf) != 10.5:
+                    bad.append(f"layout {tag}: running text at {render_checks.body_size(pdf)} pt, want 10.5")
                 if sup == "tablet" and size == "12" and den == "standard":
                     f = pdf_facts(pdf)
                     w, h = f["size_mm"]
@@ -982,25 +1106,28 @@ def autotest():
             if code != 0:
                 bad.append(f"{tag}: render failed with code {code}")
                 continue
-            lang = render_pdf.read_course(example)[0].get("lang", "en")
-            b, _ = contract(tag, d / "ex.pdf", info, render_pdf.load_labels(lang), (), info["skin"])
+            lang = course_files.read_course(example)[0].get("lang", "en")
+            b, _ = contract(tag, d / "ex.pdf", info, course_files.load_labels(lang), (), info["skin"])
             bad += b
-            problem = render_pdf.measure_problem(d / "ex.pdf",
-                                                 layout.resolve(render_pdf.read_course(example)[0], {}, quiet=True), tag)
+            problem = render_checks.measure_problem(d / "ex.pdf",
+                                                    layout.resolve(course_files.read_course(example)[0], {}, quiet=True), tag)
             if problem:
                 bad.append(problem)
         # The default profile eco against the default before 0.10.0, on the two examples.
-        eco_bad, eco_rows = render_pdf.eco_checks(render, d, "typst")
+        eco_bad, eco_rows = render_checks.eco_checks(render, d, "typst")
         bad += eco_bad
         print("\n".join(eco_rows))
         shutil.rmtree(d / "figures", ignore_errors=True)
-    bad += render_pdf.guard_checks("typst")
+    bad += render_checks.guard_checks("typst")
+    fields_bad, fields_done = fields_checks(render)
+    back_bad, back_done = background_checks(render, lambda pdf: is_pdf_ua(pdf_facts(pdf)))
+    bad += fields_bad + back_bad
     bad += priority_checks()
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
     print(f"autotest: ok (Typst {TYPST_VERSION}, cmarker {PACKAGES['cmarker']}, mitex {PACKAGES['mitex']}, "
-          f"skins {', '.join(sorted(skins.available()))})")
+          f"skins {', '.join(sorted(skins.available()))}; fields: {fields_done}; background: {back_done})")
     return 0
 
 
@@ -1011,7 +1138,7 @@ def priority_checks():
     bad = []
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
-        base = render_pdf.SKINS_COURSE
+        base = render_checks.SKINS_COURSE
         prio = d / "prio.md"
         prio.write_text(base.replace("lang: en", "lang: en\nprofile: pupil\nsize: 14", 1), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
@@ -1032,7 +1159,7 @@ def priority_checks():
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    defaults, args = render_pdf.pop_defaults_arg(sys.argv[1:])
+    defaults, args = course_prep.pop_defaults_arg(sys.argv[1:])
     try:
         args = drop_offline(args)
         skin, args = skins.pop_skin_arg(args)
@@ -1047,7 +1174,7 @@ def main():
     if len(args) != 2 or args[0].startswith("-"):
         print(__doc__)
         return 2
-    refused = render_pdf.choice_guard(args[0], skin, options, defaults)
+    refused = course_prep.choice_guard(args[0], skin, options, defaults)
     if refused:
         return refused
     return render(args[0], args[1], skin, options)[0]

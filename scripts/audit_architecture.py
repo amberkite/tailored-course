@@ -53,7 +53,7 @@ CONTEXTS = {
     "source": ["read_source"],
     "course": ["dossier", "dossier_files", "quiz_leak", "mock_check", "numbers_in", "check_skeletons"],
     "presentation": ["layout", "skins", "styles"],
-    "rendering": ["course_files", "render_pdf", "render_typst", "autolinks", "pdf_fields", "pdf_background", "svg_kit", "taste_kit", "page_guard"],
+    "rendering": ["course_files", "course_prep", "render_checks", "render_pdf", "render_typst", "autolinks", "pdf_fields", "pdf_background", "svg_kit", "taste_kit", "page_guard"],
     "practice": ["build_practice_html", "build_simulation_html", "build_training_html", "build_deck"],
     "exports": ["export_notebooklm", "export_video_storyboard"],
     "shared": ["cdn_assets", "skill_files"],

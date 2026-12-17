@@ -115,82 +115,19 @@ def backgrounds(reader):
 
 
 def autotest():
-    """The four validated scenarios (maintainer, 2026-12-16) on the autolinks test course:
-    1 the skin lisible shows its page colour on the screen; 2 the sheet itself is white and the
-    background does not print; 4 PDF/UA-1, the form fields and the structure stay whole;
-    5 a white skin gets no background. Scenario 3 (a reader that ignores the flag) is not decided."""
-    import contextlib
-    import io
-    import tempfile
-    sys.path.insert(0, str(HERE))
-    import fitz
-    import render_pdf
-    import render_typst
-    import skins
-    from pypdf import PdfReader
+    """The colour rules on their own. The four validated scenarios on a rendered course (screen
+    colour, white sheet without the Print flag, PDF/UA-1 and fields kept, no background for a white
+    skin) are checked by render_typst.py --autotest (render_checks.background_checks), so that this
+    module never imports the engine that calls it."""
     bad = []
-
-    def ok(cond, msg):
-        if not cond:
-            bad.append(msg)
-
-    colour = skins.tokens("lisible")["page-bg"]
-    want = tuple(round(c * 255) for c in rgb(colour))
-    with tempfile.TemporaryDirectory() as tmp:
-        d = pathlib.Path(tmp)
-        (d / "c.md").write_text(render_pdf.AUTOLINKS_COURSE, encoding="utf-8")
-        infos = {}
-        for name, skin in (("a.pdf", "lisible"), ("b.pdf", "lisible"), ("w.pdf", "basic")):
-            with contextlib.redirect_stdout(io.StringIO()):
-                code, infos[name] = render_typst.render(d / "c.md", d / name, skin=skin)
-            if code:
-                return print(f"AUTOTEST FAILED:\n  render {skin}: exit {code}") or 1
-        ok((d / "a.pdf").read_bytes() == (d / "b.pdf").read_bytes(), "two renders differ")
-        r = PdfReader(str(d / "a.pdf"))
-        bgs = backgrounds(r)
-        # Scenario 1: every page shows the skin's colour on the screen.
-        ok(len(bgs) == len(r.pages) == len({i for i, _ in bgs}), f"{len(bgs)} backgrounds for {len(r.pages)} pages")
-        with fitz.open(d / "a.pdf") as doc:
-            for i, page in enumerate(doc):
-                shown = page.get_pixmap(dpi=20, annots=True).pixel(1, 1)
-                sheet = page.get_pixmap(dpi=20, annots=False).pixel(1, 1)
-                ok(all(abs(a - b) <= 2 for a, b in zip(shown, want)), f"page {i + 1}: screen {shown}, not {colour}")
-                # Scenario 2: the sheet under the annotation is white, the annotation does not print.
-                ok(sheet == (255, 255, 255), f"page {i + 1}: the printed sheet is {sheet}, not white")
-            words = sum(len(p.get_text("words")) for p in doc)
-        ok(words > 50, "the text of the course is not readable any more")
-        for i, a in bgs:
-            f = int(a.get("/F", 0))
-            ok(f & PRINT == 0 and f & (2 | 32) == 0, f"page {i + 1}: flags {f} (Print, Hidden or NoView set)")
-            ok(r.pages[i]["/Annots"][0].get_object() is a or r.pages[i]["/Annots"][0].get_object() == a,
-               f"page {i + 1}: the background is not under the form fields")
-        # Scenario 4: PDF/UA-1, the fields and the structure stay whole.
-        info = infos["a.pdf"]
-        fields = r.get_fields() or {}
-        ok(len([f for f in fields.values() if f.get("/FT") == "/Tx"]) == info["zones"] and info["zones"],
-           "the answer zones lost their text fields")
-        ok(len([f for f in fields.values() if f.get("/FT") == "/Btn"]) == info["boxes"] // 4 and info["boxes"],
-           "the boxes to tick lost their radio groups")
-        ok(render_typst.is_pdf_ua(render_typst.pdf_facts(d / "a.pdf")), "the PDF no longer declares PDF/UA-1")
-        tree = r.trailer["/Root"]["/StructTreeRoot"]
-        nums = tree["/ParentTree"]["/Nums"]
-        keys = {int(nums[k]) for k in range(0, len(nums), 2)}
-        for i, a in bgs:
-            sp = a.get("/StructParent")
-            el = nums[2 * sorted(keys).index(int(sp)) + 1].get_object() if sp is not None and int(sp) in keys else None
-            ok(el is not None and el.get("/S") == "/Annot" and el.get("/Alt"),
-               f"page {i + 1}: the background has no Annot element with a description")
-            ok(r.pages[i].get("/Tabs") == "/S", f"page {i + 1}: no /Tabs /S")
-        ok(len(keys) == len(nums) // 2 and int(tree["/ParentTreeNextKey"]) > max(keys),
-           "the parent tree keys are wrong")
-        # Scenario 5: a white skin gets no background.
-        ok(not backgrounds(PdfReader(str(d / "w.pdf"))), "the white skin basic got a background")
-        ok(not needed("#ffffff") and not needed("#FFF") and needed(colour), "needed() is wrong")
+    if rgb("#fff") != (1.0, 1.0, 1.0) or rgb("#000000") != (0.0, 0.0, 0.0) or rgb("beige") is not None:
+        bad.append("rgb() is wrong")
+    if needed("#ffffff") or needed("#FFF") or not needed("#f5efe0"):
+        bad.append("needed() is wrong")
     if bad:
         print("AUTOTEST FAILED:\n  " + "\n  ".join(bad))
         return 1
-    print(f"autotest: ok (lisible {colour} on {len(bgs)} pages on the screen, white sheet, no Print flag, "
-          "fields and PDF/UA-1 kept, basic without background, same bytes twice)")
+    print("autotest: ok (colour rules; the scenarios on a course: render_typst.py --autotest)")
     return 0
 
 

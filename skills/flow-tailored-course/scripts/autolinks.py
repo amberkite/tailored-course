@@ -19,7 +19,7 @@ then reach the engines untouched):
                  in templates/<lang>.json (English when the language has no file), one entry per kind
                  (`Q` and `Question` are one kind), with `answered`: whether the kind has answers.
                  One-letter words (`Q`, `P`) count in capitals only.
-    Answers      every section whose title matches render_pdf.BREAK_KEPT is an answer key. An item of
+    Answers      every section whose title matches course_prep.BREAK_KEPT is an answer key. An item of
                  an answered kind found outside them (the statement, first occurrence) and inside one
                  (the answer) gets `[→ answer](#...)` at the end of its statement (before its rating
                  boxes, else at the end of its text, else in a paragraph closing the block), and the answer
@@ -67,7 +67,7 @@ sys.path.insert(0, str(HERE))
 import skill_files  # noqa: E402  (the language templates, read from the disk)
 TEMPLATES = HERE.parent / "templates"
 
-# The answer-key sections, which keep their page break: the one home of the rule, render_pdf.BREAK_KEPT
+# The answer-key sections, which keep their page break: the one home of the rule, course_prep.BREAK_KEPT
 # is this pattern.
 ANSWER_KEY = re.compile(r"corrig|correctif|answer key|answers|solutions", re.I)
 OFF = {"no", "non", "off", "false", "0"}
@@ -484,7 +484,7 @@ def apply(meta, sections, cfg=None, answer_key=ANSWER_KEY, notes=None):
 
     meta, sections: as render_pdf.read_course returns them. cfg: `render.autolinks` of the course
     language (read from templates/ when None). answer_key: the pattern of the answer-key title
-    (render_pdf.BREAK_KEPT); every section whose title matches it is an answer key. notes: a list
+    (course_prep.BREAK_KEPT); every section whose title matches it is an answer key. notes: a list
     that receives the `note:` lines (an item written twice, an answer without statement, no answer
     key), which never stop the render. Raises AutolinkError (malformed pair, unknown target)."""
     if not enabled(meta):
