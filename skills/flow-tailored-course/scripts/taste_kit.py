@@ -85,6 +85,16 @@ def _oklch(hexa):
     return L, math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360
 
 
+def _mix(a, b, t):
+    """color-mix(in oklab, a t, b): a share t of a into b."""
+    la, ca, ha = _oklch(a)
+    lb, cb, hb = _oklch(b)
+    xa, ya = ca * math.cos(math.radians(ha)), ca * math.sin(math.radians(ha))
+    xb, yb = cb * math.cos(math.radians(hb)), cb * math.sin(math.radians(hb))
+    x, y = t * xa + (1 - t) * xb, t * ya + (1 - t) * yb
+    return _hex(t * la + (1 - t) * lb, math.hypot(x, y), math.degrees(math.atan2(y, x)) % 360)
+
+
 def _hex(L, C, H):
     """(L, C, h) in OKLCH -> #rrggbb; the chroma shrinks until the colour fits in sRGB."""
     for _ in range(60):
@@ -128,16 +138,48 @@ def dark_tokens(tk):
     return out
 
 
+def readable(tk):
+    """The dealt tokens that are text (muted, accent, action) moved, in lightness only, until they read on
+    the ground and the surface (WCAG 4.5:1): darker on a light deal, lighter on a dark one. The ink on
+    the accent and the action follows (black or white, whichever reads best). Returns only the tokens
+    it changed; a deal that already reads is left as dealt."""
+    out = {}
+    dark = _luminance(tk["bg"]) < 0.18
+    for k in ("accent", "action", "muted"):
+        col = tk[k]
+        # the grounds a text of this token stands on: the page, the surface, and for the muted text the
+        # page's tint (16 % of the accent into the ground, as the page's --tint)
+        grounds = [tk["bg"], tk["surface"]]
+        if k == "muted":
+            grounds.append(_mix(out.get("accent", tk["accent"]), tk["bg"], 0.16))
+        if min(_contrast(col, g) for g in grounds) >= 4.5:
+            continue
+        L, C, H = _oklch(col)
+        while min(_contrast(col, g) for g in grounds) < 4.5 and 0.0 < L < 1.0:
+            L = min(1.0, L + 0.01) if dark else max(0.0, L - 0.01)
+            col = _hex(L, C, H)
+        out[k] = col
+        if k != "muted":
+            ink = tk.get(k + "-ink", "#ffffff")
+            if _contrast(col, ink) < 4.5:
+                out[k + "-ink"] = max(("#000000", "#ffffff"), key=lambda c: _contrast(col, c))
+    return out
+
+
 def parts(seed, page="software"):
     check()
     d = tirage.tirer(seed, page=page, moments=1)
-    tk = d["palette"]["jetons"]
+    tk = dict(d["palette"]["jetons"])
+    fix = readable(tk)
+    tk.update(fix)
     scheme = "dark" if _luminance(tk["bg"]) < 0.18 else "light"
     attrs = {"data-type": page, "data-radius": d["arrondi"], "data-ground": d["fond"],
              "data-tirage": d["graine"], "data-motion": "", "data-scheme": scheme}
     head = (f"<style>\n{_read('fonts-funnel.css')}</style>\n"
             f"<style>\n@layer taste {{\n{_read('taste-kit.css')}\n}}\n</style>\n"
-            f"<style>\n{d['palette']['css']}\n{(d['police'] or {}).get('css', '')}\n</style>")
+            f"<style>\n{d['palette']['css']}\n{(d['police'] or {}).get('css', '')}\n"
+            + (":root{" + ";".join(f"--p-{k}:{v}" for k, v in fix.items()) + "}\n" if fix else "")
+            + "</style>")
     # the page's own tokens take the dealt ones; color-scheme follows the palette, so the page's
     # light-dark() colours (right, wrong, warning) pick the side that reads on it
     mapping = (
@@ -212,6 +254,18 @@ def autotest():
         q = parts(sd)
         if ('data-scheme="light"' in q["attrs"]) != ("prefers-color-scheme:dark" in q["map"]):
             bad.append(f"{sd}: the dark-mode rule and the dealt scheme disagree")
+    # every palette of the catalogue, once made readable: its text tokens read on its ground and surface
+    for pal in json.loads(_read("catalogues.json"))["palettes"]:
+        tk = {"bg": pal["bg"], "surface": pal["surface"], "ink": pal["ink"], "muted": pal["muted"],
+              "accent": pal["accent"], "accent-ink": pal["accentInk"], "action": pal.get("action", pal["accent"]),
+              "action-ink": pal.get("actionInk", pal["accentInk"])}
+        tk.update(readable(tk))
+        tk["tint"] = _mix(tk["accent"], tk["bg"], 0.16)
+        low = [f"{k} on {g}" for k in ("ink", "muted", "accent", "action") for g in ("bg", "surface")
+               if _contrast(tk[k], tk[g]) < 4.5] + [k for k in ("accent", "action") if _contrast(tk[k], tk[k + "-ink"]) < 4.5]
+        low += ["muted on tint"] if _contrast(tk["muted"], tk["tint"]) < 4.5 else []
+        if low:
+            bad.append(f"readable {pal['id']}: {low}")
     if "@layer taste" not in a["head"]:
         bad.append("the kit's style sheet is not in its cascade layer")
     if bad:
