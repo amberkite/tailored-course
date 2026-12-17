@@ -34,6 +34,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 KIT = HERE.parent / "assets" / "taste-kit"
 sys.path.insert(0, str(KIT))
 import tirage  # noqa: E402
+sys.path.insert(0, str(HERE))
+import skill_files  # noqa: E402  (the built kit, read from the disk)
 
 
 class KitError(RuntimeError):
@@ -41,14 +43,14 @@ class KitError(RuntimeError):
 
 
 def _read(name):
-    return (KIT / "dist" / name).read_text(encoding="utf-8")
+    return skill_files.kit_text(name)
 
 
 def check():
     """The vendored files against their MANIFEST (a hand edit of dist/ is refused)."""
     man = json.loads(_read("MANIFEST.json"))
     bad = [f for f, v in man["files"].items()
-           if hashlib.sha256((KIT / "dist" / f).read_bytes()).hexdigest() != v["sha256"]]
+           if hashlib.sha256(skill_files.kit_bytes(f)).hexdigest() != v["sha256"]]
     if bad:
         raise KitError("taste-kit files changed by hand: " + ", ".join(bad))
     return man

@@ -82,6 +82,12 @@ Not counted by the tool, checked by hand:
    imports neither `render_pdf` nor its tests, and the end-to-end checks of `pdf_fields` and
    `pdf_background` run in `render_typst --autotest`. `render_pdf` keeps every name for its callers.
    The four reference PDFs (two examples, a skin, a long footer on a tablet) are byte for byte the same.
+   Disk, started 2026-12-17: the engine reads the skins' Typst templates, the shipped fonts, the
+   language templates and the built taste kit through `skill_files` (adapter); which skin is valid
+   and which labels a command shows stay where they were. Rendering disk 30 to 23; the four reference
+   PDFs and the taste kit's parts are byte for byte the same. What is left is test support
+   (`render_checks`, the end-to-end checks of `render_typst`) and `svg_kit.save`, the writer of the
+   figure scripts.
 3. **presentation**: source the layout numbers (`references/print.md` or the maintainer's
    calibration, dated). `LINE_HEIGHT`, `PAGE` and `ZONE_FACTOR` now cite the table of print.md §5
    (2026-12-16); `SPACING` and `RULING` are settings of the skill, not measured: print.md §5
