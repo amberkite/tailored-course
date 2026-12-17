@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.6.0](https://github.com/amberkite/tailored-course/compare/v0.5.0...v0.6.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **flow-tailored-course:** Typst is the only PDF engine; form fields in the shared brick (0.16.0) ([#25](https://github.com/amberkite/tailored-course/issues/25))
+
+### Features
+
+* **atelier:** comments of 16/12, lots 1 to 4 (0.21.0) ([a841703](https://github.com/amberkite/tailored-course/commit/a841703e0a576666c2a7317dbc804d825a93b4f9))
+* fixes from the second real test (flow-tailored-course 0.15.0) ([#23](https://github.com/amberkite/tailored-course/issues/23)) ([652f4a3](https://github.com/amberkite/tailored-course/commit/652f4a3a68d48e2c82529aaa7967fa2bff297714))
+* **flow-tailored-course:** drop the course document in the Atelier (0.17.0) ([#27](https://github.com/amberkite/tailored-course/issues/27)) ([7fb7e95](https://github.com/amberkite/tailored-course/commit/7fb7e95c01bbd331188165212059fcc227bbc858))
+* **flow-tailored-course:** quiz leak check, current-level question, cost in the recap ([#19](https://github.com/amberkite/tailored-course/issues/19)) ([f154a67](https://github.com/amberkite/tailored-course/commit/f154a67b9ca0ca7d40a81803e52b26df31e11414))
+* **flow-tailored-course:** the page colour of a skin shows on the screen and never prints (0.19.0) ([#32](https://github.com/amberkite/tailored-course/issues/32)) ([38ef1ac](https://github.com/amberkite/tailored-course/commit/38ef1ac5a15c33a0d0f7cbba04a9d5b627e91693))
+* **flow-tailored-course:** the style is chosen once the content exists (0.18.0) ([#30](https://github.com/amberkite/tailored-course/issues/30)) ([f4b65e7](https://github.com/amberkite/tailored-course/commit/f4b65e776d5a903be64e197159bde90d424b7f47))
+* **flow-tailored-course:** Typst is the only PDF engine; form fields in the shared brick (0.16.0) ([#25](https://github.com/amberkite/tailored-course/issues/25)) ([a5f3495](https://github.com/amberkite/tailored-course/commit/a5f34951e46b79995a7ac4ae84e96ccf18c8b143))
+* formula PDFs, scope rules, Typst fixes, one Anki package core (flow-tailored-course 0.13.0, build-anki-deck 1.5.0) ([#21](https://github.com/amberkite/tailored-course/issues/21)) ([aaadfcc](https://github.com/amberkite/tailored-course/commit/aaadfcc4a90d3f14b6d8d235ad75e8c932dd0ce2))
+* sign-chart simulation and roadmap follow-ups (flow-tailored-course 0.14.0) ([#22](https://github.com/amberkite/tailored-course/issues/22)) ([f2221a6](https://github.com/amberkite/tailored-course/commit/f2221a66e0b4d65c63d1cd90090771eb22b5935b))
+* **training:** the Training page follows the dark mode in both designs; a browser test (Safari-ready, run in Chromium) ([#28](https://github.com/amberkite/tailored-course/issues/28)) ([591e836](https://github.com/amberkite/tailored-course/commit/591e8360bbd50f5ed0c1f7586da83ffd1e0dd517))
+
+
+### Bug Fixes
+
+* **flow-tailored-course:** a way back from every catch-up page (0.16.1) ([#24](https://github.com/amberkite/tailored-course/issues/24)) ([5589226](https://github.com/amberkite/tailored-course/commit/558922661b10daba8053433165169875d940d0f1))
+* **taste:** every text of a dealt palette reads (4.5:1), in light mode too ([#35](https://github.com/amberkite/tailored-course/issues/35)) ([69ed74a](https://github.com/amberkite/tailored-course/commit/69ed74a068c8e2ea62ca13d6c0b4db07c4d6235b))
+
 ## [0.5.0](https://github.com/amberkite/tailored-course/compare/v0.4.1...v0.5.0) (2026-12-14)
 
 
